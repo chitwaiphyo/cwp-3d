@@ -157,8 +157,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='2.2';
+const APP_VER='2.3';
 const CHANGES=[
+ ['2.3','စာတစ်စောင်လုံး အကြောင်းတိုင်း တူမှပဲ မေး (ထပ်ထည့် / ပယ်ဖျက်)'],
  ['2.2','ထိုးကွက်တူ / စာတူ ပါလည်း မမေးတော့ဘဲ စောင်အတိုင်း တန်းထည့်'],
  ['2.1','Viber စာ ထည့်တာနဲ့ အလိုလို မှတ် (တန်းစီ ခလုတ် မလို)၊ လူတစ်ယောက်ချင်း Save ပြီးမှ ပြောင်း၊ ရွေးထားသူ စာရင်းပဲ ပြ'],
  ['2.0','စောင်တိုင်း Cloud မှာ သီးသန့်သိမ်း — ဖုန်း/ကွန်ပျူတာ တစ်ပြိုင်တည်း သွင်းလည်း မပျောက်၊ စောင်လိုက် တန်းစီပြီး အားလုံး Save'],
@@ -534,6 +535,7 @@ function vEntry(){
     </div>`).join('');
     pv=`<div class="card" style="margin-top:16px;background:var(--bg);border:2px solid var(--blue)">
     <h2>စစ်ဆေးရန် — ${cv.rows.length} ကွက်၊ <span class="num">${fmt(cv.rows.reduce((a,b)=>a+b.amt,0))}</span> ကျပ်</h2>
+    ${preview.dupOf?`<div class="card" style="background:color-mix(in srgb,var(--red) 12%,var(--bg));border:2px solid var(--red);margin:10px 0"><b style="color:var(--red)">⚠ ဒီစာက ${esc(selP)} ရဲ့ ${esc(preview.dupOf)} နဲ့ အကြောင်းတိုင်း အကုန်တူနေပါတယ်</b><div class="hint">Viber မှာ တကယ် နှစ်ခါပို့တာဆိုရင် အောက်က ခလုတ်နဲ့ ထပ်ထည့်ပါ။ မှားကူးမိတာဆိုရင် ပယ်ဖျက် နှိပ်ပါ။</div></div>`:''}
     ${preview.qs.length?`<h2 style="font-size:17px;color:var(--red)">မေးခွန်း ${preview.qs.length} ခု — ဖြေပေးပါ</h2>${qs}`:''}
     ${tchk}
     ${cv.closedHit.length?`<div class="card" style="background:color-mix(in srgb,var(--red) 12%,var(--bg));border:2px solid var(--red);margin:10px 0"><b style="color:var(--red)">⛔ ပိတ်ဂဏန်း ပါလာလို့ မယူပါ (${cv.closedHit.length} ကွက်၊ ${fmt(cv.closedHit.reduce((a,b)=>a+b.amt,0))})</b>
@@ -541,7 +543,7 @@ function vEntry(){
     ${cv.warn.length?`<p class="bad">ပြည့်ကွက် —<br>${cv.warn.map(esc).join('<br>')}</p>`:''}
     ${cv.rows.length?`<div class="scroll" style="max-height:260px;overflow-y:auto;margin:10px 0"><table><thead><tr><th>နာမည်</th><th>ဂဏန်း</th><th class="r">ငွေ</th></tr></thead><tbody>
     ${cv.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${r.num}${r.r?'<span class="tag">R</span>':''}</td><td class="r num">${fmt(r.amt)}</td></tr>`).join('')}</tbody></table></div>`:''}
-    <div class="row"><button class="pri" id="enqueue"${cv.rows.length&&!preview.qs.length?'':' disabled'} style="flex:1;min-height:50px">${preview.qs.length?`မေးခွန်း ${preview.qs.length} ခု ဖြေပေးပါ — ဖြေပြီးတာနဲ့ အလိုလို မှတ်မယ်`:`စစ်ပြီးပြီ — ဒီအတိုင်း မှတ်မည် (${cv.rows.length} ကွက်)`}</button><button id="cancelPv">ပယ်ဖျက်</button></div></div>`;
+    <div class="row"><button class="pri" id="enqueue"${cv.rows.length&&!preview.qs.length?'':' disabled'} style="flex:1;min-height:50px">${preview.qs.length?`မေးခွန်း ${preview.qs.length} ခု ဖြေပေးပါ — ဖြေပြီးတာနဲ့ အလိုလို မှတ်မယ်`:(preview.dupOf?`ထပ်ထည့်မည် (${cv.rows.length} ကွက်)`:`စစ်ပြီးပြီ — ဒီအတိုင်း မှတ်မည် (${cv.rows.length} ကွက်)`)}</button><button id="cancelPv">ပယ်ဖျက်</button></div></div>`;
   }
   return `<div class="grid">
   <section class="card">
@@ -986,7 +988,12 @@ function qSave(){try{localStorage.setItem(qKey(),JSON.stringify(QUE))}catch(e){}
 const qCur=()=>QUE.filter(x=>x.k===S.cur);
 const qFor=n=>qCur().filter(x=>x.name===n);
 /* record the checked slip straight away when it is clean; otherwise leave the preview for the user */
-function cleanPv(){if(!preview||preview.qs.length||!preview.rows.length)return false;const cv=applyCaps({rows:preview.rows.map(r=>({...r})),warn:[]});
+const normRaw=r=>(r||'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
+/* same person, every line identical to a slip already entered (saved or not yet saved) */
+function findDup(raw){const n=normRaw(raw);if(!n||!selP)return'';const d=D();
+  const sv=(d.slips||[]).filter(x=>x.name===selP);for(let i=0;i<sv.length;i++)if(normRaw(sv[i].raw)===n)return `Save ပြီးသား #${i+1}`;
+  const q=qFor(selP);for(let i=0;i<q.length;i++)if(normRaw(q[i].raw)===n)return `Save မလုပ်ရသေး #${i+1}`;return''}
+function cleanPv(){if(!preview||preview.qs.length||!preview.rows.length)return false;if(preview.dupOf===undefined)preview.dupOf=findDup(preview.raw);if(preview.dupOf)return false;const cv=applyCaps({rows:preview.rows.map(r=>({...r})),warn:[]});
   if(cv.closedHit.length||cv.warn.length)return false;const by={};cv.rows.forEach(r=>by[r.name]=(by[r.name]||0)+r.amt);return preview.totals.every(t=>(by[t.name]||0)===t.total)}
 function enqueueCur(){if(!preview||preview.qs.length||!preview.rows.length)return false;const raw=preview.raw||'';
   QUE.push({id:'q'+Date.now()+Math.random().toString(36).slice(2,5),k:S.cur,name:selP,raw,rows:preview.rows.map(r=>({num:r.num,amt:r.amt,r:r.r||0})),ts:new Date().toISOString()});qSave();
