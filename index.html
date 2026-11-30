@@ -157,8 +157,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='1.24';
+const APP_VER='2.0';
 const CHANGES=[
+ ['2.0','စောင်တိုင်း Cloud မှာ သီးသန့်သိမ်း — ဖုန်း/ကွန်ပျူတာ တစ်ပြိုင်တည်း သွင်းလည်း မပျောက်၊ စောင်လိုက် တန်းစီပြီး အားလုံး Save'],
  ['1.24','ထိုးသားတစ်ယောက်လုံး ဖျက်၊ ဒီပွဲ စာရင်းအားလုံး ဖျက် ခလုတ်'],
  ['1.23','ဂဏန်းအလိုက် → Ledger၊ ကော်လံအလိုက် စီနိုင် (↑↓)၊ စောင်တိုင်း Viber စာမူရင်းအတိုင်း ဖွင့်ပြ'],
  ['1.22','စောင်တိုင်း ပထမ…နောက်ဆုံးလိုင်း နဲ့ Viber အချိန် ပြ၊ ထိုးသားတိုင်း နောက်ဆုံးထည့်ပြီးတဲ့ လိုင်း ပြ (တိုက်စစ်ရန်)'],
@@ -198,30 +199,65 @@ function fix(){S.settings={...DEF,...S.settings};S.people=S.people||{};S.pays=S.
   if(!S.cur||!S.draws[S.cur]){const k=Object.keys(S.draws).sort().reverse()[0]||nextDraw();S.draws[k]=S.draws[k]||{entries:[],win:''};S.cur=k;dirty.add(k)}
   for(const k in S.draws){S.draws[k].closed=S.draws[k].closed||[];S.draws[k].entries=S.draws[k].entries||[]}}
 let selP='',tab='entry',preview=null,lastBatch=[],filter='',numQ='';
-/* ---------- Firebase ---------- */
+/* ---------- Firebase ----------
+   Layout: ledger3d/{uid}/app/meta · draws/{date} (head: win, closed, adj, shares) · draws/{date}/slips/{sid} (one doc per slip).
+   Each slip is its own document, so two devices entering at the same time never overwrite each other. */
 const dirty=new Set();let metaDirty=false,saveT=null,db=null,auth=null,unsub=[];
+const slipsData={},synced=new Map(),slipUnsub={};
 const setSync=t=>{const e=$('#sync');if(e)e.textContent=t};
-const save=()=>{CK.clear();try{localStorage.setItem(KEY+'-'+uid,JSON.stringify(S))}catch(e){}metaDirty=true;dirty.add(S.cur);setSync('⏳ သိမ်းနေသည်…');clearTimeout(saveT);saveT=setTimeout(flush,500)};
-/* Firestore can't store arrays inside arrays (tier tables) or undefined — encode/decode */
 function enc(v){if(Array.isArray(v))return v.map(x=>Array.isArray(x)?{__a:enc(x)}:enc(x));if(v&&typeof v==='object'){const o={};for(const k in v)if(v[k]!==undefined)o[k]=enc(v[k]);return o}return v===undefined?null:v}
 function dec(v){if(Array.isArray(v))return v.map(dec);if(v&&typeof v==='object'){if(Array.isArray(v.__a)&&Object.keys(v).length===1)return dec(v.__a);const o={};for(const k in v)o[k]=dec(v[k]);return o}return v}
 const hasData=o=>o&&o.draws&&Object.values(o.draws).some(d=>d&&d.entries&&d.entries.length);
+/* memory (d.entries + d.slips) -> slip docs */
+function slipDocs(k){const d=S.draws[k];if(!d)return{};d.slips=d.slips||[];const by={};
+  for(const e of d.entries){if(!e.sid){e.sid='old-'+e.name.replace(/[\/.#$\[\]]/g,'_');if(!d.slips.some(x=>x.id===e.sid))d.slips.push({id:e.sid,name:e.name,ts:e.ts||'',raw:''})}
+    (by[e.sid]=by[e.sid]||{name:e.name,ts:'',raw:'',entries:[]}).entries.push({num:e.num,amt:e.amt,r:e.r||0,id:String(e.id),ts:e.ts||''})}
+  for(const m of d.slips)if(by[m.id]){by[m.id].ts=m.ts||by[m.id].entries[0].ts||'';by[m.id].raw=m.raw||''}
+  return by}
+/* slip docs -> memory */
+function rebuild(k){const d=S.draws[k];if(!d)return;const arr=Object.entries(slipsData[k]||{}).sort((a,b)=>(a[1].ts||'')<(b[1].ts||'')?-1:(a[1].ts||'')>(b[1].ts||'')?1:a[0]<b[0]?-1:1);
+  d.entries=[];d.slips=[];for(const [sid,x] of arr){d.slips.push({id:sid,name:x.name,ts:x.ts||'',raw:x.raw||''});for(const e of x.entries||[])d.entries.push({...e,name:x.name,sid})}}
+const drawHead=d=>({win:d.win||'',closed:d.closed||[],adj:d.adj||{},shares:Array.isArray(d.shares)?d.shares:null,v:2});
+const save=()=>{CK.clear();try{localStorage.setItem(KEY+'-'+uid,JSON.stringify(S))}catch(e){}metaDirty=true;dirty.add(S.cur);
+  if(S.draws[S.cur])slipsData[S.cur]=slipDocs(S.cur);setSync('⏳ သိမ်းနေသည်…');clearTimeout(saveT);saveT=setTimeout(flush,500)};
+let flushing=false;
 async function flush(){
-  if(!db||!uid)return;const dk=[...dirty],md=metaDirty;dirty.clear();metaDirty=false;
-  try{const u=db.collection('ledger3d').doc(uid),b=db.batch();
-    if(md)b.set(u.collection('app').doc('meta'),enc({settings:S.settings,people:S.people,cur:S.cur,pays:S.pays||[]}));
-    for(const k of dk){const r=u.collection('draws').doc(k);if(S.draws[k])b.set(r,enc(S.draws[k]));else b.delete(r)}
-    await b.commit();setSync('✓ Cloud မှာ သိမ်းပြီး')}
+  if(!db||!uid)return;if(flushing){clearTimeout(saveT);saveT=setTimeout(flush,400);return}
+  flushing=true;const dk=[...dirty],md=metaDirty;dirty.clear();metaDirty=false;const done=[];
+  try{const u=db.collection('ledger3d').doc(uid),ops=[];
+    if(md)ops.push(b=>b.set(u.collection('app').doc('meta'),enc({settings:S.settings,people:S.people,cur:S.cur,pays:S.pays||[]})));
+    for(const k of dk){const r=u.collection('draws').doc(k),keys=[...synced.keys()].filter(x=>x.startsWith(k+'|'));
+      if(!S.draws[k]){ops.push(b=>b.delete(r));for(const key of keys){const sid=key.slice(k.length+1);ops.push(b=>b.delete(r.collection('slips').doc(sid)));done.push([key,null])}continue}
+      ops.push(b=>b.set(r,enc(drawHead(S.draws[k]))));
+      const docs=slipsData[k]=slipDocs(k);
+      for(const sid in docs){const key=k+'|'+sid,j=JSON.stringify(docs[sid]);if(synced.get(key)!==j){const v=docs[sid];ops.push(b=>b.set(r.collection('slips').doc(sid),enc(v)));done.push([key,j])}}
+      for(const key of keys){const sid=key.slice(k.length+1);if(!(sid in docs)){ops.push(b=>b.delete(r.collection('slips').doc(sid)));done.push([key,null])}}}
+    for(let i=0;i<ops.length;i+=400){const b=db.batch();ops.slice(i,i+400).forEach(f=>f(b));await b.commit()}
+    done.forEach(([k,j])=>j==null?synced.delete(k):synced.set(k,j));
+    setSync('✓ Cloud မှာ သိမ်းပြီး')}
   catch(e){dk.forEach(k=>dirty.add(k));if(md)metaDirty=true;setSync('⚠ သိမ်းမရ — '+(e.code||e.message));toast('Cloud မှာ သိမ်းမရပါ: '+(e.code||e.message))}
+  finally{flushing=false}
 }
 const busy=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest('#main')};
+const reRender=()=>{CK.clear();if(!busy())render();else renderHead()};
+function listenSlips(k){if(!db||!uid||slipUnsub[k])return;const u=db.collection('ledger3d').doc(uid);
+  slipUnsub[k]=u.collection('draws').doc(k).collection('slips').onSnapshot(sn=>{let ch=false;slipsData[k]=slipsData[k]||{};
+    sn.docChanges().forEach(c=>{if(c.doc.metadata&&c.doc.metadata.hasPendingWrites)return;const id=c.doc.id;
+      if(c.type==='removed'){if(slipsData[k][id]){delete slipsData[k][id];synced.delete(k+'|'+id);ch=true}}
+      else{const v=dec(c.doc.data());slipsData[k][id]=v;synced.set(k+'|'+id,JSON.stringify(v));ch=true}});
+    if(ch&&S.draws[k]){rebuild(k);reRender()}})}
 function listen(){
   const u=db.collection('ledger3d').doc(uid);
-  unsub.push(u.collection('draws').onSnapshot(sn=>{if(sn.metadata.hasPendingWrites)return;let ch=false;
-    sn.docChanges().forEach(c=>{if(c.type==='removed')delete S.draws[c.doc.id];else S.draws[c.doc.id]=dec(c.doc.data());ch=true});
-    if(ch){fix();if(!busy())render();else renderHead()}}));
+  unsub.push(u.collection('draws').onSnapshot(sn=>{let ch=false;
+    sn.docChanges().forEach(c=>{if(c.doc.metadata&&c.doc.metadata.hasPendingWrites)return;const id=c.doc.id;
+      if(c.type==='removed'){if(S.draws[id]){delete S.draws[id];delete slipsData[id];ch=true}return}
+      const h=dec(c.doc.data());if(Array.isArray(h.entries))return;
+      const d=S.draws[id]=S.draws[id]||{entries:[],slips:[]};d.win=h.win||'';d.closed=h.closed||[];d.adj=h.adj||{};if(Array.isArray(h.shares))d.shares=h.shares;else delete d.shares;
+      listenSlips(id);ch=true});
+    if(ch){fix();reRender()}}));
   unsub.push(u.collection('app').doc('meta').onSnapshot(d=>{if(d.metadata.hasPendingWrites||!d.exists)return;const m=dec(d.data());
-    S.settings=m.settings||S.settings;S.people=m.people||{};S.pays=m.pays||[];fix();if(!busy())render()}));
+    S.settings=m.settings||S.settings;S.people=m.people||{};S.pays=m.pays||[];fix();reRender()}));
+  Object.keys(S.draws).forEach(listenSlips);
 }
 async function boot(user){
   uid=user.uid;$('#login').hidden=true;$('#who').textContent=user.email||'';setSync('⏳ ဆွဲယူနေသည်…');
@@ -229,15 +265,22 @@ async function boot(user){
   try{
     const [m,ds]=await Promise.all([u.collection('app').doc('meta').get(),u.collection('draws').get()]);
     let cache=null,old=null;try{cache=JSON.parse(localStorage.getItem(KEY+'-'+uid))}catch(e){}try{old=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-    const srvHas=m.exists||!ds.empty;
-    if(!srvHas||(!ds.docs.some(d=>(d.data().entries||[]).length)&&hasData(cache))){
-      const src=hasData(cache)?cache:hasData(old)?old:(cache&&cache.people&&Object.keys(cache.people).length?cache:null);
-      if(src){S=src;S.draws=S.draws||{};Object.keys(S.draws).forEach(k=>dirty.add(k));toast('ဖုန်းထဲက စာရင်းကို Cloud ပေါ် ပြန်တင်နေပါတယ်')}
+    const md=m.exists?dec(m.data()):{};S={settings:md.settings,people:md.people,cur:md.cur,pays:md.pays||[],draws:{}};
+    let migrated=0;
+    await Promise.all(ds.docs.map(async doc=>{const k=doc.id,h=dec(doc.data());
+      const d=S.draws[k]={win:h.win||'',closed:h.closed||[],adj:h.adj||{},entries:[],slips:[]};if(Array.isArray(h.shares))d.shares=h.shares;
+      if(Array.isArray(h.entries)){d.entries=h.entries;d.slips=h.slips||[];slipsData[k]=slipDocs(k);dirty.add(k);migrated++;return}
+      const sn=await u.collection('draws').doc(k).collection('slips').get();slipsData[k]={};
+      sn.forEach(x=>{const v=dec(x.data());slipsData[k][x.id]=v;synced.set(k+'|'+x.id,JSON.stringify(v))});rebuild(k)}));
+    const srvHas=m.exists||!ds.empty,srvData=hasData(S);
+    if(!srvHas||(!srvData&&hasData(cache))){
+      const src=hasData(cache)?cache:hasData(old)?old:(!srvHas&&cache&&cache.people&&Object.keys(cache.people).length?cache:null);
+      if(src){S=src;S.draws=S.draws||{};Object.keys(S.draws).forEach(k=>{dirty.add(k);S.draws[k].entries=S.draws[k].entries||[];slipsData[k]=slipDocs(k)});toast('ဖုန်းထဲက စာရင်းကို Cloud ပေါ် ပြန်တင်နေပါတယ်')}
       fix();save()}
-    else{const md=m.exists?dec(m.data()):{};S={settings:md.settings,people:md.people,cur:md.cur,pays:md.pays||[],draws:{}};ds.forEach(d=>S.draws[d.id]=dec(d.data()));fix()}
+    else{fix();if(migrated){toast('စာရင်းကို စောင်လိုက် သိမ်းပုံ အသစ်သို့ ပြောင်းနေပါတယ်');save()}}
     setSync('✓ Cloud နဲ့ ချိတ်ပြီး');
-  }catch(e){try{S=JSON.parse(localStorage.getItem(KEY+'-'+uid))||S}catch(_){}fix();setSync('⚠ Offline — '+e.code)}
-  render();listen();
+  }catch(e){try{S=JSON.parse(localStorage.getItem(KEY+'-'+uid))||S}catch(_){}fix();setSync('⚠ Offline — '+(e.code||e.message))}
+  qLoad();render();listen();
 }
 const D=()=>S.draws[S.cur];
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1900)}
@@ -404,6 +447,7 @@ function parse(txt,nm){
 }
 function dupCheck(pv){
   const cnt={};D().entries.forEach(e=>{const k=e.name+'|'+e.num+'|'+e.amt;cnt[k]=(cnt[k]||0)+1});
+  (typeof qCur==='function'?qCur():[]).forEach(x=>x.rows.forEach(r=>{const k=x.name+'|'+r.num+'|'+r.amt;cnt[k]=(cnt[k]||0)+1}));
   const keep=[],dup={};
   for(const r of pv.rows){const k=r.name+'|'+r.num+'|'+r.amt;if(cnt[k]>0){cnt[k]--;(dup[r.name]=dup[r.name]||[]).push(r)}else keep.push(r)}
   pv.rows=keep;
@@ -469,6 +513,7 @@ function renderHead(){
     <div class="stat win"><b>ပေါက်ဂဏန်း</b><span class="num">${c.w?esc(c.w):'—'}</span></div>
     <div class="stat"><b>${c.w?'ဒိုင် အမြတ်/အရှုံး':'လျော်ငွေ'}</b><span class="num ${c.w?(c.profit>=0?'pos':'neg'):''}">${c.w?(c.profit>=0?'+':'')+fmt(c.profit):'—'}</span></div>`;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  const eb=document.querySelector('#tabs [data-t=entry]');if(eb){const n=qCur().length;eb.textContent='စာရင်းသွင်း'+(n?` (⏳${n})`:'')}
 }
 
 function vEntry(){
@@ -494,7 +539,8 @@ function vEntry(){
     ${cv.warn.length?`<p class="bad">ပြည့်ကွက် —<br>${cv.warn.map(esc).join('<br>')}</p>`:''}
     ${cv.rows.length?`<div class="scroll" style="max-height:260px;overflow-y:auto;margin:10px 0"><table><thead><tr><th>နာမည်</th><th>ဂဏန်း</th><th class="r">ငွေ</th></tr></thead><tbody>
     ${cv.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${r.num}${r.r?'<span class="tag">R</span>':''}</td><td class="r num">${fmt(r.amt)}</td></tr>`).join('')}</tbody></table></div>`:''}
-    <div class="row"><button class="pri" id="commit"${cv.rows.length?'':' disabled'}>${cv.rows.length} ကွက် သိမ်းမည်${preview.qs.length?' (မေးခွန်းတွေ ကျန်ခဲ့မည်)':''}</button><button id="cancelPv">အကုန် ပယ်ဖျက်</button></div></div>`;
+    <div class="row"><button class="pri" id="enqueue"${cv.rows.length&&!preview.qs.length?'':' disabled'} style="flex:1;min-height:50px">${preview.qs.length?`မေးခွန်း ${preview.qs.length} ခု ဖြေပြီးမှ တန်းစီလို့ရမယ်`:`➕ တန်းစီမည် (${cv.rows.length} ကွက်)`}</button></div>
+    <div class="row" style="margin-top:8px"><button id="commit"${cv.rows.length?'':' disabled'}>ချက်ချင်း Save${preview.qs.length?' (မေးခွန်းတွေ ကျန်ခဲ့မည်)':''}</button><button id="cancelPv">ပယ်ဖျက်</button></div></div>`;
   }
   return `<div class="grid">
   <section class="card">
@@ -509,6 +555,7 @@ function vEntry(){
     <details class="hint"><summary>သိတဲ့ ပုံစံများ (နှိပ်ကြည့်ရန်)</summary>
     <code>123 1000</code> <code>123-1000</code> <code>123=1000</code> <code>123/1000</code> <code>123.1000</code> · <code>123R 500</code> <code>123r500</code> <code>123 ပတ် 500</code> <code>R123-500</code> (ပတ်လည်) · <code>123-1000R500</code> (ထိပ်ကွက် 1000၊ ကျန်ပတ်လည် 500 စီ) · <code>123,456,789-500</code> <code>123.456.789=500</code> · <code>123-500 456-1000</code> (တစ်ကြောင်းထဲ အတွဲများ) · <code>5k</code> <code>5ထောင်</code> <code>1သောင်း</code> <code>1သောင်းခွဲ</code> <code>1သိန်း</code> <code>1,000</code> <code>1000ကျပ်</code> · <code>1ထိပ်</code> <code>5နောက်ပိတ်</code> <code>3အလယ်</code> <code>7ဘရိတ်</code> <code>4ပါ</code> <code>အပူး</code> <code>120~129</code> <code>120မှ129</code> · Viber ကွန်ပျူတာက <code>[30/11 14:05] နာမည်: …</code> ပုံစံလည်း ရ · <code>စုစုပေါင်း 5000</code> ရေးထားရင် တိုက်စစ်ပေးတယ် · မြန်မာဂဏန်း ၁၂၃ · emoji နဲ့ မင်္ဂလာပါ/ကျေးဇူး စာကြောင်းတွေ ဖယ်ပေးတယ်။ စာထဲမှာ နာမည်တွေ ပါနေလည်း ရွေးထားတဲ့ လူအောက်မှာပဲ မှတ်ပါတယ်။ မရှင်းတာ၊ ထပ်ကူးမိတာ၊ ကွက်များတာ ဆိုရင် ပြန်မေးပါမယ်။</details>
     ${pv}
+    ${queuePanel()}
   </section>
   <section>
     <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">ထည့်ပြီးသား (${d.entries.length} ကွက်)</h2><input id="flt" placeholder="နာမည်/ဂဏန်း ရှာရန်" value="${esc(filter)}"></div>
@@ -821,6 +868,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.del){D().entries=D().entries.filter(x=>String(x.id)!==t.dataset.del);save();render();return}
   if(t.dataset.slip){copy(slip(t.dataset.slip));return}
   if(t.dataset.sort){const k=t.dataset.sort;numSort=numSort.k===k?{k,d:-numSort.d}:{k,d:k==='n'?1:-1};try{localStorage.setItem('3d-numSort',JSON.stringify(numSort))}catch(e){}render();return}
+  if(t.dataset.unq){QUE=QUE.filter(x=>x.id!==t.dataset.unq);qSave();render();return}
   if(t.dataset.pick){pick(t.dataset.pick);return}
   if(t.dataset.delp){const n=t.dataset.delp,cnt=D().entries.filter(e=>e.name===n).length;if(confirmRm!=='p:'+n){confirmRm='p:'+n;toast(`${n} ရဲ့ ဒီပွဲ ${cnt} ကွက် အကုန်ဖျက်မှာ — သေချာရင် ထပ်နှိပ်ပါ`);return}confirmRm='';const d=D();
     const sids=new Set(d.entries.filter(e=>e.name===n).map(e=>e.sid));d.entries=d.entries.filter(e=>e.name!==n);d.slips=(d.slips||[]).filter(x=>!(x.name===n||sids.has(x.id)));if(d.adj)delete d.adj[n];save();render();toast(n+' ဖျက်ပြီး');return}
@@ -851,17 +899,23 @@ document.addEventListener('click',e=>{
     case 'pasteBtn':{if(!selP||!S.people[selP]){toast('ဘယ်သူ့ စာရင်းလဲ အရင်ရွေးပါ');$('#pname')&&$('#pname').focus();break}autoPaste(true);break}
     case 'doParse':{if(!selP||!S.people[selP]){toast('ဘယ်သူ့ စာရင်းလဲ အရင်ရွေးပါ');$('#pname')&&$('#pname').focus();break}preview=parse($('#ptext').value,selP);preview.raw=$('#ptext').value;render();break}
     case 'cancelPv':preview=null;render();break;
-    case 'commit':{const cv=applyCaps({rows:preview.rows.map(r=>({...r})),warn:[]});const base=Date.now();lastBatch=[];const ts=new Date().toISOString(),d=D();d.slips=d.slips||[];
-      const sid=preview.sid||('s'+base);if(!d.slips.some(x=>x.id===sid))d.slips.push({id:sid,name:selP,ts,raw:(preview.raw||'').slice(0,20000)});
-      cv.rows.forEach((r,i)=>{const id=base+'-'+i;lastBatch.push(id);d.entries.push({...r,id,ts,sid})});
-      toast(cv.rows.length+' ကွက် သိမ်းပြီး');preview=preview.qs.length?{rows:[],qs:preview.qs,totals:[],raw:preview.raw,sid}:null;if(!preview)$('#ptext').value='';save();render();break}
+    case 'commit':{const r=commitRows(selP,preview.raw,preview.rows,preview.sid);lastBatch=r.ids;const sid=r.sid;
+      toast(r.n+' ကွက် သိမ်းပြီး');preview=preview.qs.length?{rows:[],qs:preview.qs,totals:[],raw:preview.raw,sid}:null;if(!preview)$('#ptext').value='';save();render();break}
     case 'undo':{const s=new Set(lastBatch);D().entries=D().entries.filter(x=>!s.has(String(x.id)));toast(lastBatch.length+' ကွက် ပြန်ဖျက်ပြီး');lastBatch=[];save();render();break}
-    case 'addDraw':{const v=$('#newDate').value;if(!v){toast('ရက်ရွေးပါ');break}S.draws[v]=S.draws[v]||{entries:[],win:'',closed:[]};S.cur=v;lastBatch=[];preview=null;save();render();break}
+    case 'addDraw':{const v=$('#newDate').value;if(!v){toast('ရက်ရွေးပါ');break}S.draws[v]=S.draws[v]||{entries:[],win:'',closed:[],slips:[]};listenSlips(v);S.cur=v;lastBatch=[];preview=null;save();render();break}
     case 'clrWin':D().win='';delete D().shares;save();render();break;
     case 'shAdd':S.settings.shares=S.settings.shares||[];S.settings.shares.push({name:'',pct:'',rate:typeDef('to').rate,tote:typeDef('to').tote,comm:0});save();render();break;
     case 'cpShare':copy(shareText());break;
     case 'cpUp':copy(upSlip());break;
     case 'cpRecon':copy(reconText());break;
+    case 'enqueue':{if(!preview||preview.qs.length)break;const raw=preview.raw||'';
+      if(raw&&qCur().some(x=>x.raw===raw&&x.name===selP)){toast('ဒီစာ တန်းစီပြီးသားပါ');break}
+      QUE.push({id:'q'+Date.now(),k:S.cur,name:selP,raw,rows:preview.rows.map(r=>({num:r.num,amt:r.amt,r:r.r||0})),ts:new Date().toISOString()});qSave();
+      preview=null;$('#ptext').value='';render();toast(`${selP} တန်းစီပြီး — နောက်တစ်စောင် ထည့်ပါ`);break}
+    case 'qSaveAll':{const q=qCur();if(!q.length)break;let n=0,amt=0,cl=0;lastBatch=[];
+      for(const x of q){const r=commitRows(x.name,x.raw,x.rows);n+=r.n;amt+=r.amt;cl+=r.closed;lastBatch.push(...r.ids)}
+      QUE=QUE.filter(x=>x.k!==S.cur);qSave();save();render();toast(`${q.length} စောင် · ${n} ကွက် · ${fmt(amt)} Save ပြီး${cl?` (ပိတ်ဂဏန်း ${cl} ကွက် မယူပါ)`:''}`);break}
+    case 'qClear':{if(confirmRm!=='qclr'){confirmRm='qclr';toast('Save မလုပ်ရသေးတာတွေ အကုန်ဖယ်မှာ — သေချာရင် ထပ်နှိပ်ပါ');break}confirmRm='';QUE=QUE.filter(x=>x.k!==S.cur);qSave();render();break}
     case 'delAllEnt':{const d=D();if(confirmRm!=='all:'+S.cur){confirmRm='all:'+S.cur;toast(`ဒီပွဲ ${d.entries.length} ကွက် အကုန်ဖျက်မှာ — သေချာရင် ထပ်နှိပ်ပါ`);break}
       confirmRm='';d.entries=[];d.slips=[];d.adj={};lastBatch=[];preview=null;save();render();toast('ဒီပွဲ စာရင်း အားလုံး ဖျက်ပြီး (ပိတ်ဂဏန်း၊ ဆက်တင်တွေ မပျက်ပါ)');break}
     case 'clAdd':{const l=parseNums($('#clIn').value);if(!l.length){toast('ဂဏန်း ၃ လုံး ထည့်ပါ');break}
@@ -883,7 +937,7 @@ document.addEventListener('click',e=>{
     case 'addP':{const v=$('#newP').value.trim();if(!v){toast('နာမည် ထည့်ပါ');break}if(S.people[v]){toast('ဒီနာမည် ရှိပြီးသား');break}
       S.people[v]={type:$('#newT').value};selP=v;save();toast(v+' ထည့်ပြီး');render();break}
     case 'bk':copy(JSON.stringify(S));break;
-    case 'restore':{try{const o=JSON.parse($('#rs').value);if(!o.draws)throw 0;S=o;Object.keys(S.draws).forEach(k=>dirty.add(k));S.settings={...DEF,...S.settings};S.people=S.people||{};for(const k in S.draws)S.draws[k].closed=S.draws[k].closed||[];if(!S.draws[S.cur])S.cur=Object.keys(S.draws)[0];save();toast('ပြန်ထည့်ပြီး');render()}catch(_){toast('Backup စာ မမှန်ပါ')}break}
+    case 'restore':{try{const o=JSON.parse($('#rs').value);if(!o.draws)throw 0;S=o;Object.keys(S.draws).forEach(k=>{dirty.add(k);S.draws[k].entries=S.draws[k].entries||[];slipsData[k]=slipDocs(k);listenSlips(k)});S.settings={...DEF,...S.settings};S.people=S.people||{};for(const k in S.draws)S.draws[k].closed=S.draws[k].closed||[];if(!S.draws[S.cur])S.cur=Object.keys(S.draws)[0];save();toast('ပြန်ထည့်ပြီး');render()}catch(_){toast('Backup စာ မမှန်ပါ')}break}
     case 'delDraw':{if(Date.now()-confirmDel>3000){confirmDel=Date.now();toast('သေချာရင် ထပ်နှိပ်ပါ');break}
       dirty.add(S.cur);delete S.draws[S.cur];const k=Object.keys(S.draws).sort().reverse();if(k.length)S.cur=k[0];else{S.cur=nextDraw();S.draws[S.cur]={entries:[],win:'',closed:[]}}confirmDel=0;save();render();break}
   }
@@ -924,6 +978,21 @@ function showSug(){const inp=$('#pname'),box=$('#psug');if(!inp||!box)return;con
   const hl=n=>{if(!q)return esc(n);const i=n.toLowerCase().indexOf(q.toLowerCase());return i<0?esc(n):esc(n.slice(0,i))+'<mark>'+esc(n.slice(i,i+q.length))+'</mark>'+esc(n.slice(i+q.length))};
   box.innerHTML=l.length?l.map((n,i)=>`<button type="button" data-pick="${esc(n)}" class="${i===sugI?'act':''}"><span>${hl(n)}</span><span class="hint">${TYPES[pType(S.people[n])]}</span></button>`).join(''):`<div class="hint" style="padding:12px">မတွေ့ပါ — <button type="button" class="sm" data-t="reg">+ လူအသစ်</button></div>`;
   box.hidden=false}
+/* ---------- slip queue (တန်းစီ → အားလုံး Save) ---------- */
+let QUE=[];const qKey=()=>KEY+'-que-'+uid;
+function qLoad(){try{QUE=JSON.parse(localStorage.getItem(qKey()))||[]}catch(e){QUE=[]}}
+function qSave(){try{localStorage.setItem(qKey(),JSON.stringify(QUE))}catch(e){}}
+const qCur=()=>QUE.filter(x=>x.k===S.cur);
+function commitRows(name,raw,rows,sidIn){const cv=applyCaps({rows:rows.map(r=>({...r,name})),warn:[]});const base=Date.now(),ts=new Date().toISOString(),d=D();d.slips=d.slips||[];
+  const sid=sidIn||('s'+base+Math.random().toString(36).slice(2,6));if(!d.slips.some(x=>x.id===sid))d.slips.push({id:sid,name,ts,raw:(raw||'').slice(0,20000)});
+  const ids=[];cv.rows.forEach((r,i)=>{const id=base+'-'+i+Math.random().toString(36).slice(2,5);ids.push(id);d.entries.push({...r,name,id,ts,sid})});
+  return{n:cv.rows.length,amt:cv.rows.reduce((a,b)=>a+b.amt,0),ids,sid,closed:cv.closedHit.length,warn:cv.warn.length}}
+function queuePanel(){const q=qCur();if(!q.length)return'';const n=q.reduce((a,x)=>a+x.rows.length,0),amt=q.reduce((a,x)=>a+x.rows.reduce((s,r)=>s+r.amt,0),0);
+  return `<div class="card" style="margin-top:16px;background:var(--bg);border:2px solid var(--ok)">
+  <h2 style="font-size:18px;margin-bottom:6px">⏳ Save မလုပ်ရသေး — ${q.length} စောင် · ${n} ကွက် · <span class="num">${fmt(amt)}</span></h2>
+  ${q.map((x,i)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;flex-wrap:nowrap"><span style="min-width:0"><b>${i+1}. ${esc(x.name)}</b> <span class="hint">${x.rows.length} ကွက် · ${fmt(x.rows.reduce((s,r)=>s+r.amt,0))}</span><div class="hint num" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((x.raw||'').split('\n').filter(l=>/\d/.test(l)).slice(0,1).join(''))} …</div></span><button class="sm" data-unq="${esc(x.id)}">ဖယ်</button></div>`).join('')}
+  <div class="row" style="margin-top:10px"><button class="pri" id="qSaveAll" style="background:var(--ok);border-color:var(--ok);flex:1;min-height:52px;font-size:17px">✅ အားလုံး Save (${q.length} စောင်)</button><button id="qClear">အကုန်ဖယ်</button></div>
+  <p class="hint" style="margin-bottom:0">Save မလုပ်ရသေးတဲ့ စောင်တွေကို ဒီဖုန်းထဲမှာ မှတ်ထားပါတယ် — App ပိတ်လည်း မပျောက်ပါ။ Ledger / ရှင်းတမ်းတွေမှာ Save ပြီးမှ ပါပါမယ်။</p></div>`}
 let lastPasted='';try{lastPasted=localStorage.getItem(KEY+'-lp')||''}catch(e){}
 async function autoPaste(force){if(!selP||!S.people[selP])return false;const ta=$('#ptext');if(!ta)return false;if(!force&&ta.value.trim())return false;
   let txt='';try{txt=await navigator.clipboard.readText()}catch(e){if(force){ta.focus();toast('Paste ခွင့်မရပါ — အကွက်ထဲ ဖိထားပြီး Paste နှိပ်ပါ')}return false}
