@@ -132,8 +132,9 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 <script>
 {
 const KEY='3d-ledger-v1';
-const APP_VER='1.6';
+const APP_VER='1.7';
 const CHANGES=[
+ ['1.7','ထိုးသား/ကော်စား ရှင်းတမ်း ပုံစံသစ် (တင်ငွေ၊ ကော်နှုတ်ပြီး၊ ဒဲ့၊ တွတ်၊ အသားတင်)'],
  ['1.6','ဒိုင်စား တစ်ယောက်ချင်း ကော် / ဆ / တွတ် သီးသန့်၊ Version ပြခြင်း နဲ့ Update သတိပေးချက်'],
  ['1.5','ဒိုင်စား (ရှယ်ယာ) % ခွဲခြင်း နဲ့ လအလိုက် ရှယ်ယာ စာရင်း'],
  ['1.4','ထိုးသား / ကော်စား Default နဲ့ တစ်ယောက်ချင်း သီးသန့်ပြင်ခြင်း၊ အပေါ်ဒိုင် ဆ / တွတ် / ကော် (အသေ/အရှင်)'],
@@ -371,10 +372,10 @@ function calc(d){
   for(const e of d.entries){
     const t=terms(e.name);
     total+=e.amt;nums[e.num]=(nums[e.num]||0)+e.amt;payIf[e.num]=(payIf[e.num]||0)+e.amt*t.rate;
-    const p=people[e.name]=people[e.name]||{bet:0,count:0,win:0,hits:[],t};
+    const p=people[e.name]=people[e.name]||{bet:0,count:0,win:0,hits:[],t,dA:0,dP:0,tA:0,tP:0};
     p.bet+=e.amt;p.count++;
     if(w){let x=0;if(e.num===w)x=e.amt*t.rate;else if(!e.r&&t.tote>0&&sortD(e.num)===sortD(w))x=e.amt*t.tote;
-      if(x){p.win+=x;pay+=x;p.hits.push(`${e.num}${e.num===w?'':' (တွတ်)'} ${fmt(e.amt)} → ${fmt(x)}`)}}
+      if(x){if(e.num===w){p.dA+=e.amt;p.dP+=x}else{p.tA+=e.amt;p.tP+=x}p.win+=x;pay+=x;p.hits.push(`${e.num}${e.num===w?'':' (တွတ်)'} ${fmt(e.amt)} → ${fmt(x)}`)}}
   }
   let comm=0;for(const n in people){const p=people[n];p.pct=p.t.pct(p.bet);p.comm=p.bet*p.pct/100;p.owe=p.bet-p.comm;p.net=p.win-p.owe;comm+=p.comm}
   const lim=st.limit>0?st.limit:Infinity,excess={};let lay=0;
@@ -470,18 +471,22 @@ function vPeople(){
   return `<h2>ထိုးသားအလိုက် ရှင်းတမ်း</h2>
   <p class="hint">${c.w?`ပေါက်ဂဏန်း <b class="num">${esc(c.w)}</b> နဲ့ အလိုလို တွက်ထားပါတယ်။ အပေါင်း = ဒိုင်က ပေးရမည်၊ အနှုတ် = ထိုးသားက ပေးရမည်။`:'ပေါက်ဂဏန်း မထည့်ရသေးလို့ ထိုးငွေနဲ့ ကော်ပဲ ပြထားပါတယ်။'} ဆ၊ တွတ်၊ ကော် ပြင်ချင်ရင် ဆက်တင် tab မှာ ပြင်ပါ။</p>
   <table class="stack"><thead><tr><th>နာမည်</th><th class="r">ဆ / တွတ်</th><th class="r">ထိုးငွေ</th><th class="r">ကော်</th><th class="r">ပေါက်ငွေ</th><th class="r">ရှင်းရမည်</th><th></th></tr></thead><tbody>
-  ${arr.map(([n,p])=>`<tr class="${p.win?'hit':''}"><td><b>${esc(n)}</b> <span class="hint">${S.people[n]&&pType(S.people[n])==='ko'?'ကော်စား · ':''}${p.count} ကွက်</span></td><td class="r num">${p.t.rate} / ${p.t.tote}</td><td class="r num">${fmt(p.bet)}</td><td class="r num">${fmt(p.comm)} <span class="hint">(${p.pct}%${p.t.mode==='T'?' အဆင့်':''})</span></td><td class="r num">${c.w?fmt(p.win):'—'}</td><td class="r num ${c.w?(p.net>=0?'pos':'neg'):''}">${c.w?(p.net>=0?'+':'')+fmt(p.net):fmt(p.owe)}</td><td class="r"><button class="sm" data-slip="${esc(n)}">စလစ် ကူး</button></td></tr>`).join('')}
+  ${arr.map(([n,p])=>`<tr class="${p.win?'hit':''}"><td><b>${esc(n)}</b> <span class="hint">${S.people[n]&&pType(S.people[n])==='ko'?'ကော်စား · ':''}${p.count} ကွက်</span></td><td class="r num">${p.t.rate} / ${p.t.tote}</td><td class="r num">${fmt(p.bet)}</td><td class="r num">${fmt(p.comm)} <span class="hint">(${p.pct}%${p.t.mode==='T'?' အဆင့်':''})</span></td><td class="r num">${c.w?fmt(p.win):'—'}</td><td class="r num ${c.w?(p.net>=0?'pos':'neg'):''}">${c.w?(p.net>=0?'+':'')+fmt(p.net):fmt(p.owe)}</td><td class="r"><button class="sm" data-slip="${esc(n)}">ရှင်းတမ်း ကူး</button> <button class="sm" data-slipd="${esc(n)}">ကွက်များ</button></td></tr>`).join('')}
   </tbody></table>
   <div class="row" style="margin-top:14px"><button id="cpAll">အားလုံး ရှင်းတမ်း ကူးမည်</button></div>`;
 }
 
+const dmy=k=>k.split('-').reverse().join('.');
+const acc=v=>Math.round(v)===0?'-':v<0?`(${fmt(-v)})`:fmt(v);
 function slip(name){
   const d=D(),c=calc(d),p=c.people[name];if(!p)return'';
-  const es=d.entries.filter(e=>e.name===name);
-  let t=`📋 3D ${S.cur}\n${name}\n`+es.map(e=>`${e.num}${e.r?'R':''} - ${fmt(e.amt)}`).join('\n')+`\n----------\nစုစုပေါင်း ${fmt(p.bet)}`;
-  if(p.comm)t+=`\nကော် ${p.pct}% ${fmt(p.comm)}\nပေးရန် ${fmt(p.owe)}`;
-  if(c.w){t+=`\nပေါက်ဂဏန်း ${c.w}`;if(p.hits.length)t+=`\nပေါက်ကွက်\n${p.hits.join('\n')}\nပေါက်ငွေ ${fmt(p.win)}`;t+=`\nရှင်းရန် ${p.net>=0?'ဒိုင်က ပေးရန် ':'ထိုးသားက ပေးရန် '}${fmt(Math.abs(p.net))}`}
-  return t;
+  const L=[[`တင်ငွေပေါင်း`,p.bet],[`ကော်နှုတ်ပြီး (${p.pct}%)`,p.owe]];
+  if(c.w)L.push(['ဒဲ့',p.dA],['ဒဲ့ လျော်ငွေ',p.dP],['တွတ်',p.tA],['တွတ်လျော်ငွေ',p.tP],['လျော်ငွေပေါင်း',p.win],['အသားတင်ရှုံး/မြတ်',p.net]);
+  return `${name}\n${dmy(S.cur)} (${c.w||'မထွက်သေး'})\n`+L.map(([k,v])=>`${k}\t${acc(v)}`).join('\n');
+}
+function slipDetail(name){
+  const d=D(),es=d.entries.filter(e=>e.name===name);
+  return `${name} — ${dmy(S.cur)} ကွက်စာရင်း\n`+es.map(e=>`${e.num}${e.r?'R':''} - ${fmt(e.amt)}`).join('\n')+`\n----------\nတင်ငွေပေါင်း ${fmt(es.reduce((a,b)=>a+b.amt,0))}`;
 }
 
 function vResult(){
@@ -623,6 +628,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.t){tab=t.dataset.t;render();return}
   if(t.dataset.del){D().entries=D().entries.filter(x=>String(x.id)!==t.dataset.del);save();render();return}
   if(t.dataset.slip){copy(slip(t.dataset.slip));return}
+  if(t.dataset.slipd){copy(slipDetail(t.dataset.slipd));return}
   if(t.dataset.close){toggleClose(t.dataset.close);return}
   if(t.dataset.tadd!==undefined){const p=tierOwner(t.dataset.tadd);if(!p)return;p.tiers.sort((a,b)=>a[0]-b[0]);const l=p.tiers[p.tiers.length-1]||[0,0];p.tiers.push([l[0]?l[0]*2:100000,l[1]+5]);save();render();return}
   if(t.dataset.tdel!==undefined){const p=tierOwner(t.dataset.tdel);if(!p)return;p.tiers.sort((a,b)=>a[0]-b[0]);p.tiers.splice(+t.dataset.i,1);save();render();return}
