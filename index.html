@@ -134,8 +134,9 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='1.10';
+const APP_VER='1.11';
 const CHANGES=[
+ ['1.11','ပိတ်ဂဏန်း သီးသန့်ထည့်ခြင်း (ဒီပွဲ / အမြဲ၊ R·ထိပ်·အပူး ရ)၊ ပါလာရင် ⛔ နဲ့ ပြပြီး ထိုးသားကို ပြန်ပြောရန် ကူး'],
  ['1.10','ထိုးသား / ကော်စား အများကြီး တစ်ခါတည်း ထည့်ခြင်း'],
  ['1.9','ချိန်ထိုးဇယား (အပေါ်ဒိုင်/ဒိုင်စား/ကော်စား/ထိုးသား ရရန်-ပေးရန်)၊ အရင်က ရှင်းရန်ကျန် ထည့်ခြင်း'],
  ['1.8','ကော်စား Default အဆင့် (20/22/24/26%)၊ လျော့ပြီး ပြင်ခြင်း၊ ရ/ပေး ကျန်ငွေ နဲ့ ငွေရှင်းမှတ်တမ်း၊ အပေါ်ဒိုင် (အလျှံတင်) နဲ့ ဒိုင်စား ရှင်းတမ်း၊ ကော်စား/ကြားထိုး စုစုပေါင်း'],
@@ -356,12 +357,22 @@ function dupCheck(pv){
 }
 const summ=rows=>{if(!rows.length)return'—';const t=rows.reduce((a,b)=>a+b.amt,0);
   return rows.length>6?`${rows.length} ကွက်၊ ${fmt(t)} ကျပ်`:rows.map(r=>`${r.num}${r.r?'R':''}=${fmt(r.amt)}`).join(', ')+` (${fmt(t)})`};
+const closedAll=()=>S.settings.closedAll||[];
+const closedSet=()=>new Set([...D().closed,...closedAll()]);
+function parseNums(txt){const out=new Set();for(const raw of txt.split('\n')){const lx=lex(raw);if(!lx||!lx.toks)continue;const anyR=lx.toks.some(t=>t.R);
+  for(const t of lx.toks){if(t.set)setNums(t.set).forEach(n=>out.add(n));else if(t.d&&t.d.length===3)(t.r||anyR?perms(t.d):[t.d]).forEach(n=>out.add(n))}}return [...out].sort()}
+function closedCard(){const per=[...D().closed].sort(),all=[...closedAll()].sort();
+  const chips=(l,k)=>l.map(n=>`<button class="sm" data-unclose="${k}:${n}" style="margin:2px;border-color:var(--red)" aria-label="${n} ဖွင့်">${n} ×</button>`).join('');
+  return `<div class="card" style="background:var(--bg);margin-bottom:12px;border-left:4px solid var(--red)"><b>⛔ ပိတ်ဂဏန်း (${new Set([...per,...all]).size})</b>
+  ${all.length?`<div class="hint" style="margin-top:6px">အမြဲပိတ် —</div><div>${chips(all,'a')}</div>`:''}
+  ${per.length?`<div class="hint" style="margin-top:6px">ဒီပွဲ (${dmy(S.cur)}) ပိတ် —</div><div>${chips(per,'d')}</div>`:''}
+  <div class="row" style="margin-top:8px;gap:6px"><input id="clIn" placeholder="123 456 · 789R · 1ထိပ် · အပူး" style="flex:1;min-width:160px"><select id="clScope"><option value="d">ဒီပွဲ</option><option value="a">အမြဲ</option></select><button class="pri" id="clAdd">ပိတ်မည်</button></div></div>`}
 function applyCaps(pv){
-  const d=D(),cap=S.settings.cap,closed=new Set(d.closed),tot={};
+  const d=D(),cap=S.settings.cap,closed=closedSet(),tot={};pv.closedHit=pv.closedHit||[];
   d.entries.forEach(e=>tot[e.num]=(tot[e.num]||0)+e.amt);
   const ok=[];
   for(const r of pv.rows){
-    if(closed.has(r.num)){pv.warn.push(`${r.name} ${r.num} ${fmt(r.amt)} ← ပိတ်ကွက်၊ မယူပါ`);continue}
+    if(closed.has(r.num)){pv.closedHit.push(r);continue}
     if(cap>0){const rem=cap-(tot[r.num]||0);
       if(rem<=0){pv.warn.push(`${r.name} ${r.num} ${fmt(r.amt)} ← ပြည့်ပြီ၊ မယူပါ`);continue}
       if(r.amt>rem){pv.warn.push(`${r.name} ${r.num} ${fmt(r.amt)} → ${fmt(rem)} သာ ယူမည် (ပြည့်ပြီ)`);r.amt=rem}}
@@ -423,7 +434,9 @@ function vEntry(){
     <h2>စစ်ဆေးရန် — ${cv.rows.length} ကွက်၊ <span class="num">${fmt(cv.rows.reduce((a,b)=>a+b.amt,0))}</span> ကျပ်</h2>
     ${preview.qs.length?`<h2 style="font-size:17px;color:var(--red)">မေးခွန်း ${preview.qs.length} ခု — ဖြေပေးပါ</h2>${qs}`:''}
     ${tchk}
-    ${cv.warn.length?`<p class="bad">ပိတ်ကွက် / ပြည့်ကွက် —<br>${cv.warn.map(esc).join('<br>')}</p>`:''}
+    ${cv.closedHit.length?`<div class="card" style="background:color-mix(in srgb,var(--red) 12%,var(--bg));border:2px solid var(--red);margin:10px 0"><b style="color:var(--red)">⛔ ပိတ်ဂဏန်း ပါလာလို့ မယူပါ (${cv.closedHit.length} ကွက်၊ ${fmt(cv.closedHit.reduce((a,b)=>a+b.amt,0))})</b>
+      <div class="num" style="margin:6px 0;font-size:17px">${cv.closedHit.map(r=>`${r.num}${r.r?'R':''}=${fmt(r.amt)}`).join(', ')}</div><button class="sm" id="cpClosedHit">ထိုးသားကို ပြန်ပြောရန် ကူး</button></div>`:''}
+    ${cv.warn.length?`<p class="bad">ပြည့်ကွက် —<br>${cv.warn.map(esc).join('<br>')}</p>`:''}
     ${cv.rows.length?`<div class="scroll" style="max-height:260px;overflow-y:auto;margin:10px 0"><table><thead><tr><th>နာမည်</th><th>ဂဏန်း</th><th class="r">ငွေ</th></tr></thead><tbody>
     ${cv.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${r.num}${r.r?'<span class="tag">R</span>':''}</td><td class="r num">${fmt(r.amt)}</td></tr>`).join('')}</tbody></table></div>`:''}
     <div class="row"><button class="pri" id="commit"${cv.rows.length?'':' disabled'}>${cv.rows.length} ကွက် သိမ်းမည်${preview.qs.length?' (မေးခွန်းတွေ ကျန်ခဲ့မည်)':''}</button><button id="cancelPv">အကုန် ပယ်ဖျက်</button></div></div>`;
@@ -434,6 +447,7 @@ function vEntry(){
     ${regNames().length?`<label class="hint" for="pname">ဘယ်သူ့ စာရင်းလဲ ရွေးပါ</label>
     <div class="row" style="margin:4px 0 10px"><select id="pname" style="flex:1;font-weight:600"><option value="">— ရွေးပါ —</option>${['ko','to'].map(t=>{const ns=regNames().filter(n=>pType(S.people[n])===t);return ns.length?`<optgroup label="${TYPES[t]}">${ns.map(n=>`<option value="${esc(n)}"${n===selP?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button data-t="reg">+ လူအသစ်</button></div>
     ${selP&&S.people[selP]?(()=>{const t=terms(selP);return `<p class="hint" style="margin-top:-4px">ဆ ${t.rate} · တွတ် ${t.tote} · ကော် ${t.mode==='T'?'အရှင် ('+tierTxt(t.list)+')':'အသေ '+t.pct(0)+'%'}</p>`})():''}`:`<div class="card" style="background:var(--bg);margin-bottom:10px">ထိုးသား စာရင်း မရှိသေးပါ။ <button data-t="reg">လူစာရင်း ထည့်မည်</button></div>`}
+    ${closedCard()}
     <textarea id="ptext" placeholder="Viber က စာကို ဒီမှာ ကူးထည့်ပါ&#10;123 1000&#10;456R 500&#10;789 012 200&#10;333-5k">${esc($('#ptext')?.value||'')}</textarea>
     <div class="row" style="margin-top:10px"><button class="pri" id="doParse">စစ်ကြည့်မည်</button>${lastBatch.length?`<button id="undo">နောက်ဆုံးထည့်တာ ပြန်ဖျက် (${lastBatch.length})</button>`:''}</div>
     <details class="hint"><summary>သိတဲ့ ပုံစံများ (နှိပ်ကြည့်ရန်)</summary>
@@ -449,8 +463,8 @@ function vEntry(){
 }
 
 function vNums(){
-  const d=D(),c=calc(d),st=S.settings,closed=new Set(d.closed);
-  const all=new Set([...Object.keys(c.nums),...d.closed]);
+  const d=D(),c=calc(d),st=S.settings,closed=closedSet();
+  const all=new Set([...Object.keys(c.nums),...closed]);
   let arr=[...all].map(n=>[n,c.nums[n]||0]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
   if(numQ)arr=arr.filter(([n])=>n.includes(numQ));
   const max=Math.max(1,...arr.map(x=>x[1]));
@@ -711,7 +725,7 @@ function render(){
   CK.clear();renderHead();
   $('#main').innerHTML={entry:vEntry,reg:vReg,nums:vNums,people:vPeople,result:vResult,recon:vRecon,share:vShare,settings:vSettings}[tab]();
 }
-function toggleClose(n){const d=D(),i=d.closed.indexOf(n);if(i>=0)d.closed.splice(i,1);else d.closed.push(n);save();render()}
+function toggleClose(n){const d=D(),a=closedAll();if(a.includes(n)){S.settings.closedAll=a.filter(x=>x!==n);save();render();return}const i=d.closed.indexOf(n);if(i>=0)d.closed.splice(i,1);else d.closed.push(n);save();render()}
 
 /* ---------- events ---------- */
 let confirmDel=0,confirmRm='';
@@ -726,6 +740,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.unpay){S.pays=S.pays.filter(x=>x.id!==t.dataset.unpay);save();render();return}
   if(t.dataset.pslip!==undefined){const x=sharesOf(D())[+t.dataset.pslip];if(x)copy(partSlip(x));return}
   if(t.dataset.close){toggleClose(t.dataset.close);return}
+  if(t.dataset.unclose){const [k,n]=t.dataset.unclose.split(':');if(k==='a')S.settings.closedAll=closedAll().filter(x=>x!==n);else D().closed=D().closed.filter(x=>x!==n);save();render();toast(n+' ပြန်ဖွင့်ပြီး');return}
   if(t.dataset.tadd!==undefined){const p=tierOwner(t.dataset.tadd);if(!p)return;p.tiers.sort((a,b)=>a[0]-b[0]);const l=p.tiers[p.tiers.length-1]||[0,0];p.tiers.push([l[0]?l[0]*2:100000,l[1]+5]);save();render();return}
   if(t.dataset.tdel!==undefined){const p=tierOwner(t.dataset.tdel);if(!p)return;p.tiers.sort((a,b)=>a[0]-b[0]);p.tiers.splice(+t.dataset.i,1);save();render();return}
   if(t.dataset.shdel!==undefined){S.settings.shares.splice(+t.dataset.shdel,1);save();render();return}
@@ -750,6 +765,10 @@ document.addEventListener('click',e=>{
     case 'cpShare':copy(shareText());break;
     case 'cpUp':copy(upSlip());break;
     case 'cpRecon':copy(reconText());break;
+    case 'clAdd':{const l=parseNums($('#clIn').value);if(!l.length){toast('ဂဏန်း ၃ လုံး ထည့်ပါ');break}
+      if($('#clScope').value==='a')S.settings.closedAll=[...new Set([...closedAll(),...l])];else{const d=D();d.closed=[...new Set([...d.closed,...l])]}
+      save();if(preview)preview={...preview};render();toast(l.length+' လုံး ပိတ်ပြီး');break}
+    case 'cpClosedHit':{const cv=applyCaps({rows:preview.rows.map(r=>({...r})),warn:[]});const n=selP;copy(`${n}\n⛔ ပိတ်ဂဏန်းမို့ မယူပါ\n`+cv.closedHit.map(r=>`${r.num}${r.r?'R':''} - ${fmt(r.amt)}`).join('\n')+`\nစုစုပေါင်း ${fmt(cv.closedHit.reduce((a,b)=>a+b.amt,0))}`);break}
     case 'bulkAdd':{let n=0,sk=0;for(const raw of $('#bulkP').value.split('\n')){const f=raw.split(/[,\t]/).map(x=>x.trim());if(!f[0])continue;
         if(S.people[f[0]]){sk++;continue}const p={type:/ကော်|ko|agent/i.test(f[1]||'')?'ko':'to'};const c=norm(f[2]||'');if(c!==''&&!isNaN(+c)){p.mode='F';p.comm=c}S.people[f[0]]=p;n++}
       save();render();toast(`${n} ယောက် ထည့်ပြီး${sk?`၊ ${sk} ယောက် ရှိပြီးသား`:''}`);break}
@@ -759,7 +778,7 @@ document.addEventListener('click',e=>{
     case 'closeQ':{const v=numQ;if(!/^\d{3}$/.test(v)){toast('ဂဏန်း ၃ လုံး ရိုက်ပါ');break}toggleClose(v);break}
     case 'cpOver':{const c=calc(D()),st=S.settings;const l=Object.keys(c.excess).sort().map(n=>`${n} - ${fmt(c.excess[n])}`);
       copy(l.length?`3D ${S.cur} အပေါ်ဒိုင် တင်စာရင်း\n${l.join('\n')}\n----------\nစုစုပေါင်း ${fmt(c.lay)}\nကော် ${c.upPct}% ${fmt(c.lay-c.upCost)}\nပေးရန် ${fmt(c.upCost)}`:'တင်စရာ မရှိပါ');break}
-    case 'cpClosed':{const d=D(),c=calc(d),st=S.settings;const l=[...new Set([...d.closed,...(st.cap>0?Object.keys(c.nums).filter(n=>c.nums[n]>=st.cap):[])])].sort();copy(l.length?`3D ${S.cur} ပိတ်ကွက်\n${l.join(', ')}`:'ပိတ်ကွက် မရှိပါ');break}
+    case 'cpClosed':{const d=D(),c=calc(d),st=S.settings;const l=[...new Set([...closedSet(),...(st.cap>0?Object.keys(c.nums).filter(n=>c.nums[n]>=st.cap):[])])].sort();copy(l.length?`3D ${S.cur} ပိတ်ကွက်\n${l.join(', ')}`:'ပိတ်ကွက် မရှိပါ');break}
     case 'cpAll':{const c=calc(D());copy(Object.keys(c.people).map(slip).join('\n\n'));break}
     case 'saveSet':{const g=id=>Math.max(0,+$('#'+id).value||0);Object.assign(S.settings,{limit:g('s_limit'),cap:g('s_cap')});save();toast('သိမ်းပြီး');render();break}
     case 'addP':{const v=$('#newP').value.trim();if(!v){toast('နာမည် ထည့်ပါ');break}if(S.people[v]){toast('ဒီနာမည် ရှိပြီးသား');break}
