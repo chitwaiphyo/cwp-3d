@@ -157,8 +157,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='2.1';
+const APP_VER='2.2';
 const CHANGES=[
+ ['2.2','ထိုးကွက်တူ / စာတူ ပါလည်း မမေးတော့ဘဲ စောင်အတိုင်း တန်းထည့်'],
  ['2.1','Viber စာ ထည့်တာနဲ့ အလိုလို မှတ် (တန်းစီ ခလုတ် မလို)၊ လူတစ်ယောက်ချင်း Save ပြီးမှ ပြောင်း၊ ရွေးထားသူ စာရင်းပဲ ပြ'],
  ['2.0','စောင်တိုင်း Cloud မှာ သီးသန့်သိမ်း — ဖုန်း/ကွန်ပျူတာ တစ်ပြိုင်တည်း သွင်းလည်း မပျောက်၊ စောင်လိုက် တန်းစီပြီး အားလုံး Save'],
  ['1.24','ထိုးသားတစ်ယောက်လုံး ဖျက်၊ ဒီပွဲ စာရင်းအားလုံး ဖျက် ခလုတ်'],
@@ -444,7 +445,7 @@ function parse(txt,nm){
     take(raw);
   }
   pend.forEach(take);
-  dupCheck(pv);return pv;
+  return pv;
 }
 function dupCheck(pv){
   const cnt={};D().entries.forEach(e=>{const k=e.name+'|'+e.num+'|'+e.amt;cnt[k]=(cnt[k]||0)+1});
@@ -988,7 +989,6 @@ const qFor=n=>qCur().filter(x=>x.name===n);
 function cleanPv(){if(!preview||preview.qs.length||!preview.rows.length)return false;const cv=applyCaps({rows:preview.rows.map(r=>({...r})),warn:[]});
   if(cv.closedHit.length||cv.warn.length)return false;const by={};cv.rows.forEach(r=>by[r.name]=(by[r.name]||0)+r.amt);return preview.totals.every(t=>(by[t.name]||0)===t.total)}
 function enqueueCur(){if(!preview||preview.qs.length||!preview.rows.length)return false;const raw=preview.raw||'';
-  if(raw&&qFor(selP).some(x=>x.raw===raw)){toast('ဒီစာ မှတ်ပြီးသားပါ');preview=null;const t=$('#ptext');if(t)t.value='';return false}
   QUE.push({id:'q'+Date.now()+Math.random().toString(36).slice(2,5),k:S.cur,name:selP,raw,rows:preview.rows.map(r=>({num:r.num,amt:r.amt,r:r.r||0})),ts:new Date().toISOString()});qSave();
   const n=qFor(selP).length;preview=null;const t=$('#ptext');if(t)t.value='';toast(`${selP} — #${n} စောင် မှတ်ပြီး · နောက်တစ်စောင် ထည့်ပါ`);return true}
 function afterParse(){if(cleanPv())enqueueCur()}
