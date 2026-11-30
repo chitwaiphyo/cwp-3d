@@ -100,6 +100,12 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
  .navbar{padding:0 8px}.navbar nav button{padding:10px 12px;font-size:15px}
  main{padding:16px 12px 60px}.card{padding:14px}
 }
+.pick{position:relative}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:340px;overflow:auto}
+.sug[hidden]{display:none}
+.sug button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:start;border:0;border-radius:0;border-bottom:1px solid var(--line);min-height:48px;padding:10px 14px;font-size:17px}
+.sug button:last-child{border-bottom:0}.sug button.act,.sug button:hover{background:var(--paper)}
+.sug mark{background:color-mix(in srgb,#ffd166 60%,transparent);color:inherit;border-radius:3px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){#login{position:fixed;inset:0;z-index:50;background:var(--ink);display:grid;place-items:center;padding:16px}
@@ -149,8 +155,9 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='1.15';
+const APP_VER='1.16';
 const CHANGES=[
+ ['1.16','စာရင်းသွင်းရာမှာ နာမည် ရိုက်ရှာ (Search) — စာလုံးနည်းနည်း ရိုက်တာနဲ့ တူတာတွေ ပေါ်'],
  ['1.15','ဖုန်းမှာ ရွေးထားတဲ့ Tab စာ မမြင်ရတာ ပြင်'],
  ['1.14','⚠ ပြင်ဆင် — Cloud သိမ်းမရတဲ့ ပြဿနာ (ကော်အဆင့်ဇယား)၊ ဖုန်းထဲ ကျန်နေတဲ့ စာရင်းကို Cloud ပြန်တင်'],
  ['1.13','ဖုန်းအတွက် ပြင်ဆင် — ခေါင်းပိုင်း ကျစ်လစ်၊ Tab bar အပေါ်မှာ ကပ်နေ၊ ထည့်ပြီးသားစာရင်း တစ်ကြောင်းစီ'],
@@ -473,7 +480,7 @@ function vEntry(){
   <section class="card">
     <h2>ထိုးစာရင်း ကူးထည့်ရန်</h2>
     ${regNames().length?`<label class="hint" for="pname">ဘယ်သူ့ စာရင်းလဲ ရွေးပါ</label>
-    <div class="row" style="margin:4px 0 10px"><select id="pname" style="flex:1;font-weight:600"><option value="">— ရွေးပါ —</option>${['ko','to'].map(t=>{const ns=regNames().filter(n=>pType(S.people[n])===t);return ns.length?`<optgroup label="${TYPES[t]}">${ns.map(n=>`<option value="${esc(n)}"${n===selP?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button data-t="reg">+ လူအသစ်</button></div>
+    <div class="row" style="margin:4px 0 10px;flex-wrap:nowrap"><div class="pick" style="flex:1"><input id="pname" autocomplete="off" placeholder="🔍 နာမည် ၂ လုံးလောက် ရိုက်ရှာပါ" value="${esc(selP)}" style="width:100%;font-weight:600;${selP?'border:2px solid var(--blue)':''}"><div id="psug" class="sug" hidden></div></div><button data-t="reg">+ လူအသစ်</button></div>
     ${selP&&S.people[selP]?(()=>{const t=terms(selP);return `<p class="hint" style="margin-top:-4px">ဆ ${t.rate} · တွတ် ${t.tote} · ကော် ${t.mode==='T'?'အရှင် ('+tierTxt(t.list)+')':'အသေ '+t.pct(0)+'%'}</p>`})():''}`:`<div class="card" style="background:var(--bg);margin-bottom:10px">ထိုးသား စာရင်း မရှိသေးပါ။ <button data-t="reg">လူစာရင်း ထည့်မည်</button></div>`}
     ${closedCard()}
     <button id="pasteBtn" style="width:100%;min-height:56px;font-size:18px;font-weight:700;margin-bottom:8px;background:var(--blue);border-color:var(--blue);color:#fff">📋 Copy ယူထားတာ ထည့်ပြီး စစ်မည်</button>
@@ -763,6 +770,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.t){tab=t.dataset.t;render();const nb=document.querySelector('.navbar'),hh=document.querySelector('header').offsetHeight;if(window.scrollY>hh)window.scrollTo(0,hh);return}
   if(t.dataset.del){D().entries=D().entries.filter(x=>String(x.id)!==t.dataset.del);save();render();return}
   if(t.dataset.slip){copy(slip(t.dataset.slip));return}
+  if(t.dataset.pick){pick(t.dataset.pick);return}
   if(t.dataset.slipd){copy(slipDetail(t.dataset.slipd));return}
   if(t.dataset.pay){const n=t.dataset.pay,inp=document.querySelector(`[data-payin="${CSS.escape(n)}"]`),v=Math.abs(+norm(inp.value.trim().replace(/,/g,''))||0);if(!v){toast('ငွေပမာဏ ထည့်ပါ');inp.focus();return}
     S.pays.push({id:Date.now()+'',name:n,date:S.cur,amt:v*(+t.dataset.sign)});save();render();toast(partyLabel(n)+(+t.dataset.sign>0?' ဆီက ရ ':' ကို ပေး ')+fmt(v));return}
@@ -847,7 +855,26 @@ document.addEventListener('change',e=>{
   save();toast(p+' ပြင်ပြီး');
 });
 document.addEventListener('toggle',e=>{const n=e.target.dataset&&e.target.dataset.pc;if(n!==undefined)openP=e.target.open?n:(openP===n?'':openP)},true);
-document.addEventListener('change',e=>{if(e.target.id==='pname'){selP=e.target.value;preview=null;render()}});
+/* name search */
+let sugI=0;
+function sugList(qv){const q=norm(qv.trim()).toLowerCase(),all=regNames();
+  if(!q)return all.slice(0,30);
+  const st=[],inc=[];for(const n of all){const l=n.toLowerCase();if(l.startsWith(q)||l.split(/\s+/).some(w=>w.startsWith(q)))st.push(n);else if(l.includes(q))inc.push(n)}return st.concat(inc).slice(0,30)}
+function showSug(){const inp=$('#pname'),box=$('#psug');if(!inp||!box)return;const l=sugList(inp.value),q=norm(inp.value.trim());
+  if(sugI>=l.length)sugI=0;
+  const hl=n=>{if(!q)return esc(n);const i=n.toLowerCase().indexOf(q.toLowerCase());return i<0?esc(n):esc(n.slice(0,i))+'<mark>'+esc(n.slice(i,i+q.length))+'</mark>'+esc(n.slice(i+q.length))};
+  box.innerHTML=l.length?l.map((n,i)=>`<button type="button" data-pick="${esc(n)}" class="${i===sugI?'act':''}"><span>${hl(n)}</span><span class="hint">${TYPES[pType(S.people[n])]}</span></button>`).join(''):`<div class="hint" style="padding:12px">မတွေ့ပါ — <button type="button" class="sm" data-t="reg">+ လူအသစ်</button></div>`;
+  box.hidden=false}
+function pick(n){selP=n;preview=null;render();toast(n+' ရွေးပြီး');const t=$('#ptext');if(t)t.focus()}
+document.addEventListener('focusin',e=>{if(e.target.id==='pname'){e.target.select();sugI=0;showSug()}});
+document.addEventListener('input',e=>{if(e.target.id==='pname'){sugI=0;showSug()}});
+document.addEventListener('keydown',e=>{if(e.target.id!=='pname')return;const l=sugList(e.target.value);
+  if(e.key==='ArrowDown'){sugI=Math.min(sugI+1,l.length-1);showSug();e.preventDefault()}
+  else if(e.key==='ArrowUp'){sugI=Math.max(sugI-1,0);showSug();e.preventDefault()}
+  else if(e.key==='Enter'){if(l[sugI])pick(l[sugI]);e.preventDefault()}
+  else if(e.key==='Escape'){$('#psug').hidden=true;e.target.value=selP}});
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-pick]');if(b){e.preventDefault();pick(b.dataset.pick);return}
+  if(!e.target.closest||!e.target.closest('.pick')){const box=$('#psug');if(box&&!box.hidden){box.hidden=true;const i=$('#pname');if(i)i.value=selP}}});
 $('#drawSel').addEventListener('change',e=>{S.cur=e.target.value;lastBatch=[];preview=null;save();render()});
 $('#newDate').value=nextDraw();
 if(typeof firebase==='undefined'||FIREBASE_CONFIG.apiKey.startsWith('PASTE')){$('#loginErr').textContent='firebaseConfig မထည့်ရသေးပါ — ဖိုင်ထိပ်က FIREBASE_CONFIG ကို ဖြည့်ပါ';}
