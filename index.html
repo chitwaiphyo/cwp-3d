@@ -101,6 +101,7 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
  main{padding:16px 12px 60px}.card{padding:14px}
 }
 .pick{position:relative}
+summary::-webkit-details-marker{display:none}
 .sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:340px;overflow:auto}
 .sug[hidden]{display:none}
 .sug button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:start;border:0;border-radius:0;border-bottom:1px solid var(--line);min-height:48px;padding:10px 14px;font-size:17px}
@@ -155,8 +156,9 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='1.21';
+const APP_VER='1.22';
 const CHANGES=[
+ ['1.22','စောင်တိုင်း ပထမ…နောက်ဆုံးလိုင်း နဲ့ Viber အချိန် ပြ၊ ထိုးသားတိုင်း နောက်ဆုံးထည့်ပြီးတဲ့ လိုင်း ပြ (တိုက်စစ်ရန်)'],
  ['1.21','ထည့်ပြီးသားစာရင်းကို ထိုးသားအလိုက် စောင်ရေနဲ့ ပြ၊ စောင်တိုင်း ထိုးသားရေးတဲ့ စာမူရင်းအတိုင်း ပြ၊ တစ်စောင်လုံး ဖျက်နိုင်'],
  ['1.20','ပိတ်ဂဏန်း Box ကို ဖျောက်/ပြ လုပ်နိုင် (မှတ်ထား)'],
  ['1.19','319-922=2500 လို - နဲ့ ဂဏန်းခြားပြီး = နဲ့ ငွေရေးတာ၊ Viber ကွန်ပျူတာ စာ (မမြင်ရတဲ့ သင်္ကေတ) ဖတ်နိုင်'],
@@ -520,12 +522,16 @@ function slipView(d){
   if(!vis.length)return `<div class="card empty">${d.entries.length?'ရှာတာ မတွေ့ပါ':'ဒီရက်အတွက် စာရင်း မရှိသေးပါ'}</div>`;
   const ppl={};for(const x of vis)(ppl[x.name]=ppl[x.name]||[]).push(x);
   const order=Object.keys(ppl).sort((a,b)=>Math.max(...ppl[b].map(x=>+new Date(x.ts)||0))-Math.max(...ppl[a].map(x=>+new Date(x.ts)||0)));
+  const lines=r=>(r||'').split('\n').map(x=>x.replace(/^\s*\[[^\]]*\]\s*[^:]{0,40}:\s*/,'').replace(/[\u2066-\u2069]/g,'').trim()).filter(x=>x&&/\d/.test(x)&&!TOTW.test(x));
+  const vtime=r=>{const m=[...(r||'').matchAll(/\[[^\]]*?(\d{1,2}:\d{2}\s*(?:AM|PM)?)\s*\]/gi)];return m.length?m[m.length-1][1]:''};
+  const snip=x=>{const l=lines(x.raw);if(!l.length)return'';return l.length===1?l[0]:`${l[0]} … ${l[l.length-1]}`};
   const tm=t=>{try{const x=new Date(t);return isNaN(x)?'':x.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
   return order.map(n=>{const sl=ppl[n].sort((a,b)=>(a.ts>b.ts?1:-1)),tot=sl.reduce((a,b)=>a+b.amt,0);
     return `<div class="card" style="margin-bottom:10px;padding:12px 14px">
     <div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(n)}</b><span><b>${sl.length} စောင်</b> · <span class="num">${fmt(tot)}</span></span></div>
+    ${(()=>{const L=sl[sl.length-1],ll=lines(L.raw);return ll.length?`<div style="margin-top:6px;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--blue) 10%,var(--bg));font-size:14px">နောက်ဆုံး <b>#${sl.length}</b>${vtime(L.raw)?` (Viber ${vtime(L.raw)})`:''} ရဲ့ နောက်ဆုံးလိုင်း — <b class="num">${esc(ll[ll.length-1])}</b></div>`:''})()}
     ${sl.map((x,i)=>`<details data-slipk="${esc(x.k)}" style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px"${openSlip===x.k?' open':''}>
-      <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;min-height:36px;align-items:center"><span>#${i+1} ${tm(x.ts)}${x.raw?'':' <span class="hint">(စာမူရင်း မရှိ)</span>'}</span><span class="hint">${x.es.length} ကွက် · <b class="num" style="color:var(--ink)">${fmt(x.amt)}</b></span></summary>
+      <summary style="cursor:pointer;min-height:36px;padding:2px 0;list-style:none"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>▸ <b>#${i+1}</b> ${vtime(x.raw)?`Viber ${vtime(x.raw)} · `:''}<span class="hint">ထည့် ${tm(x.ts)}</span>${x.raw?'':' <span class="hint">(စာမူရင်း မရှိ)</span>'}</span><span class="hint">${x.es.length} ကွက် · <b class="num" style="color:var(--ink)">${fmt(x.amt)}</b></span></div>${x.raw?`<div class="num hint" style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(snip(x))}</div>`:''}</summary>
       ${x.raw?`<pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0;font:15px/1.6 inherit;max-height:360px;overflow:auto">${esc(x.raw)}</pre>`
        :`<div class="num" style="margin:8px 0;line-height:1.8">${x.es.map(e=>`${e.num}${e.r?'R':''}-${fmt(e.amt)}`).join(' · ')}</div>`}
       <div class="row" style="justify-content:space-between;gap:6px"><span class="hint">ဝင်တာ ${x.es.length} ကွက် · ${fmt(x.amt)}</span><span><button class="sm" data-slipkv="${esc(x.k)}">ကွက်များ</button> <button class="sm" data-delslip="${esc(x.k)}">ဒီစောင် ဖျက်</button></span></div>
