@@ -155,8 +155,9 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='1.19';
+const APP_VER='1.20';
 const CHANGES=[
+ ['1.20','ပိတ်ဂဏန်း Box ကို ဖျောက်/ပြ လုပ်နိုင် (မှတ်ထား)'],
  ['1.19','319-922=2500 လို - နဲ့ ဂဏန်းခြားပြီး = နဲ့ ငွေရေးတာ၊ Viber ကွန်ပျူတာ စာ (မမြင်ရတဲ့ သင်္ကေတ) ဖတ်နိုင်'],
  ['1.18','ဂဏန်းတွေ ပေါင်းရေးပြီး ငွေတစ်ခုတည်းရေးတာ (= 300 စီ)၊ လိုင်းခွဲရေးထားတဲ့ ဂဏန်းတွေကို နောက်လိုင်းငွေနဲ့ ပေါင်းဖတ်'],
  ['1.17','Auto Paste — နာမည်ရွေးတာ ဒါမှမဟုတ် စာအကွက် နှိပ်တာနဲ့ Copy ယူထားတဲ့ စာ အလိုလို ဝင်ပြီး စစ် (ထည့်ပြီးသားစာ ထပ်မဝင်)'],
@@ -410,10 +411,11 @@ function parseNums(txt){const out=new Set();for(const raw of txt.split('\n')){co
   for(const t of lx.toks){if(t.set)setNums(t.set).forEach(n=>out.add(n));else if(t.d&&t.d.length===3)(t.r||anyR?perms(t.d):[t.d]).forEach(n=>out.add(n))}}return [...out].sort()}
 function closedCard(){const per=[...D().closed].sort(),all=[...closedAll()].sort();
   const chips=(l,k)=>l.map(n=>`<button class="sm" data-unclose="${k}:${n}" style="margin:2px;border-color:var(--red)" aria-label="${n} ဖွင့်">${n} ×</button>`).join('');
-  return `<div class="card" style="background:var(--bg);margin-bottom:12px;border-left:4px solid var(--red)"><b>⛔ ပိတ်ဂဏန်း (${new Set([...per,...all]).size})</b>
+  let op=false;try{op=localStorage.getItem(KEY+'-clOpen')==='1'}catch(e){}
+  return `<details id="clBox" class="card" style="background:var(--bg);margin-bottom:12px;border-left:4px solid var(--red);padding:10px 14px"${op?' open':''}><summary style="cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center;gap:8px">⛔ ပိတ်ဂဏန်း (${new Set([...per,...all]).size}) <span class="hint" style="font-weight:400">${op?'— ဖျောက်ရန် နှိပ်':'— ကြည့်/ထည့်ရန် နှိပ်'}</span></summary>
   ${all.length?`<div class="hint" style="margin-top:6px">အမြဲပိတ် —</div><div>${chips(all,'a')}</div>`:''}
   ${per.length?`<div class="hint" style="margin-top:6px">ဒီပွဲ (${dmy(S.cur)}) ပိတ် —</div><div>${chips(per,'d')}</div>`:''}
-  <div class="row" style="margin-top:8px;gap:6px"><input id="clIn" placeholder="123 456 · 789R · 1ထိပ် · အပူး" style="flex:1;min-width:160px"><select id="clScope"><option value="d">ဒီပွဲ</option><option value="a">အမြဲ</option></select><button class="pri" id="clAdd">ပိတ်မည်</button></div></div>`}
+  <div class="row" style="margin-top:8px;gap:6px"><input id="clIn" placeholder="123 456 · 789R · 1ထိပ် · အပူး" style="flex:1;min-width:160px"><select id="clScope"><option value="d">ဒီပွဲ</option><option value="a">အမြဲ</option></select><button class="pri" id="clAdd">ပိတ်မည်</button></div></details>`}
 function applyCaps(pv){
   const d=D(),cap=S.settings.cap,closed=closedSet(),tot={};pv.closedHit=pv.closedHit||[];
   d.entries.forEach(e=>tot[e.num]=(tot[e.num]||0)+e.amt);
@@ -863,7 +865,7 @@ document.addEventListener('change',e=>{
   const sm=document.querySelector(`[data-sum="${CSS.escape(p)}"]`);if(sm)sm.innerHTML=pSum(p);
   save();toast(p+' ပြင်ပြီး');
 });
-document.addEventListener('toggle',e=>{const n=e.target.dataset&&e.target.dataset.pc;if(n!==undefined)openP=e.target.open?n:(openP===n?'':openP)},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='clBox'){try{localStorage.setItem(KEY+'-clOpen',e.target.open?'1':'0')}catch(_){}const h=e.target.querySelector('summary .hint');if(h)h.textContent=e.target.open?'— ဖျောက်ရန် နှိပ်':'— ကြည့်/ထည့်ရန် နှိပ်';return}const n=e.target.dataset&&e.target.dataset.pc;if(n!==undefined)openP=e.target.open?n:(openP===n?'':openP)},true);
 /* name search */
 let sugI=0;
 function sugList(qv){const q=norm(qv.trim()).toLowerCase(),all=regNames();
