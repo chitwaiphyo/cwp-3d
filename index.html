@@ -157,8 +157,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='2.0';
+const APP_VER='2.1';
 const CHANGES=[
+ ['2.1','Viber စာ ထည့်တာနဲ့ အလိုလို မှတ် (တန်းစီ ခလုတ် မလို)၊ လူတစ်ယောက်ချင်း Save ပြီးမှ ပြောင်း၊ ရွေးထားသူ စာရင်းပဲ ပြ'],
  ['2.0','စောင်တိုင်း Cloud မှာ သီးသန့်သိမ်း — ဖုန်း/ကွန်ပျူတာ တစ်ပြိုင်တည်း သွင်းလည်း မပျောက်၊ စောင်လိုက် တန်းစီပြီး အားလုံး Save'],
  ['1.24','ထိုးသားတစ်ယောက်လုံး ဖျက်၊ ဒီပွဲ စာရင်းအားလုံး ဖျက် ခလုတ်'],
  ['1.23','ဂဏန်းအလိုက် → Ledger၊ ကော်လံအလိုက် စီနိုင် (↑↓)၊ စောင်တိုင်း Viber စာမူရင်းအတိုင်း ဖွင့်ပြ'],
@@ -539,8 +540,7 @@ function vEntry(){
     ${cv.warn.length?`<p class="bad">ပြည့်ကွက် —<br>${cv.warn.map(esc).join('<br>')}</p>`:''}
     ${cv.rows.length?`<div class="scroll" style="max-height:260px;overflow-y:auto;margin:10px 0"><table><thead><tr><th>နာမည်</th><th>ဂဏန်း</th><th class="r">ငွေ</th></tr></thead><tbody>
     ${cv.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${r.num}${r.r?'<span class="tag">R</span>':''}</td><td class="r num">${fmt(r.amt)}</td></tr>`).join('')}</tbody></table></div>`:''}
-    <div class="row"><button class="pri" id="enqueue"${cv.rows.length&&!preview.qs.length?'':' disabled'} style="flex:1;min-height:50px">${preview.qs.length?`မေးခွန်း ${preview.qs.length} ခု ဖြေပြီးမှ တန်းစီလို့ရမယ်`:`➕ တန်းစီမည် (${cv.rows.length} ကွက်)`}</button></div>
-    <div class="row" style="margin-top:8px"><button id="commit"${cv.rows.length?'':' disabled'}>ချက်ချင်း Save${preview.qs.length?' (မေးခွန်းတွေ ကျန်ခဲ့မည်)':''}</button><button id="cancelPv">ပယ်ဖျက်</button></div></div>`;
+    <div class="row"><button class="pri" id="enqueue"${cv.rows.length&&!preview.qs.length?'':' disabled'} style="flex:1;min-height:50px">${preview.qs.length?`မေးခွန်း ${preview.qs.length} ခု ဖြေပေးပါ — ဖြေပြီးတာနဲ့ အလိုလို မှတ်မယ်`:`စစ်ပြီးပြီ — ဒီအတိုင်း မှတ်မည် (${cv.rows.length} ကွက်)`}</button><button id="cancelPv">ပယ်ဖျက်</button></div></div>`;
   }
   return `<div class="grid">
   <section class="card">
@@ -558,19 +558,20 @@ function vEntry(){
     ${queuePanel()}
   </section>
   <section>
-    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">ထည့်ပြီးသား (${d.entries.length} ကွက်)</h2><input id="flt" placeholder="နာမည်/ဂဏန်း ရှာရန်" value="${esc(filter)}"></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">${selP?`${esc(selP)} — Save ပြီးသား`:'Save ပြီးသား'}</h2><input id="flt" placeholder="ဂဏန်း ရှာရန်" style="width:130px" value="${esc(filter)}"></div>
     ${slipView(d)}
-    ${d.entries.length?`<div class="row" style="justify-content:flex-end;margin-top:14px"><button id="delAllEnt" style="border-color:var(--red);color:var(--red)">ဒီပွဲ (${dmy(S.cur)}) စာရင်း အားလုံး ဖျက်မည်</button></div>`:''}
+    ${''&&d.entries.length?`<div class="row" style="justify-content:flex-end;margin-top:14px"><button id="delAllEnt" style="border-color:var(--red);color:var(--red)">ဒီပွဲ (${dmy(S.cur)}) စာရင်း အားလုံး ဖျက်မည်</button></div>`:''}
   </section></div>`;
 }
 
 let openSlip='',closedSlips=new Set(),numSort={k:'v',d:-1};try{const x=JSON.parse(localStorage.getItem('3d-numSort'));if(x&&x.k)numSort=x}catch(e){}
 function slipView(d){
+  if(!selP)return `<div class="card empty">ထိုးသား / ကော်စား နာမည် ရွေးမှ သူ့စာရင်း ပြပါမယ်</div>`;
   const f=filter.trim().toLowerCase(),slips=d.slips||[],byS={};
   for(const e of d.entries){const k=e.sid&&slips.some(x=>x.id===e.sid)?e.sid:'old:'+e.name;(byS[k]=byS[k]||[]).push(e)}
   const all=Object.entries(byS).map(([k,es])=>{const sl=slips.find(x=>x.id===k);return{k,name:es[0].name,es,ts:sl?sl.ts:(es[es.length-1].ts||''),raw:sl?sl.raw:'',amt:es.reduce((a,b)=>a+b.amt,0)}});
-  const vis=all.filter(x=>!f||x.name.toLowerCase().includes(f)||x.es.some(e=>e.num.includes(f)));
-  if(!vis.length)return `<div class="card empty">${d.entries.length?'ရှာတာ မတွေ့ပါ':'ဒီရက်အတွက် စာရင်း မရှိသေးပါ'}</div>`;
+  const vis=all.filter(x=>x.name===selP&&(!f||x.es.some(e=>e.num.includes(f))));
+  if(!vis.length)return `<div class="card empty">${f?'ရှာတာ မတွေ့ပါ':esc(selP)+' — ဒီပွဲ Save ပြီးသား မရှိသေးပါ'}</div>`;
   const ppl={};for(const x of vis)(ppl[x.name]=ppl[x.name]||[]).push(x);
   const order=Object.keys(ppl).sort((a,b)=>Math.max(...ppl[b].map(x=>+new Date(x.ts)||0))-Math.max(...ppl[a].map(x=>+new Date(x.ts)||0)));
   const lines=r=>(r||'').split('\n').map(x=>x.replace(/^\s*\[[^\]]*\]\s*[^:]{0,40}:\s*/,'').replace(/[\u2066-\u2069]/g,'').trim()).filter(x=>x&&/\d/.test(x)&&!TOTW.test(x));
@@ -849,7 +850,7 @@ function vSettings(){
 
   <section class="card" style="margin-top:20px"><h2>Backup</h2>
   <p class="hint">စာရင်းကို Firebase Cloud မှာ သိမ်းပြီး ဖုန်း/ကွန်ပျူတာ အကုန်မှာ အလိုလို တူညီပါတယ်။ အင်တာနက် ပြတ်နေလည်း ဆက်သွင်းလို့ရပြီး လိုင်းပြန်ရတာနဲ့ တင်ပေးပါတယ်။ အပိုအာမခံအဖြစ် Backup ကူးထားလို့လည်း ရပါတယ်။</p>
-  <div class="row"><button id="bk">Backup ကူးမည်</button><button id="delDraw">ဒီရက် (${esc(S.cur)}) တစ်ခုလုံး ဖျက်မည်</button></div>
+  <div class="row"><button id="bk">Backup ကူးမည်</button><button id="delAllEnt">ဒီပွဲ စာရင်းအားလုံး ဖျက်မည်</button><button id="delDraw">ဒီရက် (${esc(S.cur)}) တစ်ခုလုံး ဖျက်မည်</button></div>
   <textarea id="rs" style="min-height:120px;margin-top:12px" placeholder="Backup စာကို ဒီမှာ ကူးထည့်ပါ"></textarea>
   <div class="row" style="margin-top:8px"><button id="restore">ပြန်ထည့်မည်</button></div></section>`;
 }
@@ -889,15 +890,15 @@ document.addEventListener('click',e=>{
   if(t.dataset.regp){S.people[t.dataset.regp]={type:'to'};save();render();return}
   if(t.dataset.rmp){const n=t.dataset.rmp;if(confirmRm!==n){confirmRm=n;toast('ဖယ်မှာ သေချာရင် ထပ်နှိပ်ပါ (စာရင်းဟောင်းတွေ မပျက်ပါ)');return}delete S.people[n];if(selP===n)selP='';confirmRm='';save();render();return}
   if(t.dataset.opt){const [id,i]=t.dataset.opt.split(':').map(Number),q=preview.qs.find(x=>x.id===id);if(!q)return;
-    preview.rows.push(...q.opts[i].rows.map(r=>({...r,name:q.name})));preview.qs=preview.qs.filter(x=>x!==q);render();return}
-  if(t.dataset.skip){const id=+t.dataset.skip;preview.qs=preview.qs.filter(x=>x.id!==id);render();return}
+    preview.rows.push(...q.opts[i].rows.map(r=>({...r,name:q.name})));preview.qs=preview.qs.filter(x=>x!==q);afterParse();render();return}
+  if(t.dataset.skip){const id=+t.dataset.skip;preview.qs=preview.qs.filter(x=>x.id!==id);afterParse();render();return}
   if(t.dataset.reparse){const id=+t.dataset.reparse,q=preview.qs.find(x=>x.id===id);if(!q)return;
     const txt=document.querySelector(`[data-qedit="${id}"]`).value,nm=q.name;
     const sub=parse(txt,nm);const i=preview.qs.indexOf(q);preview.qs.splice(i,1,...sub.qs);preview.rows.push(...sub.rows);preview.totals.push(...sub.totals);
-    toast(sub.qs.length?'မရှင်းသေးပါ — ထပ်ပြင်ပါ':'ရပါပြီ');render();return}
+    toast(sub.qs.length?'မရှင်းသေးပါ — ထပ်ပြင်ပါ':'ရပါပြီ');afterParse();render();return}
   switch(t.id){
     case 'pasteBtn':{if(!selP||!S.people[selP]){toast('ဘယ်သူ့ စာရင်းလဲ အရင်ရွေးပါ');$('#pname')&&$('#pname').focus();break}autoPaste(true);break}
-    case 'doParse':{if(!selP||!S.people[selP]){toast('ဘယ်သူ့ စာရင်းလဲ အရင်ရွေးပါ');$('#pname')&&$('#pname').focus();break}preview=parse($('#ptext').value,selP);preview.raw=$('#ptext').value;render();break}
+    case 'doParse':{if(!selP||!S.people[selP]){toast('ဘယ်သူ့ စာရင်းလဲ အရင်ရွေးပါ');$('#pname')&&$('#pname').focus();break}preview=parse($('#ptext').value,selP);preview.raw=$('#ptext').value;afterParse();render();break}
     case 'cancelPv':preview=null;render();break;
     case 'commit':{const r=commitRows(selP,preview.raw,preview.rows,preview.sid);lastBatch=r.ids;const sid=r.sid;
       toast(r.n+' ကွက် သိမ်းပြီး');preview=preview.qs.length?{rows:[],qs:preview.qs,totals:[],raw:preview.raw,sid}:null;if(!preview)$('#ptext').value='';save();render();break}
@@ -908,14 +909,13 @@ document.addEventListener('click',e=>{
     case 'cpShare':copy(shareText());break;
     case 'cpUp':copy(upSlip());break;
     case 'cpRecon':copy(reconText());break;
-    case 'enqueue':{if(!preview||preview.qs.length)break;const raw=preview.raw||'';
-      if(raw&&qCur().some(x=>x.raw===raw&&x.name===selP)){toast('ဒီစာ တန်းစီပြီးသားပါ');break}
-      QUE.push({id:'q'+Date.now(),k:S.cur,name:selP,raw,rows:preview.rows.map(r=>({num:r.num,amt:r.amt,r:r.r||0})),ts:new Date().toISOString()});qSave();
-      preview=null;$('#ptext').value='';render();toast(`${selP} တန်းစီပြီး — နောက်တစ်စောင် ထည့်ပါ`);break}
-    case 'qSaveAll':{const q=qCur();if(!q.length)break;let n=0,amt=0,cl=0;lastBatch=[];
+    case 'enqueue':{enqueueCur();render();break}
+    case 'qSaveAll':{const who=t.dataset.who||selP,q=qFor(who);if(!q.length)break;let n=0,amt=0,cl=0;lastBatch=[];
       for(const x of q){const r=commitRows(x.name,x.raw,x.rows);n+=r.n;amt+=r.amt;cl+=r.closed;lastBatch.push(...r.ids)}
-      QUE=QUE.filter(x=>x.k!==S.cur);qSave();save();render();toast(`${q.length} စောင် · ${n} ကွက် · ${fmt(amt)} Save ပြီး${cl?` (ပိတ်ဂဏန်း ${cl} ကွက် မယူပါ)`:''}`);break}
-    case 'qClear':{if(confirmRm!=='qclr'){confirmRm='qclr';toast('Save မလုပ်ရသေးတာတွေ အကုန်ဖယ်မှာ — သေချာရင် ထပ်နှိပ်ပါ');break}confirmRm='';QUE=QUE.filter(x=>x.k!==S.cur);qSave();render();break}
+      QUE=QUE.filter(x=>!(x.k===S.cur&&x.name===who));qSave();save();
+      if(pendingPick&&pendingPick!==who){const nx=pendingPick;pendingPick='';selP=nx;preview=null}
+      render();toast(`${who} — ${q.length} စောင် · ${n} ကွက် · ${fmt(amt)} Save ပြီး${cl?` (ပိတ်ဂဏန်း ${cl} ကွက် မယူပါ)`:''}`);break}
+    case 'qClear':{if(confirmRm!=='qclr'){confirmRm='qclr';toast(selP+' ရဲ့ Save မလုပ်ရသေးတာတွေ အကုန်ဖယ်မှာ — သေချာရင် ထပ်နှိပ်ပါ');break}confirmRm='';QUE=QUE.filter(x=>!(x.k===S.cur&&x.name===selP));qSave();render();break}
     case 'delAllEnt':{const d=D();if(confirmRm!=='all:'+S.cur){confirmRm='all:'+S.cur;toast(`ဒီပွဲ ${d.entries.length} ကွက် အကုန်ဖျက်မှာ — သေချာရင် ထပ်နှိပ်ပါ`);break}
       confirmRm='';d.entries=[];d.slips=[];d.adj={};lastBatch=[];preview=null;save();render();toast('ဒီပွဲ စာရင်း အားလုံး ဖျက်ပြီး (ပိတ်ဂဏန်း၊ ဆက်တင်တွေ မပျက်ပါ)');break}
     case 'clAdd':{const l=parseNums($('#clIn').value);if(!l.length){toast('ဂဏန်း ၃ လုံး ထည့်ပါ');break}
@@ -983,24 +983,39 @@ let QUE=[];const qKey=()=>KEY+'-que-'+uid;
 function qLoad(){try{QUE=JSON.parse(localStorage.getItem(qKey()))||[]}catch(e){QUE=[]}}
 function qSave(){try{localStorage.setItem(qKey(),JSON.stringify(QUE))}catch(e){}}
 const qCur=()=>QUE.filter(x=>x.k===S.cur);
+const qFor=n=>qCur().filter(x=>x.name===n);
+/* record the checked slip straight away when it is clean; otherwise leave the preview for the user */
+function cleanPv(){if(!preview||preview.qs.length||!preview.rows.length)return false;const cv=applyCaps({rows:preview.rows.map(r=>({...r})),warn:[]});
+  if(cv.closedHit.length||cv.warn.length)return false;const by={};cv.rows.forEach(r=>by[r.name]=(by[r.name]||0)+r.amt);return preview.totals.every(t=>(by[t.name]||0)===t.total)}
+function enqueueCur(){if(!preview||preview.qs.length||!preview.rows.length)return false;const raw=preview.raw||'';
+  if(raw&&qFor(selP).some(x=>x.raw===raw)){toast('ဒီစာ မှတ်ပြီးသားပါ');preview=null;const t=$('#ptext');if(t)t.value='';return false}
+  QUE.push({id:'q'+Date.now()+Math.random().toString(36).slice(2,5),k:S.cur,name:selP,raw,rows:preview.rows.map(r=>({num:r.num,amt:r.amt,r:r.r||0})),ts:new Date().toISOString()});qSave();
+  const n=qFor(selP).length;preview=null;const t=$('#ptext');if(t)t.value='';toast(`${selP} — #${n} စောင် မှတ်ပြီး · နောက်တစ်စောင် ထည့်ပါ`);return true}
+function afterParse(){if(cleanPv())enqueueCur()}
 function commitRows(name,raw,rows,sidIn){const cv=applyCaps({rows:rows.map(r=>({...r,name})),warn:[]});const base=Date.now(),ts=new Date().toISOString(),d=D();d.slips=d.slips||[];
   const sid=sidIn||('s'+base+Math.random().toString(36).slice(2,6));if(!d.slips.some(x=>x.id===sid))d.slips.push({id:sid,name,ts,raw:(raw||'').slice(0,20000)});
   const ids=[];cv.rows.forEach((r,i)=>{const id=base+'-'+i+Math.random().toString(36).slice(2,5);ids.push(id);d.entries.push({...r,name,id,ts,sid})});
   return{n:cv.rows.length,amt:cv.rows.reduce((a,b)=>a+b.amt,0),ids,sid,closed:cv.closedHit.length,warn:cv.warn.length}}
-function queuePanel(){const q=qCur();if(!q.length)return'';const n=q.reduce((a,x)=>a+x.rows.length,0),amt=q.reduce((a,x)=>a+x.rows.reduce((s,r)=>s+r.amt,0),0);
+function queuePanel(){if(!selP)return'';const q=qFor(selP);
+  const others=[...new Set(qCur().filter(x=>x.name!==selP).map(x=>x.name))];
+  const warn=others.length?`<p class="bad" style="margin:10px 0 0">⚠ Save မလုပ်ရသေးသူ — ${others.map(n=>`<b>${esc(n)}</b> (${qFor(n).length} စောင်) <button class="sm" id="qSaveAll" data-who="${esc(n)}">Save</button>`).join(' · ')}</p>`:'';
+  if(!q.length)return warn;const n=q.reduce((a,x)=>a+x.rows.length,0),amt=q.reduce((a,x)=>a+x.rows.reduce((s,r)=>s+r.amt,0),0);
   return `<div class="card" style="margin-top:16px;background:var(--bg);border:2px solid var(--ok)">
-  <h2 style="font-size:18px;margin-bottom:6px">⏳ Save မလုပ်ရသေး — ${q.length} စောင် · ${n} ကွက် · <span class="num">${fmt(amt)}</span></h2>
-  ${q.map((x,i)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;flex-wrap:nowrap"><span style="min-width:0"><b>${i+1}. ${esc(x.name)}</b> <span class="hint">${x.rows.length} ကွက် · ${fmt(x.rows.reduce((s,r)=>s+r.amt,0))}</span><div class="hint num" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((x.raw||'').split('\n').filter(l=>/\d/.test(l)).slice(0,1).join(''))} …</div></span><button class="sm" data-unq="${esc(x.id)}">ဖယ်</button></div>`).join('')}
-  <div class="row" style="margin-top:10px"><button class="pri" id="qSaveAll" style="background:var(--ok);border-color:var(--ok);flex:1;min-height:52px;font-size:17px">✅ အားလုံး Save (${q.length} စောင်)</button><button id="qClear">အကုန်ဖယ်</button></div>
-  <p class="hint" style="margin-bottom:0">Save မလုပ်ရသေးတဲ့ စောင်တွေကို ဒီဖုန်းထဲမှာ မှတ်ထားပါတယ် — App ပိတ်လည်း မပျောက်ပါ။ Ledger / ရှင်းတမ်းတွေမှာ Save ပြီးမှ ပါပါမယ်။</p></div>`}
+  <h2 style="font-size:18px;margin-bottom:6px">⏳ ${esc(selP)} — Save မလုပ်ရသေး ${q.length} စောင် · ${n} ကွက် · <span class="num">${fmt(amt)}</span></h2>
+  ${q.map((x,i)=>`<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between"><b>#${i+1}</b><span class="hint">${x.rows.length} ကွက် · <b class="num" style="color:var(--ink)">${fmt(x.rows.reduce((s,r)=>s+r.amt,0))}</b> <button class="sm" data-unq="${esc(x.id)}">ဖယ်</button></span></div>${x.raw?`<div class="vb">${esc(x.raw)}</div>`:''}</div>`).join('')}
+  <div class="row" style="margin-top:10px"><button class="pri" id="qSaveAll" data-who="${esc(selP)}" style="background:var(--ok);border-color:var(--ok);flex:1;min-height:54px;font-size:17px">✅ ${esc(selP)} အားလုံး Save (${q.length} စောင်)</button><button id="qClear">အကုန်ဖယ်</button></div>
+  <p class="hint" style="margin-bottom:0">ဒီလူ တင်သမျှ စောင်တွေ ထည့်ပြီးမှ Save နှိပ်ပြီး နောက်တစ်ယောက် ပြောင်းပါ။ Save မလုပ်ရသေးတာတွေကို ဖုန်းထဲ မှတ်ထားလို့ App ပိတ်လည်း မပျောက်ပါ။</p></div>${warn}`}
 let lastPasted='';try{lastPasted=localStorage.getItem(KEY+'-lp')||''}catch(e){}
 async function autoPaste(force){if(!selP||!S.people[selP])return false;const ta=$('#ptext');if(!ta)return false;if(!force&&ta.value.trim())return false;
   let txt='';try{txt=await navigator.clipboard.readText()}catch(e){if(force){ta.focus();toast('Paste ခွင့်မရပါ — အကွက်ထဲ ဖိထားပြီး Paste နှိပ်ပါ')}return false}
   if(!txt||!txt.trim()||!/\d/.test(txt)){if(force)toast('Copy ယူထားတဲ့ စာ မရှိပါ');return false}
   if(!force&&txt===lastPasted){toast('Copy ထဲက စာ ထည့်ပြီးသားပါ — ပြန်ထည့်ချင်ရင် 📋 ခလုတ် နှိပ်ပါ');return false}
   ta.value=txt;lastPasted=txt;try{localStorage.setItem(KEY+'-lp',txt)}catch(e){}
-  preview=parse(txt,selP);preview.raw=txt;render();toast('Copy ထဲက စာ ထည့်ပြီး စစ်ပြီးပါပြီ');return true}
-function pick(n){selP=n;preview=null;render();toast(n+' ရွေးပြီး');autoPaste(false)}
+  preview=parse(txt,selP);preview.raw=txt;if(cleanPv()){enqueueCur();render()}else{render();toast('စစ်ပြီး — အောက်မှာ ကြည့်ပါ')}return true}
+let pendingPick='';
+function pick(n){if(selP&&n!==selP&&qFor(selP).length){pendingPick=n;const i=$('#pname');if(i)i.value=selP;const b=$('#psug');if(b)b.hidden=true;
+    toast(`${selP} မှာ Save မလုပ်ရသေး ${qFor(selP).length} စောင် ရှိတယ် — Save နှိပ်ပြီးမှ ${n} ကို ပြောင်းပါမယ်`);const sb=document.querySelector('#qSaveAll[data-who]');if(sb){sb.scrollIntoView({block:'center'});sb.textContent=`✅ ${selP} Save ပြီး ${n} ကို ပြောင်းမည်`}return}
+  pendingPick='';selP=n;preview=null;render();toast(n+' ရွေးပြီး');autoPaste(false)}
 document.addEventListener('click',e=>{if(e.target.id==='ptext'&&!e.target.value.trim())autoPaste(false)});
 document.addEventListener('focusin',e=>{if(e.target.id==='pname'){e.target.select();sugI=0;showSug()}});
 document.addEventListener('input',e=>{if(e.target.id==='pname'){sugI=0;showSug()}});
