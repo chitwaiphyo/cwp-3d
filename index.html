@@ -155,8 +155,10 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='1.17';
+const APP_VER='1.19';
 const CHANGES=[
+ ['1.19','319-922=2500 လို - နဲ့ ဂဏန်းခြားပြီး = နဲ့ ငွေရေးတာ၊ Viber ကွန်ပျူတာ စာ (မမြင်ရတဲ့ သင်္ကေတ) ဖတ်နိုင်'],
+ ['1.18','ဂဏန်းတွေ ပေါင်းရေးပြီး ငွေတစ်ခုတည်းရေးတာ (= 300 စီ)၊ လိုင်းခွဲရေးထားတဲ့ ဂဏန်းတွေကို နောက်လိုင်းငွေနဲ့ ပေါင်းဖတ်'],
  ['1.17','Auto Paste — နာမည်ရွေးတာ ဒါမှမဟုတ် စာအကွက် နှိပ်တာနဲ့ Copy ယူထားတဲ့ စာ အလိုလို ဝင်ပြီး စစ် (ထည့်ပြီးသားစာ ထပ်မဝင်)'],
  ['1.16','စာရင်းသွင်းရာမှာ နာမည် ရိုက်ရှာ (Search) — စာလုံးနည်းနည်း ရိုက်တာနဲ့ တူတာတွေ ပေါ်'],
  ['1.15','ဖုန်းမှာ ရွေးထားတဲ့ Tab စာ မမြင်ရတာ ပြင်'],
@@ -259,6 +261,7 @@ const RX=new RegExp('^('+RW+')$'),RN=new RegExp('^(\\d+)('+RW+')$'),NR=new RegEx
 const TOTW=/(စုစုပေါင်း|စုစု|total|ttl|ပေါင်း)/i;
 const FILL=/^(ဒိုင်.*|ရော့|ဗျာ|နော်|ok|okay|ဟုတ်.*|ထိုးမယ်|3d|ထီ|ပေးပါ.*|မင်္ဂလာပါ.*|hi|hello|ဟယ်လို|ရပြီ|ကျေးဇူး.*|thanks?|thank you)$/i;
 const SETK=[['H',/(^|[^\d])(\d)\s*(ထိပ်စီး|ထိပ်|head)/g],['T',/(^|[^\d])(\d)\s*(နောက်ပိတ်|ပိတ်|နောက်|tail)/g],['M',/(^|[^\d])(\d)\s*(အလယ်|mid)/g],['B',/(^|[^\d])(\d)\s*(ဘရိတ်|brake|break|bk)/g],['P',/(^|[^\d])(\d)\s*(ပါဝါ|ပါကွက်|ပါ)(?![က-႟])/g]];
+const FILLW=/^(စီ|ဆီ|each|ea|ကွက်စီ|လုံးစီ|ကွက်|လုံး|ပါ|ပဲ|နော်|ဗျာ|ရှင့်|ခင်ဗျာ|ok)$/i;
 const SETN={H:'ထိပ်',T:'နောက်ပိတ်',M:'အလယ်',B:'ဘရိတ်',P:'ပါ'};
 const setLabel=s=>s.k==='G'?`${s.a}~${s.b}`:s.k==='X'?'အပူး':`${s.d} ${SETN[s.k]}`;
 function setNums(s){const o=[];for(let i=0;i<1000;i++){const n=String(i).padStart(3,'0'),a=[...n].map(Number);let ok=false;
@@ -268,14 +271,17 @@ function setNums(s){const o=[];for(let i=0;i<1000;i++){const n=String(i).padStar
 const units=l=>l.replace(/(\d+(?:\.\d+)?)\s*(k|ထောင်|သောင်း|သိန်း)(\s*ခွဲ)?/g,(x,n,u,h)=>` a${Math.round(+n*UNIT[u]+(h?UNIT[u]/2:0))} `);
 
 function lex(raw){
-  let l=norm(raw).replace(/[​-‍﻿️]/g,'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,' ').trim();
+  let l=norm(raw).replace(/[\u200b-\u200f\u2066-\u2069\u202a-\u202e\ufeff\ufe0f]/g,'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,' ').trim();
   if(!l)return null;
   let name=null,m;
   if(m=l.match(/^\[[^\]]*\]\s*([^:]{1,40}):\s*(.*)$/)){name=m[1].trim();l=m[2]}
   else if(m=l.match(/^([^\d:=\-]{1,40})[:：]\s*(.*\d.*)$/)){name=m[1].trim();l=m[2]}
   l=l.toLowerCase();
   if(TOTW.test(l)&&/\d/.test(l)){const u=units(l.replace(/(\d),(\d{3})/g,'$1$2'));const nums=[...u.matchAll(/a?(\d+)/g)].map(x=>+x[1]);return{name,total:nums.length?nums[nums.length-1]:0}}
-  l=units(l).replace(/ကျပ်|ks|mmk|kyats?/g,' ');
+  l=units(l).replace(/ကျပ်|ks|mmk|kyats?/g,' ').replace(/(\d)\s*(ကွက်စီ|လုံးစီ|စီ|ဆီ|each)(?![\u1000-\u109f])/g,'$1 ');
+  /* "319-922=2500": with = present, a dash between 3-digit numbers just separates numbers */
+  if(/=/.test(l))l=l.replace(/(\d{3}r?)\s*-\s*(?=r?\d{3}(?!\d))/g,'$1 ');
+  else{const sg=l.split('-');if(sg.length>=3&&sg.slice(0,-1).every(x=>/^\s*r?\d{3}r?\s*$/.test(x)))l=sg.slice(0,-1).join(' ')+' - '+sg[sg.length-1]}
   l=l.replace(/([-=:]\s*)(\d{1,3}(?:,\d{3})+)(?![\d,])/g,(x,p,v)=>p+' a'+v.replace(/,/g,'')+' ');
   l=l.replace(/(\s)(\d{1,3}(?:,\d{3})*,\d00)(?![\d,])\s*$/,(x,p,v)=>p+' a'+v.replace(/,/g,'')+' ');
   const sets=[];const S_=s=>{sets.push(s);return ` s${sets.length-1} `};
@@ -305,7 +311,7 @@ function groups(toks){
   const push=()=>{if(g.items.length||g.amt!=null)gs.push(g);nw()};
   nw();
   for(const t of toks){
-    if(t.w!==undefined){(seen?unk:words).push(t.w);continue}
+    if(t.w!==undefined){if(FILLW.test(t.w))continue;(seen?unk:words).push(t.w);continue}
     seen=true;
     if(t.R){if(g.done)g.wantR=true;else g.allR=true;continue}
     if(t.sep){if(!g.done)g.sep=true;continue}
@@ -374,14 +380,19 @@ function readLine(raw,nm){
   return{rows:opts[0].rows.map(r=>({...r,name:nm}))};
 }
 let qid=0;
+const numOnly=lx=>{if(!lx||!lx.toks||lx.total!==undefined)return false;let n=0;for(const t of lx.toks){if(t.R||(t.w!==undefined&&FILLW.test(t.w)))continue;if(t.d&&t.d.length===3){n++;continue}if(t.set){n+=2;continue}return false}return n===1||n>=3};
+const hasSep=lx=>lx&&lx.toks&&lx.toks.some(t=>t.sep);
 function parse(txt,nm){
-  const pv={rows:[],qs:[],totals:[]};
+  const pv={rows:[],qs:[],totals:[]};let pend=[];
+  const take=raw=>{const r=readLine(raw,nm);if(r.skip)return;if(r.total!==undefined){pv.totals.push({name:nm,total:r.total});return}
+    if(r.q)pv.qs.push({id:++qid,...r.q});else pv.rows.push(...r.rows)};
   for(const raw of txt.split('\n')){
-    const r=readLine(raw,nm);
-    if(r.skip)continue;
-    if(r.total!==undefined){pv.totals.push({name:nm,total:r.total});continue}
-    if(r.q)pv.qs.push({id:++qid,...r.q});else pv.rows.push(...r.rows);
+    const lx=lex(raw);if(!lx)continue;
+    if(numOnly(lx)){pend.push(raw.trim());continue}
+    if(pend.length){if(hasSep(lx)){take(pend.join(' ')+' '+raw.trim());pend=[];continue}pend.forEach(take);pend=[]}
+    take(raw);
   }
+  pend.forEach(take);
   dupCheck(pv);return pv;
 }
 function dupCheck(pv){
