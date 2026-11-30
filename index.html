@@ -157,8 +157,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='1.23';
+const APP_VER='1.24';
 const CHANGES=[
+ ['1.24','ထိုးသားတစ်ယောက်လုံး ဖျက်၊ ဒီပွဲ စာရင်းအားလုံး ဖျက် ခလုတ်'],
  ['1.23','ဂဏန်းအလိုက် → Ledger၊ ကော်လံအလိုက် စီနိုင် (↑↓)၊ စောင်တိုင်း Viber စာမူရင်းအတိုင်း ဖွင့်ပြ'],
  ['1.22','စောင်တိုင်း ပထမ…နောက်ဆုံးလိုင်း နဲ့ Viber အချိန် ပြ၊ ထိုးသားတိုင်း နောက်ဆုံးထည့်ပြီးတဲ့ လိုင်း ပြ (တိုက်စစ်ရန်)'],
  ['1.21','ထည့်ပြီးသားစာရင်းကို ထိုးသားအလိုက် စောင်ရေနဲ့ ပြ၊ စောင်တိုင်း ထိုးသားရေးတဲ့ စာမူရင်းအတိုင်း ပြ၊ တစ်စောင်လုံး ဖျက်နိုင်'],
@@ -512,6 +513,7 @@ function vEntry(){
   <section>
     <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">ထည့်ပြီးသား (${d.entries.length} ကွက်)</h2><input id="flt" placeholder="နာမည်/ဂဏန်း ရှာရန်" value="${esc(filter)}"></div>
     ${slipView(d)}
+    ${d.entries.length?`<div class="row" style="justify-content:flex-end;margin-top:14px"><button id="delAllEnt" style="border-color:var(--red);color:var(--red)">ဒီပွဲ (${dmy(S.cur)}) စာရင်း အားလုံး ဖျက်မည်</button></div>`:''}
   </section></div>`;
 }
 
@@ -530,7 +532,7 @@ function slipView(d){
   const tm=t=>{try{const x=new Date(t);return isNaN(x)?'':x.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
   return order.map(n=>{const sl=ppl[n].sort((a,b)=>(a.ts>b.ts?1:-1)),tot=sl.reduce((a,b)=>a+b.amt,0);
     return `<div class="card" style="margin-bottom:10px;padding:12px 14px">
-    <div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(n)}</b><span><b>${sl.length} စောင်</b> · <span class="num">${fmt(tot)}</span></span></div>
+    <div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(n)}</b><span><b>${sl.length} စောင်</b> · <span class="num">${fmt(tot)}</span> <button class="sm" data-delp="${esc(n)}" style="margin-inline-start:6px">အကုန်ဖျက်</button></span></div>
     ${(()=>{const L=sl[sl.length-1],ll=lines(L.raw);return ll.length?`<div style="margin-top:6px;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,var(--blue) 10%,var(--bg));font-size:14px">နောက်ဆုံး <b>#${sl.length}</b>${vtime(L.raw)?` (Viber ${vtime(L.raw)})`:''} ရဲ့ နောက်ဆုံးလိုင်း — <b class="num">${esc(ll[ll.length-1])}</b></div>`:''})()}
     ${sl.map((x,i)=>`<details data-slipk="${esc(x.k)}" style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px"${closedSlips.has(x.k)?'':' open'}>
       <summary style="cursor:pointer;min-height:36px;padding:2px 0;list-style:none"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><span class="arr">${closedSlips.has(x.k)?'▸':'▾'}</span> <b>#${i+1}</b> ${vtime(x.raw)?`Viber ${vtime(x.raw)} · `:''}<span class="hint">ထည့် ${tm(x.ts)}</span>${x.raw?'':' <span class="hint">(စာမူရင်း မရှိ)</span>'}</span><span class="hint">${x.es.length} ကွက် · <b class="num" style="color:var(--ink)">${fmt(x.amt)}</b></span></div>${x.raw?`<div class="num hint" style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(snip(x))}</div>`:''}</summary>
@@ -820,6 +822,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.slip){copy(slip(t.dataset.slip));return}
   if(t.dataset.sort){const k=t.dataset.sort;numSort=numSort.k===k?{k,d:-numSort.d}:{k,d:k==='n'?1:-1};try{localStorage.setItem('3d-numSort',JSON.stringify(numSort))}catch(e){}render();return}
   if(t.dataset.pick){pick(t.dataset.pick);return}
+  if(t.dataset.delp){const n=t.dataset.delp,cnt=D().entries.filter(e=>e.name===n).length;if(confirmRm!=='p:'+n){confirmRm='p:'+n;toast(`${n} ရဲ့ ဒီပွဲ ${cnt} ကွက် အကုန်ဖျက်မှာ — သေချာရင် ထပ်နှိပ်ပါ`);return}confirmRm='';const d=D();
+    const sids=new Set(d.entries.filter(e=>e.name===n).map(e=>e.sid));d.entries=d.entries.filter(e=>e.name!==n);d.slips=(d.slips||[]).filter(x=>!(x.name===n||sids.has(x.id)));if(d.adj)delete d.adj[n];save();render();toast(n+' ဖျက်ပြီး');return}
   if(t.dataset.slipkv){const el=document.querySelector(`[data-kv="${CSS.escape(t.dataset.slipkv)}"]`);if(el)el.hidden=!el.hidden;return}
   if(t.dataset.delslip){const k=t.dataset.delslip;if(confirmRm!==k){confirmRm=k;toast('ဒီစောင် တစ်ခုလုံး ဖျက်မှာ သေချာရင် ထပ်နှိပ်ပါ');return}confirmRm='';const d=D();
     if(k.startsWith('old:')){const n=k.slice(4);d.entries=d.entries.filter(e=>!(e.name===n&&!(e.sid&&(d.slips||[]).some(x=>x.id===e.sid))))}
@@ -858,6 +862,8 @@ document.addEventListener('click',e=>{
     case 'cpShare':copy(shareText());break;
     case 'cpUp':copy(upSlip());break;
     case 'cpRecon':copy(reconText());break;
+    case 'delAllEnt':{const d=D();if(confirmRm!=='all:'+S.cur){confirmRm='all:'+S.cur;toast(`ဒီပွဲ ${d.entries.length} ကွက် အကုန်ဖျက်မှာ — သေချာရင် ထပ်နှိပ်ပါ`);break}
+      confirmRm='';d.entries=[];d.slips=[];d.adj={};lastBatch=[];preview=null;save();render();toast('ဒီပွဲ စာရင်း အားလုံး ဖျက်ပြီး (ပိတ်ဂဏန်း၊ ဆက်တင်တွေ မပျက်ပါ)');break}
     case 'clAdd':{const l=parseNums($('#clIn').value);if(!l.length){toast('ဂဏန်း ၃ လုံး ထည့်ပါ');break}
       if($('#clScope').value==='a')S.settings.closedAll=[...new Set([...closedAll(),...l])];else{const d=D();d.closed=[...new Set([...d.closed,...l])]}
       save();if(preview)preview={...preview};render();toast(l.length+' လုံး ပိတ်ပြီး');break}
