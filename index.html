@@ -134,8 +134,9 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='1.11';
+const APP_VER='1.12';
 const CHANGES=[
+ ['1.12','📋 ခလုတ်တစ်ချက်နဲ့ Copy ယူထားတဲ့ စာ ထည့်ပြီး အလိုလို စစ်ခြင်း'],
  ['1.11','ပိတ်ဂဏန်း သီးသန့်ထည့်ခြင်း (ဒီပွဲ / အမြဲ၊ R·ထိပ်·အပူး ရ)၊ ပါလာရင် ⛔ နဲ့ ပြပြီး ထိုးသားကို ပြန်ပြောရန် ကူး'],
  ['1.10','ထိုးသား / ကော်စား အများကြီး တစ်ခါတည်း ထည့်ခြင်း'],
  ['1.9','ချိန်ထိုးဇယား (အပေါ်ဒိုင်/ဒိုင်စား/ကော်စား/ထိုးသား ရရန်-ပေးရန်)၊ အရင်က ရှင်းရန်ကျန် ထည့်ခြင်း'],
@@ -448,6 +449,7 @@ function vEntry(){
     <div class="row" style="margin:4px 0 10px"><select id="pname" style="flex:1;font-weight:600"><option value="">— ရွေးပါ —</option>${['ko','to'].map(t=>{const ns=regNames().filter(n=>pType(S.people[n])===t);return ns.length?`<optgroup label="${TYPES[t]}">${ns.map(n=>`<option value="${esc(n)}"${n===selP?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button data-t="reg">+ လူအသစ်</button></div>
     ${selP&&S.people[selP]?(()=>{const t=terms(selP);return `<p class="hint" style="margin-top:-4px">ဆ ${t.rate} · တွတ် ${t.tote} · ကော် ${t.mode==='T'?'အရှင် ('+tierTxt(t.list)+')':'အသေ '+t.pct(0)+'%'}</p>`})():''}`:`<div class="card" style="background:var(--bg);margin-bottom:10px">ထိုးသား စာရင်း မရှိသေးပါ။ <button data-t="reg">လူစာရင်း ထည့်မည်</button></div>`}
     ${closedCard()}
+    <button id="pasteBtn" style="width:100%;min-height:56px;font-size:18px;font-weight:700;margin-bottom:8px;background:var(--blue);border-color:var(--blue);color:#fff">📋 Copy ယူထားတာ ထည့်ပြီး စစ်မည်</button>
     <textarea id="ptext" placeholder="Viber က စာကို ဒီမှာ ကူးထည့်ပါ&#10;123 1000&#10;456R 500&#10;789 012 200&#10;333-5k">${esc($('#ptext')?.value||'')}</textarea>
     <div class="row" style="margin-top:10px"><button class="pri" id="doParse">စစ်ကြည့်မည်</button>${lastBatch.length?`<button id="undo">နောက်ဆုံးထည့်တာ ပြန်ဖျက် (${lastBatch.length})</button>`:''}</div>
     <details class="hint"><summary>သိတဲ့ ပုံစံများ (နှိပ်ကြည့်ရန်)</summary>
@@ -754,6 +756,10 @@ document.addEventListener('click',e=>{
     const sub=parse(txt,nm);const i=preview.qs.indexOf(q);preview.qs.splice(i,1,...sub.qs);preview.rows.push(...sub.rows);preview.totals.push(...sub.totals);
     toast(sub.qs.length?'မရှင်းသေးပါ — ထပ်ပြင်ပါ':'ရပါပြီ');render();return}
   switch(t.id){
+    case 'pasteBtn':{if(!selP||!S.people[selP]){toast('ဘယ်သူ့ စာရင်းလဲ အရင်ရွေးပါ');$('#pname')&&$('#pname').focus();break}
+      (async()=>{let txt='';try{txt=await navigator.clipboard.readText()}catch(e){}
+        if(!txt||!txt.trim()){$('#ptext').focus();toast('Paste ခွင့်မရပါ — အကွက်ထဲ ဖိထားပြီး Paste နှိပ်ပါ');return}
+        $('#ptext').value=txt;preview=parse(txt,selP);render();toast('ထည့်ပြီး စစ်ပြီးပါပြီ')})();break}
     case 'doParse':{if(!selP||!S.people[selP]){toast('ဘယ်သူ့ စာရင်းလဲ အရင်ရွေးပါ');$('#pname')&&$('#pname').focus();break}preview=parse($('#ptext').value,selP);render();break}
     case 'cancelPv':preview=null;render();break;
     case 'commit':{const cv=applyCaps({rows:preview.rows.map(r=>({...r})),warn:[]});const base=Date.now();lastBatch=[];const ts=new Date().toISOString();cv.rows.forEach((r,i)=>{const id=base+'-'+i;lastBatch.push(id);D().entries.push({...r,id,ts})});
