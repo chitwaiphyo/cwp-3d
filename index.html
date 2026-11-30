@@ -486,7 +486,7 @@ function vResult(){
       <tr><td>ထိုးသား လျော်ငွေ</td><td class="r num">− ${fmt(c.pay)}</td></tr>
       <tr><td>အပေါ်ဒိုင် ပေးငွေ (${fmt(c.lay)} − ကော် ${c.upPct}%)</td><td class="r num">− ${fmt(c.upCost)}</td></tr>
       <tr><td>အပေါ်ဒိုင်က ပြန်ရ (${fmt(c.excess[c.w]||0)} × ${c.u.rate}${c.upToteAmt?` + တွတ် ${fmt(c.upToteAmt)}`:''})</td><td class="r num">+ ${fmt(c.upBack)}</td></tr>
-      <tr><td><b>ဒိုင် အသားတင်</b></td><td class="r num ${c.profit>=0?'pos':'neg'}"><b>${c.profit>=0?'+':''}${fmt(c.profit)}</b></td></tr></tbody></table>${sharesOf(d).length?shareTable(c.profit,sharesOf(d)):''}`:''}
+      <tr><td><b>ဒိုင် အသားတင်</b></td><td class="r num ${c.profit>=0?'pos':'neg'}"><b>${c.profit>=0?'+':''}${fmt(c.profit)}</b></td></tr></tbody></table>${sharesOf(d).length?shareTable(c,sharesOf(d)):''}`:''}
   </section><section>
     <h2>ပေါက်သူများ</h2>
     ${!c.w?`<div class="card empty">ပေါက်ဂဏန်း ထည့်ပြီးရင် ဒီမှာ ပြပါမယ်</div>`:winners.length?`<table class="stack"><thead><tr><th>နာမည်</th><th>ပေါက်ကွက်</th><th class="r">ပေါက်ငွေ</th></tr></thead><tbody>${winners.map(([n,p])=>`<tr class="hit"><td><b>${esc(n)}</b></td><td>${p.hits.map(esc).join('<br>')}</td><td class="r num">${fmt(p.win)}</td></tr>`).join('')}</tbody></table>`:`<div class="card empty">ဒီပွဲ ပေါက်သူ မရှိပါ</div>`}
@@ -513,24 +513,31 @@ let openP='',repM='';
 const OWN='ကိုယ် (ဒိုင်)';
 const curShares=()=>(S.settings.shares||[]).filter(x=>x.name&&+x.pct>0);
 const sharesOf=d=>Array.isArray(d.shares)?d.shares:curShares();
-function split(profit,sh){const sum=sh.reduce((a,b)=>a+ +b.pct,0);return [{name:OWN,pct:Math.max(0,100-sum)},...sh.map(x=>({name:x.name,pct:+x.pct}))].filter(x=>x.pct>0).map(x=>({...x,amt:profit*x.pct/100}))}
-function shareTable(profit,sh){return `<table style="margin-top:10px"><thead><tr><th>ရှယ်ယာရှင်</th><th class="r">%</th><th class="r">အမြတ်/အရှုံး</th></tr></thead><tbody>${split(profit,sh).map(r=>`<tr><td>${esc(r.name)}</td><td class="r num">${r.pct}%</td><td class="r num ${r.amt>=0?'pos':'neg'}">${r.amt>=0?'+':''}${fmt(r.amt)}</td></tr>`).join('')}</tbody></table>`}
+function partRes(c,x){const pct=(+x.pct||0)/100;let held=0,hw=0,ht=0;
+  for(const n in c.nums){const h=c.nums[n]-(c.excess[n]||0);held+=h;if(c.w){if(n===c.w)hw+=h;else if(sortD(n)===sortD(c.w))ht+=h}}
+  const share=held*pct,comm=share*(+x.comm||0)/100,pay=c.w?hw*pct*(+x.rate||0)+ht*pct*(+x.tote||0):0;
+  return{name:x.name,pct:+x.pct,share,comm,pay,amt:share-comm-pay,x}}
+function split(c,sh){const parts=sh.map(x=>partRes(c,x)),sum=parts.reduce((a,b)=>a+b.pct,0);
+  return [{name:OWN,pct:Math.max(0,100-sum),amt:c.profit-parts.reduce((a,b)=>a+b.amt,0),own:1},...parts].filter(x=>x.pct>0||x.own)}
+function shareTable(c,sh){return `<div class="scroll"><table style="margin-top:10px"><thead><tr><th>ဒိုင်စား</th><th class="r">%</th><th class="r">ကိုင်ငွေ</th><th class="r">ကော်</th><th class="r">လျော်</th><th class="r">ရလဒ်</th></tr></thead><tbody>${split(c,sh).map(r=>`<tr><td>${esc(r.name)}${r.x?` <span class="hint">ဆ ${r.x.rate}·တွတ် ${r.x.tote}·ကော် ${r.x.comm}%</span>`:''}</td><td class="r num">${r.pct}%</td><td class="r num">${r.own?'':fmt(r.share)}</td><td class="r num">${r.own?'':fmt(r.comm)}</td><td class="r num">${r.own?'':fmt(r.pay)}</td><td class="r num ${r.amt>=0?'pos':'neg'}">${r.amt>=0?'+':''}${fmt(r.amt)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="hint">ဒိုင်စားရလဒ် = ကိုင်ငွေ − ကော် − လျော်ငွေ (သူ့ ဆ/တွတ်နဲ့)။ ${esc(OWN)} = ဒိုင်အသားတင် − ဒိုင်စားတွေ ရလဒ်။</p>`}
 function shareEditor(){const sh=S.settings.shares||[],sum=sh.reduce((a,b)=>a+(+b.pct||0),0);
-  return `<div class="card" style="border-left:4px solid var(--red)"><h2 style="font-size:18px">ရှယ်ယာ (ကိုင်ထားတဲ့ငွေ ခွဲကြည့်သူများ)</h2>
-  <p class="hint" style="margin-top:0">Limit ကျော်တာ အပေါ်ဒိုင် တင်ပြီး ကိုယ်ကိုင်ထားတဲ့ ပမာဏရဲ့ အမြတ်/အရှုံးကို ရာခိုင်နှုန်းအလိုက် ခွဲပါတယ်။ ကျန်တဲ့ % က ကိုယ့်ဟာပါ။</p>
-  ${sh.map((x,i)=>`<div class="row" style="margin:6px 0;gap:6px"><input data-sh="${i}" data-shf="name" value="${esc(x.name||'')}" placeholder="နာမည်" style="flex:1;min-width:120px"><input data-sh="${i}" data-shf="pct" value="${esc(x.pct??'')}" inputmode="decimal" style="width:70px" aria-label="%"><span>%</span><button class="sm" data-shdel="${i}" aria-label="ဖျက်">×</button></div>`).join('')}
-  <div class="row" style="justify-content:space-between;margin-top:8px"><button class="sm" id="shAdd">+ ရှယ်ယာရှင် ထည့်</button><span class="${sum>100?'bad':'hint'}">${esc(OWN)} ${Math.max(0,100-sum)}%${sum>100?' — စုစုပေါင်း 100% ကျော်နေပါတယ်':''}</span></div>
-  <p class="hint" style="margin-bottom:0">ပေါက်ဂဏန်း ထည့်တဲ့အချိန်က ရှယ်ယာကို အဲ့ပွဲအတွက် မှတ်ထားလို့ နောက်မှ % ပြောင်းလည်း ပွဲဟောင်းတွေ မပြောင်းပါ။</p></div>`}
+  const f=(i,k,v,l,w)=>`<label style="font-size:13px;color:var(--mute);display:flex;flex-direction:column">${l}<input data-sh="${i}" data-shf="${k}" value="${esc(v??'')}" ${k==='name'?'placeholder="နာမည်"':'inputmode="decimal"'} style="width:${w}"></label>`;
+  return `<div class="card" style="border-left:4px solid var(--red)"><h2 style="font-size:18px">ဒိုင်စား (ရှယ်ယာ)</h2>
+  <p class="hint" style="margin-top:0">Limit ကျော်တာ အပေါ်ဒိုင် တင်ပြီး ကိုယ်ကိုင်ထားတဲ့ ကွက်တိုင်းရဲ့ % ကို ဒိုင်စားက ယူပါတယ်။ ဒိုင်စားတစ်ယောက်ချင်းကို ကော် % နဲ့ ပေါက် ဆ / တွတ် ဆ သီးသန့် သတ်မှတ်ပါ။ ကျန် % က ကိုယ့်ဟာပါ။</p>
+  ${sh.map((x,i)=>`<div class="row" style="margin:8px 0;gap:8px;align-items:end;padding-bottom:8px;border-bottom:1px solid var(--line)">${f(i,'name',x.name,'နာမည်','140px')}${f(i,'pct',x.pct,'%','64px')}${f(i,'rate',x.rate,'ပေါက် ဆ','74px')}${f(i,'tote',x.tote,'တွတ် ဆ','64px')}${f(i,'comm',x.comm,'ကော် %','64px')}<button class="sm" data-shdel="${i}" aria-label="ဖျက်">×</button></div>`).join('')}
+  <div class="row" style="justify-content:space-between;margin-top:8px"><button class="sm" id="shAdd">+ ဒိုင်စား ထည့်</button><span class="${sum>100?'bad':'hint'}">${esc(OWN)} ${Math.max(0,100-sum)}%${sum>100?' — စုစုပေါင်း 100% ကျော်နေပါတယ်':''}</span></div>
+  <p class="hint" style="margin-bottom:0">ပေါက်ဂဏန်း ထည့်တဲ့အချိန်က သတ်မှတ်ချက်ကို အဲ့ပွဲအတွက် မှတ်ထားလို့ နောက်မှ ပြောင်းလည်း ပွဲဟောင်းတွေ မပြောင်းပါ။</p></div>`}
 function vShare(){
   const ds=Object.keys(S.draws).filter(k=>/^\d{3}$/.test(S.draws[k].win||'')).sort();
   const months=[...new Set(ds.map(k=>k.slice(0,7)))].reverse();
   if(repM&&repM!=='all'&&!months.includes(repM))repM='';
   const m=repM||(months[0]||'all');
-  const rows=ds.filter(k=>m==='all'||k.startsWith(m)).map(k=>{const d=S.draws[k],c=calc(d);return{k,w:d.win,p:c.profit,sp:split(c.profit,sharesOf(d))}});
+  const rows=ds.filter(k=>m==='all'||k.startsWith(m)).map(k=>{const d=S.draws[k],c=calc(d);return{k,w:d.win,p:c.profit,sp:split(c,sharesOf(d))}});
   const names=[...new Set(rows.flatMap(r=>r.sp.map(x=>x.name)))];
   const tot=n=>rows.reduce((a,r)=>a+(r.sp.find(x=>x.name===n)?.amt||0),0),totP=rows.reduce((a,r)=>a+r.p,0);
   const sg=v=>`<span class="num ${v>=0?'pos':'neg'}">${v>=0?'+':''}${fmt(v)}</span>`;
-  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">ရှယ်ယာ စာရင်း</h2>
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">ဒိုင်စား / ရှယ်ယာ စာရင်း</h2>
     <select id="repM">${months.map(x=>`<option value="${x}"${x===m?' selected':''}>${x}</option>`).join('')}<option value="all"${m==='all'?' selected':''}>အားလုံး</option></select></div>
   ${rows.length?`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px">
     <div class="card"><div class="hint">ဒိုင် အသားတင် (${rows.length} ပွဲ)</div><div style="font-size:24px;font-weight:700">${sg(totP)}</div></div>
@@ -543,9 +550,9 @@ function vShare(){
 }
 function shareText(){const ds=Object.keys(S.draws).filter(k=>/^\d{3}$/.test(S.draws[k].win||'')).sort();
   const m=repM&&repM!=='all'?repM:(repM==='all'?'all':[...new Set(ds.map(k=>k.slice(0,7)))].pop());
-  const rows=ds.filter(k=>m==='all'||k.startsWith(m)).map(k=>{const d=S.draws[k],c=calc(d);return{k,w:d.win,p:c.profit,sp:split(c.profit,sharesOf(d))}});
+  const rows=ds.filter(k=>m==='all'||k.startsWith(m)).map(k=>{const d=S.draws[k],c=calc(d);return{k,w:d.win,p:c.profit,sp:split(c,sharesOf(d))}});
   const sgn=v=>(v>=0?'+':'-')+fmt(Math.abs(v));const names=[...new Set(rows.flatMap(r=>r.sp.map(x=>x.name)))];
-  let t=`📊 3D ရှယ်ယာ စာရင်း (${m==='all'?'အားလုံး':m})\n`+rows.map(r=>`${r.k} [${r.w}] ဒိုင် ${sgn(r.p)}\n`+r.sp.map(x=>`   ${x.name} ${x.pct}% ${sgn(x.amt)}`).join('\n')).join('\n');
+  let t=`📊 3D ဒိုင်စား စာရင်း (${m==='all'?'အားလုံး':m})\n`+rows.map(r=>`${r.k} [${r.w}] ဒိုင် ${sgn(r.p)}\n`+r.sp.map(x=>`   ${x.name} ${x.pct}%${x.own?'':` (ကိုင် ${fmt(x.share)} · ကော် ${fmt(x.comm)} · လျော် ${fmt(x.pay)})`} ${sgn(x.amt)}`).join('\n')).join('\n');
   t+=`\n----------\nစုစုပေါင်း ဒိုင် ${sgn(rows.reduce((a,r)=>a+r.p,0))}\n`+names.map(n=>`${n} ${sgn(rows.reduce((a,r)=>a+(r.sp.find(x=>x.name===n)?.amt||0),0))}`).join('\n');return t}
 function pSum(n){const p=S.people[n],t=terms(n);const custom=t.own||(p.rate!==''&&p.rate!=null)||(p.tote!==''&&p.tote!=null);
   return `${custom?'<b style="color:var(--red)">သီးသန့်</b>':'Default'} · ဆ ${t.rate} · တွတ် ${t.tote} · ကော် ${t.mode==='T'?'အရှင်':t.pct(0)+'%'}`}
@@ -625,7 +632,7 @@ document.addEventListener('click',e=>{
     case 'undo':{const s=new Set(lastBatch);D().entries=D().entries.filter(x=>!s.has(String(x.id)));toast(lastBatch.length+' ကွက် ပြန်ဖျက်ပြီး');lastBatch=[];save();render();break}
     case 'addDraw':{const v=$('#newDate').value;if(!v){toast('ရက်ရွေးပါ');break}S.draws[v]=S.draws[v]||{entries:[],win:'',closed:[]};S.cur=v;lastBatch=[];preview=null;save();render();break}
     case 'clrWin':D().win='';delete D().shares;save();render();break;
-    case 'shAdd':S.settings.shares=S.settings.shares||[];S.settings.shares.push({name:'',pct:''});save();render();break;
+    case 'shAdd':S.settings.shares=S.settings.shares||[];S.settings.shares.push({name:'',pct:'',rate:typeDef('to').rate,tote:typeDef('to').tote,comm:0});save();render();break;
     case 'cpShare':copy(shareText());break;
     case 'closeQ':{const v=numQ;if(!/^\d{3}$/.test(v)){toast('ဂဏန်း ၃ လုံး ရိုက်ပါ');break}toggleClose(v);break}
     case 'cpOver':{const c=calc(D()),st=S.settings;const l=Object.keys(c.excess).sort().map(n=>`${n} - ${fmt(c.excess[n])}`);
@@ -651,7 +658,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const ds=e.target.dataset||{};
   const tn=ds.tmin!==undefined?ds.tmin:ds.tpct;
-  if(ds.sh!==undefined){const x=S.settings.shares[+ds.sh];if(!x)return;x[ds.shf]=ds.shf==='pct'?Math.max(0,+norm(e.target.value.trim())||0):e.target.value.trim();save();render();return}
+  if(ds.sh!==undefined){const x=S.settings.shares[+ds.sh];if(!x)return;x[ds.shf]=ds.shf!=='name'?Math.max(0,+norm(e.target.value.trim())||0):e.target.value.trim();save();render();return}
   if(e.target.id==='repM'){repM=e.target.value;render();return}
   if(tn!==undefined){const pp=tierOwner(tn);if(!pp)return;pp.tiers.sort((a,b)=>a[0]-b[0]);const row=pp.tiers[+ds.i];if(!row)return;
     row[ds.tmin!==undefined?0:1]=Math.max(0,+norm(e.target.value.trim())||0);pp.tiers.sort((a,b)=>a[0]-b[0]);save();render();toast('ပြင်ပြီး');return}
