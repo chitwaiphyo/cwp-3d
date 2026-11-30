@@ -84,6 +84,7 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 .set label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 #login{position:fixed;inset:0;z-index:50;background:var(--ink);display:grid;place-items:center;padding:16px}
 #login[hidden]{display:none}
+#upd[hidden]{display:none!important}
 #login form{background:var(--bg);color:var(--ink);border-radius:14px;padding:28px;width:min(380px,100%);display:grid;gap:12px;border-left:6px solid var(--red)}
 .acct{display:flex;gap:10px;align-items:center;font-size:13px;opacity:.85;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -106,7 +107,7 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
   <div class="hint">ဘောပွဲ App က Email/Password နဲ့ပဲ ဝင်ပါ</div><div id="loginErr" class="bad"></div></form></div>
 <header>
   <div class="top">
-    <div><h1>3D ထိုးစာရင်း</h1><div class="acct"><span id="sync"></span><span id="who"></span><button class="sm" id="logout" style="color:inherit;background:transparent">ထွက်မည်</button></div></div>
+    <div><h1>3D ထိုးစာရင်း</h1><div class="acct"><span id="ver" style="background:rgba(255,255,255,.15);padding:1px 8px;border-radius:10px"></span><span id="sync"></span><span id="who"></span><button class="sm" id="logout" style="color:inherit;background:transparent">ထွက်မည်</button></div></div>
     <div class="draw">
       <label for="drawSel">ထီထွက်ရက်</label>
       <select id="drawSel"></select>
@@ -126,10 +127,20 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
   </nav>
 </header>
 <main id="main"></main>
+<div id="upd" hidden style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;background:var(--red);color:#fff;padding:10px 16px;border-radius:10px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25)">ဗားရှင်းအသစ် <b id="updV"></b> ရပြီ <button id="updBtn" class="sm" style="background:#fff;color:#d62839;border:0">Update</button></div>
 <div class="toast" id="toast"></div>
 <script>
 {
 const KEY='3d-ledger-v1';
+const APP_VER='1.6';
+const CHANGES=[
+ ['1.6','ဒိုင်စား တစ်ယောက်ချင်း ကော် / ဆ / တွတ် သီးသန့်၊ Version ပြခြင်း နဲ့ Update သတိပေးချက်'],
+ ['1.5','ဒိုင်စား (ရှယ်ယာ) % ခွဲခြင်း နဲ့ လအလိုက် ရှယ်ယာ စာရင်း'],
+ ['1.4','ထိုးသား / ကော်စား Default နဲ့ တစ်ယောက်ချင်း သီးသန့်ပြင်ခြင်း၊ အပေါ်ဒိုင် ဆ / တွတ် / ကော် (အသေ/အရှင်)'],
+ ['1.3','ကော် အသေ / အရှင် (ထိုးအားအလိုက် အဆင့်)'],
+ ['1.2','Firebase Cloud သိမ်းခြင်း၊ Login၊ ဖုန်း App အဖြစ် သွင်းနိုင်ခြင်း'],
+ ['1.1','Viber စာ ပုံစံမျိုးစုံ ဖတ်ခြင်း၊ မရှင်းရင် ပြန်မေးခြင်း၊ ထပ်ကူးမိတာ စစ်ခြင်း'],
+ ['1.0','စတင် — စာရင်းသွင်း၊ Limit / Cap / ပိတ်ကွက်၊ ပေါက်ဂဏန်း အလိုလိုတွက်']];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('en-US');
@@ -590,6 +601,7 @@ function vSettings(){
   </div>
   <div class="row" style="margin-top:14px"><button class="pri" id="saveSet">သိမ်းမည်</button></div></section>
   <div style="margin-top:20px">${defCard('up')}</div>
+  <section class="card" style="margin-top:20px"><h2>Version ${APP_VER}</h2>${CHANGES.map(([v,t])=>`<div style="margin:4px 0"><b class="num">v${v}</b> — ${t}</div>`).join('')}</section>
 
   <section class="card" style="margin-top:20px"><h2>Backup</h2>
   <p class="hint">စာရင်းကို Firebase Cloud မှာ သိမ်းပြီး ဖုန်း/ကွန်ပျူတာ အကုန်မှာ အလိုလို တူညီပါတယ်။ အင်တာနက် ပြတ်နေလည်း ဆက်သွင်းလို့ရပြီး လိုင်းပြန်ရတာနဲ့ တင်ပေးပါတယ်။ အပိုအာမခံအဖြစ် Backup ကူးထားလို့လည်း ရပါတယ်။</p>
@@ -685,6 +697,11 @@ else{
   $('#logout').addEventListener('click',()=>{flush();auth.signOut()});
 }
 window.addEventListener('beforeunload',()=>flush());
+$('#ver').textContent='v'+APP_VER;
+async function checkUpd(){try{const t=await (await fetch('index.html?_='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APP_VER='([^']+)'/);
+  if(m&&m[1]!==APP_VER){$('#updV').textContent='v'+m[1];$('#upd').hidden=false}}catch(e){}}
+$('#updBtn').addEventListener('click',async()=>{await flush();try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}location.reload()});
+setTimeout(checkUpd,3000);setInterval(checkUpd,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
