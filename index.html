@@ -89,11 +89,11 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 .acct{display:flex;gap:10px;align-items:center;font-size:13px;opacity:.85;flex-wrap:wrap}
 .navbar{position:sticky;top:0;z-index:20;background:var(--ink);padding:0 max(4vw,16px);border-left:6px solid var(--red);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .navbar nav{margin:0 auto;padding-top:6px;scrollbar-width:none}.navbar nav::-webkit-scrollbar{display:none}
-.navbar nav button{color:var(--bg)}
+.navbar nav button{color:var(--bg)}.navbar nav button.on{color:var(--ink)}
 .ent td{padding:6px 6px}.ent .sm{min-height:32px;padding:2px 8px}
 @media(max-width:600px){
  header{padding:12px 14px 12px}h1{font-size:22px}
- .draw label{display:none}.draw{width:100%}.draw select{flex:1}#newDate{width:150px}
+ .draw label{display:none}.draw{width:100%;flex-wrap:nowrap}.draw select{flex:1;min-width:0}#newDate{width:128px;padding:6px}#addDraw{white-space:nowrap}
  .stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
  .stats .stat:nth-child(2),.stats .stat:nth-child(3){display:none}
  .stat{padding:8px 10px}.stat span{font-size:18px}.stat b{font-size:12px}
@@ -149,8 +149,9 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='1.14';
+const APP_VER='1.15';
 const CHANGES=[
+ ['1.15','ဖုန်းမှာ ရွေးထားတဲ့ Tab စာ မမြင်ရတာ ပြင်'],
  ['1.14','⚠ ပြင်ဆင် — Cloud သိမ်းမရတဲ့ ပြဿနာ (ကော်အဆင့်ဇယား)၊ ဖုန်းထဲ ကျန်နေတဲ့ စာရင်းကို Cloud ပြန်တင်'],
  ['1.13','ဖုန်းအတွက် ပြင်ဆင် — ခေါင်းပိုင်း ကျစ်လစ်၊ Tab bar အပေါ်မှာ ကပ်နေ၊ ထည့်ပြီးသားစာရင်း တစ်ကြောင်းစီ'],
  ['1.12','📋 ခလုတ်တစ်ချက်နဲ့ Copy ယူထားတဲ့ စာ ထည့်ပြီး အလိုလို စစ်ခြင်း'],
