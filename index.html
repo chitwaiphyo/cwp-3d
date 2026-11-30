@@ -157,8 +157,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='2.3';
+const APP_VER='2.4';
 const CHANGES=[
+ ['2.4','Ledger ထိပ်မှာ ✂ ခေါင်းချိုး — ငွေရိုက်တာနဲ့ ပိုတဲ့ကွက်တွေ ထွက်၊ အပေါ်ဒိုင်ပို့ရန် Copy'],
  ['2.3','စာတစ်စောင်လုံး အကြောင်းတိုင်း တူမှပဲ မေး (ထပ်ထည့် / ပယ်ဖျက်)'],
  ['2.2','ထိုးကွက်တူ / စာတူ ပါလည်း မမေးတော့ဘဲ စောင်အတိုင်း တန်းထည့်'],
  ['2.1','Viber စာ ထည့်တာနဲ့ အလိုလို မှတ် (တန်းစီ ခလုတ် မလို)၊ လူတစ်ယောက်ချင်း Save ပြီးမှ ပြောင်း၊ ရွေးထားသူ စာရင်းပဲ ပြ'],
@@ -593,6 +594,17 @@ function slipView(d){
       <div data-kv="${esc(x.k)}" hidden><table class="ent" style="margin-top:6px"><tbody>${x.es.map(e=>`<tr><td class="num">${e.num}${e.r?'<span class="tag">R</span>':''}</td><td class="r num">${fmt(e.amt)}</td><td class="r"><button class="sm" data-del="${esc(e.id)}">ဖျက်</button></td></tr>`).join('')}</tbody></table></div>
     </details>`).join('')}</div>`}).join('');
 }
+/* ခေါင်းချိုး: type a per-number limit, see and copy the excess for the upper dealer */
+function cutList(c){return Object.keys(c.excess).sort((a,b)=>c.excess[b]-c.excess[a]||a.localeCompare(b)).map(n=>[n,c.excess[n]])}
+function cutText(c){const l=cutList(c);if(!l.length)return'';const by={};l.forEach(([n,v])=>(by[v]=by[v]||[]).push(n));
+  const lines=Object.keys(by).map(Number).sort((a,b)=>b-a).map(v=>by[v].length>1?`${by[v].sort().join(' ')} = ${v} စီ`:`${by[v][0]}-${v}`);
+  return `${dmy(S.cur)} ခေါင်းချိုး (${fmt(S.settings.limit)})\n`+lines.join('\n')+`\nTotal ${c.lay}`}
+function cutCard(c){const st=S.settings,l=cutList(c);
+  return `<section class="card" style="margin-bottom:18px;border-left:4px solid var(--blue)"><h2 style="font-size:19px">✂ ခေါင်းချိုး</h2>
+  <div class="row" style="gap:8px"><label class="hint" for="cutIn">ဂဏန်းတစ်လုံး ကိုင်မည့်ငွေ</label><input id="cutIn" inputmode="numeric" value="${st.limit||''}" placeholder="ဥပမာ 15000" style="width:150px;font-size:20px;font-weight:700" class="num">
+   <span class="hint">ပိုတာ <b class="num" style="color:var(--ink)">${l.length}</b> ကွက် · <b class="num" style="color:var(--ink)">${fmt(c.lay)}</b></span></div>
+  ${l.length?`<div class="num" style="margin:10px 0;line-height:1.9;max-height:220px;overflow:auto">${l.map(([n,v])=>`<span style="display:inline-block;margin:0 14px 0 0"><b>${n}</b> - ${fmt(v)}</span>`).join('')}</div>
+  <div class="row"><button class="pri" id="cpCut" style="flex:1;min-height:50px">📋 အပေါ်ဒိုင်ပို့ရန် Copy ကူးမည်</button></div>`:`<p class="hint" style="margin-bottom:0">${st.limit>0?'ပိုတဲ့ကွက် မရှိပါ':'ငွေပမာဏ ရိုက်ထည့်ပါ'}</p>`}</section>`}
 function vNums(){
   const d=D(),c=calc(d),st=S.settings,closed=closedSet();
   const all=new Set([...Object.keys(c.nums),...closed]);
@@ -605,7 +617,7 @@ function vNums(){
   const th=(k,l,cls,st)=>`<th class="${cls||''}" style="cursor:pointer;white-space:nowrap;${st||''}${numSort.k===k?'color:var(--ink)':''}" data-sort="${k}">${l}${arw(k)}</th>`;
   const max=Math.max(1,...arr.map(x=>x[1]));
   const lim=st.limit>0?st.limit:Infinity;
-  return `<div class="row" style="justify-content:space-between;margin-bottom:12px">
+  return `${cutCard(c)}<div class="row" style="justify-content:space-between;margin-bottom:12px">
     <h2 style="margin:0">Ledger (${Object.keys(c.nums).length} လုံး)</h2>
     <div class="row"><input id="nq" inputmode="numeric" placeholder="ဂဏန်း ရှာ / ပိတ်ရန်" value="${esc(numQ)}" style="width:170px"><button id="closeQ">ပိတ်မည်</button></div></div>
     <p class="hint">Limit <b class="num">${st.limit>0?fmt(st.limit):'မထား'}</b> · ပြည့်ကွက် Cap <b class="num">${st.cap>0?fmt(st.cap):'မထား'}</b> · အပေါ်ဒိုင် တင်ငွေ <b class="num">${fmt(c.lay)}</b> (ကော် ${c.upPct}% နှုတ်ပြီး ပေးရန် <b class="num">${fmt(c.upCost)}</b>)။ အနီ = Limit ကျော်၊ ပိုတာကို အပေါ်ဒိုင် တင်ပါ။</p>
@@ -912,6 +924,7 @@ document.addEventListener('click',e=>{
     case 'cpShare':copy(shareText());break;
     case 'cpUp':copy(upSlip());break;
     case 'cpRecon':copy(reconText());break;
+    case 'cpCut':copy(cutText(calc(D())));break;
     case 'enqueue':{enqueueCur();render();break}
     case 'qSaveAll':{const who=t.dataset.who||selP,q=qFor(who);if(!q.length)break;let n=0,amt=0,cl=0;lastBatch=[];
       for(const x of q){const r=commitRows(x.name,x.raw,x.rows);n+=r.n;amt+=r.amt;cl+=r.closed;lastBatch.push(...r.ids)}
@@ -945,11 +958,13 @@ document.addEventListener('click',e=>{
       dirty.add(S.cur);delete S.draws[S.cur];const k=Object.keys(S.draws).sort().reverse();if(k.length)S.cur=k[0];else{S.cur=nextDraw();S.draws[S.cur]={entries:[],win:'',closed:[]}}confirmDel=0;save();render();break}
   }
 });
+let cutT=null;
 function keepFocus(id,fn){const el=$('#'+id),pos=el.selectionStart;fn();const f=$('#'+id);if(f){f.focus();try{f.setSelectionRange(pos,pos)}catch(_){}}}
 document.addEventListener('input',e=>{
   const id=e.target.id;
   if(id==='flt')keepFocus(id,()=>{filter=norm(e.target.value);render()});
   if(id==='nq')keepFocus(id,()=>{numQ=norm(e.target.value);render()});
+  if(id==='cutIn'){clearTimeout(cutT);const v=norm(e.target.value.replace(/[,\s]/g,''));cutT=setTimeout(()=>keepFocus('cutIn',()=>{S.settings.limit=Math.max(0,+v||0);save();render()}),350)}
   if(id==='winIn'){const v=norm(e.target.value.trim());if(/^\d{3}$/.test(v)){D().win=v;if(!Array.isArray(D().shares))D().shares=JSON.parse(JSON.stringify(curShares()));save();keepFocus(id,render);toast('အလိုလို တွက်ပြီး')}}
 });
 document.addEventListener('change',e=>{
