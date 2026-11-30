@@ -155,8 +155,9 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='1.16';
+const APP_VER='1.17';
 const CHANGES=[
+ ['1.17','Auto Paste — နာမည်ရွေးတာ ဒါမှမဟုတ် စာအကွက် နှိပ်တာနဲ့ Copy ယူထားတဲ့ စာ အလိုလို ဝင်ပြီး စစ် (ထည့်ပြီးသားစာ ထပ်မဝင်)'],
  ['1.16','စာရင်းသွင်းရာမှာ နာမည် ရိုက်ရှာ (Search) — စာလုံးနည်းနည်း ရိုက်တာနဲ့ တူတာတွေ ပေါ်'],
  ['1.15','ဖုန်းမှာ ရွေးထားတဲ့ Tab စာ မမြင်ရတာ ပြင်'],
  ['1.14','⚠ ပြင်ဆင် — Cloud သိမ်းမရတဲ့ ပြဿနာ (ကော်အဆင့်ဇယား)၊ ဖုန်းထဲ ကျန်နေတဲ့ စာရင်းကို Cloud ပြန်တင်'],
@@ -484,7 +485,7 @@ function vEntry(){
     ${selP&&S.people[selP]?(()=>{const t=terms(selP);return `<p class="hint" style="margin-top:-4px">ဆ ${t.rate} · တွတ် ${t.tote} · ကော် ${t.mode==='T'?'အရှင် ('+tierTxt(t.list)+')':'အသေ '+t.pct(0)+'%'}</p>`})():''}`:`<div class="card" style="background:var(--bg);margin-bottom:10px">ထိုးသား စာရင်း မရှိသေးပါ။ <button data-t="reg">လူစာရင်း ထည့်မည်</button></div>`}
     ${closedCard()}
     <button id="pasteBtn" style="width:100%;min-height:56px;font-size:18px;font-weight:700;margin-bottom:8px;background:var(--blue);border-color:var(--blue);color:#fff">📋 Copy ယူထားတာ ထည့်ပြီး စစ်မည်</button>
-    <textarea id="ptext" placeholder="Viber က စာကို ဒီမှာ ကူးထည့်ပါ&#10;123 1000&#10;456R 500&#10;789 012 200&#10;333-5k">${esc($('#ptext')?.value||'')}</textarea>
+    <textarea id="ptext" placeholder="👆 ဒီကို နှိပ်တာနဲ့ Copy ယူထားတဲ့ စာ အလိုလို ဝင်ပါမယ်&#10;123 1000&#10;456R 500&#10;789 012 200&#10;333-5k">${esc($('#ptext')?.value||'')}</textarea>
     <div class="row" style="margin-top:10px"><button class="pri" id="doParse">စစ်ကြည့်မည်</button>${lastBatch.length?`<button id="undo">နောက်ဆုံးထည့်တာ ပြန်ဖျက် (${lastBatch.length})</button>`:''}</div>
     <details class="hint"><summary>သိတဲ့ ပုံစံများ (နှိပ်ကြည့်ရန်)</summary>
     <code>123 1000</code> <code>123-1000</code> <code>123=1000</code> <code>123/1000</code> <code>123.1000</code> · <code>123R 500</code> <code>123r500</code> <code>123 ပတ် 500</code> <code>R123-500</code> (ပတ်လည်) · <code>123-1000R500</code> (ထိပ်ကွက် 1000၊ ကျန်ပတ်လည် 500 စီ) · <code>123,456,789-500</code> <code>123.456.789=500</code> · <code>123-500 456-1000</code> (တစ်ကြောင်းထဲ အတွဲများ) · <code>5k</code> <code>5ထောင်</code> <code>1သောင်း</code> <code>1သောင်းခွဲ</code> <code>1သိန်း</code> <code>1,000</code> <code>1000ကျပ်</code> · <code>1ထိပ်</code> <code>5နောက်ပိတ်</code> <code>3အလယ်</code> <code>7ဘရိတ်</code> <code>4ပါ</code> <code>အပူး</code> <code>120~129</code> <code>120မှ129</code> · Viber ကွန်ပျူတာက <code>[30/11 14:05] နာမည်: …</code> ပုံစံလည်း ရ · <code>စုစုပေါင်း 5000</code> ရေးထားရင် တိုက်စစ်ပေးတယ် · မြန်မာဂဏန်း ၁၂၃ · emoji နဲ့ မင်္ဂလာပါ/ကျေးဇူး စာကြောင်းတွေ ဖယ်ပေးတယ်။ စာထဲမှာ နာမည်တွေ ပါနေလည်း ရွေးထားတဲ့ လူအောက်မှာပဲ မှတ်ပါတယ်။ မရှင်းတာ၊ ထပ်ကူးမိတာ၊ ကွက်များတာ ဆိုရင် ပြန်မေးပါမယ်။</details>
@@ -791,10 +792,7 @@ document.addEventListener('click',e=>{
     const sub=parse(txt,nm);const i=preview.qs.indexOf(q);preview.qs.splice(i,1,...sub.qs);preview.rows.push(...sub.rows);preview.totals.push(...sub.totals);
     toast(sub.qs.length?'မရှင်းသေးပါ — ထပ်ပြင်ပါ':'ရပါပြီ');render();return}
   switch(t.id){
-    case 'pasteBtn':{if(!selP||!S.people[selP]){toast('ဘယ်သူ့ စာရင်းလဲ အရင်ရွေးပါ');$('#pname')&&$('#pname').focus();break}
-      (async()=>{let txt='';try{txt=await navigator.clipboard.readText()}catch(e){}
-        if(!txt||!txt.trim()){$('#ptext').focus();toast('Paste ခွင့်မရပါ — အကွက်ထဲ ဖိထားပြီး Paste နှိပ်ပါ');return}
-        $('#ptext').value=txt;preview=parse(txt,selP);render();toast('ထည့်ပြီး စစ်ပြီးပါပြီ')})();break}
+    case 'pasteBtn':{if(!selP||!S.people[selP]){toast('ဘယ်သူ့ စာရင်းလဲ အရင်ရွေးပါ');$('#pname')&&$('#pname').focus();break}autoPaste(true);break}
     case 'doParse':{if(!selP||!S.people[selP]){toast('ဘယ်သူ့ စာရင်းလဲ အရင်ရွေးပါ');$('#pname')&&$('#pname').focus();break}preview=parse($('#ptext').value,selP);render();break}
     case 'cancelPv':preview=null;render();break;
     case 'commit':{const cv=applyCaps({rows:preview.rows.map(r=>({...r})),warn:[]});const base=Date.now();lastBatch=[];const ts=new Date().toISOString();cv.rows.forEach((r,i)=>{const id=base+'-'+i;lastBatch.push(id);D().entries.push({...r,id,ts})});
@@ -865,7 +863,15 @@ function showSug(){const inp=$('#pname'),box=$('#psug');if(!inp||!box)return;con
   const hl=n=>{if(!q)return esc(n);const i=n.toLowerCase().indexOf(q.toLowerCase());return i<0?esc(n):esc(n.slice(0,i))+'<mark>'+esc(n.slice(i,i+q.length))+'</mark>'+esc(n.slice(i+q.length))};
   box.innerHTML=l.length?l.map((n,i)=>`<button type="button" data-pick="${esc(n)}" class="${i===sugI?'act':''}"><span>${hl(n)}</span><span class="hint">${TYPES[pType(S.people[n])]}</span></button>`).join(''):`<div class="hint" style="padding:12px">မတွေ့ပါ — <button type="button" class="sm" data-t="reg">+ လူအသစ်</button></div>`;
   box.hidden=false}
-function pick(n){selP=n;preview=null;render();toast(n+' ရွေးပြီး');const t=$('#ptext');if(t)t.focus()}
+let lastPasted='';try{lastPasted=localStorage.getItem(KEY+'-lp')||''}catch(e){}
+async function autoPaste(force){if(!selP||!S.people[selP])return false;const ta=$('#ptext');if(!ta)return false;if(!force&&ta.value.trim())return false;
+  let txt='';try{txt=await navigator.clipboard.readText()}catch(e){if(force){ta.focus();toast('Paste ခွင့်မရပါ — အကွက်ထဲ ဖိထားပြီး Paste နှိပ်ပါ')}return false}
+  if(!txt||!txt.trim()||!/\d/.test(txt)){if(force)toast('Copy ယူထားတဲ့ စာ မရှိပါ');return false}
+  if(!force&&txt===lastPasted){toast('Copy ထဲက စာ ထည့်ပြီးသားပါ — ပြန်ထည့်ချင်ရင် 📋 ခလုတ် နှိပ်ပါ');return false}
+  ta.value=txt;lastPasted=txt;try{localStorage.setItem(KEY+'-lp',txt)}catch(e){}
+  preview=parse(txt,selP);render();toast('Copy ထဲက စာ ထည့်ပြီး စစ်ပြီးပါပြီ');return true}
+function pick(n){selP=n;preview=null;render();toast(n+' ရွေးပြီး');autoPaste(false)}
+document.addEventListener('click',e=>{if(e.target.id==='ptext'&&!e.target.value.trim())autoPaste(false)});
 document.addEventListener('focusin',e=>{if(e.target.id==='pname'){e.target.select();sugI=0;showSug()}});
 document.addEventListener('input',e=>{if(e.target.id==='pname'){sugI=0;showSug()}});
 document.addEventListener('keydown',e=>{if(e.target.id!=='pname')return;const l=sugList(e.target.value);
