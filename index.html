@@ -134,8 +134,9 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='1.9';
+const APP_VER='1.10';
 const CHANGES=[
+ ['1.10','ထိုးသား / ကော်စား အများကြီး တစ်ခါတည်း ထည့်ခြင်း'],
  ['1.9','ချိန်ထိုးဇယား (အပေါ်ဒိုင်/ဒိုင်စား/ကော်စား/ထိုးသား ရရန်-ပေးရန်)၊ အရင်က ရှင်းရန်ကျန် ထည့်ခြင်း'],
  ['1.8','ကော်စား Default အဆင့် (20/22/24/26%)၊ လျော့ပြီး ပြင်ခြင်း၊ ရ/ပေး ကျန်ငွေ နဲ့ ငွေရှင်းမှတ်တမ်း၊ အပေါ်ဒိုင် (အလျှံတင်) နဲ့ ဒိုင်စား ရှင်းတမ်း၊ ကော်စား/ကြားထိုး စုစုပေါင်း'],
  ['1.7','ထိုးသား/ကော်စား ရှင်းတမ်း ပုံစံသစ် (တင်ငွေ၊ ကော်နှုတ်ပြီး၊ ဒဲ့၊ တွတ်၊ အသားတင်)'],
@@ -677,7 +678,11 @@ function vReg(){
   const group=t=>{const ns=reg.filter(n=>pType(S.people[n])===t);return `<h2 style="margin-top:20px">${TYPES[t]} (${ns.length})</h2>${ns.length?ns.map(card).join(''):`<div class="card empty">မရှိသေးပါ</div>`}`};
   return `<section class="card"><h2>လူအသစ် ထည့်ရန်</h2>
   <div class="row"><input id="newP" placeholder="နာမည်" style="flex:1;min-width:150px"><select id="newT">${sel_('to',[['to','ထိုးသား'],['ko','ကော်စား']])}</select><button class="pri" id="addP">ထည့်မည်</button></div>
-  <p class="hint" style="margin-bottom:0">အမျိုးအစားရဲ့ Default ဆ / တွတ် / ကော်ကို အလိုလို ယူပါတယ်။</p></section>
+  <p class="hint" style="margin-bottom:0">အမျိုးအစားရဲ့ Default ဆ / တွတ် / ကော်ကို အလိုလို ယူပါတယ်။</p>
+  <details style="margin-top:12px"><summary class="hint" style="cursor:pointer">အများကြီး တစ်ခါတည်း ထည့်ရန်</summary>
+  <p class="hint">တစ်ကြောင်း တစ်ယောက် — <code>နာမည်, ကော်စား</code> ဒါမှမဟုတ် <code>နာမည်, ထိုးသား</code>။ ကော် % သီးသန့်ပေးချင်ရင် နောက်ဆုံးမှာ <code>, 15</code> ထည့်ပါ။ ရှိပြီးသား နာမည်တွေကို ကျော်ပါတယ်။</p>
+  <textarea id="bulkP" style="min-height:140px" placeholder="Aung Hlaing Win, ကော်စား&#10;Htike Shein, ထိုးသား&#10;Ko Ko, ထိုးသား, 5"></textarea>
+  <div class="row" style="margin-top:8px"><button class="pri" id="bulkAdd">အကုန် ထည့်မည်</button></div></details></section>
   <div class="grid" style="margin-top:20px">${defCard('ko')}${defCard('to')}</div>
   ${group('ko')}${group('to')}
   ${loose.length?`<p class="hint" style="margin-top:16px">အရင်စာရင်းထဲမှာ ရှိပြီး စာရင်းမသွင်းရသေးသူ — ${loose.map(n=>`<button class="sm" data-regp="${esc(n)}">+ ${esc(n)}</button>`).join(' ')}</p>`:''}`;
@@ -745,6 +750,9 @@ document.addEventListener('click',e=>{
     case 'cpShare':copy(shareText());break;
     case 'cpUp':copy(upSlip());break;
     case 'cpRecon':copy(reconText());break;
+    case 'bulkAdd':{let n=0,sk=0;for(const raw of $('#bulkP').value.split('\n')){const f=raw.split(/[,\t]/).map(x=>x.trim());if(!f[0])continue;
+        if(S.people[f[0]]){sk++;continue}const p={type:/ကော်|ko|agent/i.test(f[1]||'')?'ko':'to'};const c=norm(f[2]||'');if(c!==''&&!isNaN(+c)){p.mode='F';p.comm=c}S.people[f[0]]=p;n++}
+      save();render();toast(`${n} ယောက် ထည့်ပြီး${sk?`၊ ${sk} ယောက် ရှိပြီးသား`:''}`);break}
     case 'obAdd':{const k=$('#obP').value,v=Math.abs(+norm($('#obAmt').value.trim().replace(/,/g,''))||0);if(!v){toast('ငွေပမာဏ ထည့်ပါ');break}
       S.pays.push({id:Date.now()+'',name:k,date:'0000-00-00',amt:-(+$('#obDir').value)*v,open:1});save();render();toast(partyLabel(k)+' အရင်ကျန် ထည့်ပြီး');break}
     case 'cpBal':{const c=calc(D());copy(`${dmy(S.cur)} (${c.w}) ရ/ပေး\n`+Object.keys(c.people).map(n=>`${n}\t${acc(bal(n).after)}`).join('\n'));break}
