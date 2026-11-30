@@ -117,7 +117,7 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
   <div class="stats" id="stats"></div>
   <nav id="tabs">
     <button data-t="entry" class="on">စာရင်းသွင်း</button>
-    <button data-t="reg">ထိုးသားစာရင်း</button>
+    <button data-t="reg">ထိုးသား / ကော်စား</button>
     <button data-t="nums">ဂဏန်းအလိုက်</button>
     <button data-t="people">ထိုးသားအလိုက်</button>
     <button data-t="result">ပေါက်ဂဏန်း</button>
@@ -181,15 +181,21 @@ async function copy(text){try{await navigator.clipboard.writeText(text);toast('�
 
 /* ---------- bettor terms ---------- */
 const parseTiers=str=>String(str||'').split(',').map(x=>x.split(':').map(Number)).filter(x=>x.length===2&&x.every(n=>n>=0&&!isNaN(n))).sort((a,b)=>a[0]-b[0]);
-const tierList=()=>parseTiers(S.settings.tiers);
-const tierPct=(bet,list=tierList())=>{let p=0;for(const [min,pct] of list)if(bet>=min)p=pct;return p};
-const pMode=p=>p.mode||(p.comm==='T'?'V':(p.comm!==''&&p.comm!=null&&!isNaN(+p.comm)?'F':(S.settings.useTier?'V':'F')));
-const pTiers=p=>Array.isArray(p.tiers)&&p.tiers.length?p.tiers.map(x=>x.slice()).sort((a,b)=>a[0]-b[0]):tierList();
+const TYPES={to:'ထိုးသား',ko:'ကော်စား',up:'အပေါ်ဒိုင်'};
+function typeDef(t){const st=S.settings;st.types=st.types||{};
+  if(!st.types[t])st.types[t]=t==='up'?{rate:st.upRate,tote:0,mode:'F',comm:st.upComm,tiers:[[0,st.upComm]]}:{rate:st.rate,tote:st.tote,mode:st.useTier?'V':'F',comm:st.comm,tiers:parseTiers(st.tiers)};
+  const d=st.types[t];if(!Array.isArray(d.tiers)||!d.tiers.length)d.tiers=parseTiers(st.tiers).length?parseTiers(st.tiers):[[0,5]];return d}
+const tierPct=(bet,list)=>{let p=0;for(const [min,pct] of list)if(bet>=min)p=pct;return p};
+const pType=p=>p&&p.type==='ko'?'ko':'to';
+const pOwnMode=p=>p.mode==='F'||p.mode==='V'?p.mode:(p.mode===''?'':(p.comm==='T'?'V':(p.comm!==''&&p.comm!=null&&!isNaN(+p.comm)?'F':'')));
 const tierTxt=l=>l.map(([m,p])=>`${fmt(m)}+ → ${p}%`).join(' · ');
-function terms(name){const st=S.settings,p=S.people[name]||{};const num=v=>v!==''&&v!=null&&!isNaN(+v)?+v:null;
-  const rate=num(p.rate)??st.rate,tote=num(p.tote)??st.tote,m=pMode(p),list=pTiers(p);
-  const fixed=p.comm==='T'?st.comm:(num(p.comm)??st.comm);
-  return{rate,tote,pct:bet=>m==='V'?tierPct(bet,list):fixed,mode:m==='V'?'T':'F',list}}
+function terms(name){const p=S.people[name]||{},d=typeDef(pType(p));const num=v=>v!==''&&v!=null&&!isNaN(+v)?+v:null;
+  const rate=num(p.rate)??+d.rate,tote=num(p.tote)??+d.tote,own=pOwnMode(p),m=own||d.mode;
+  const list=(own==='V'&&Array.isArray(p.tiers)&&p.tiers.length?p.tiers:d.tiers).map(x=>x.slice()).sort((a,b)=>a[0]-b[0]);
+  const fixed=own==='F'?(num(p.comm)??+d.comm):+d.comm;
+  return{rate,tote,pct:bet=>m==='V'?tierPct(bet,list):fixed,mode:m==='V'?'T':'F',list,own}}
+function tierOwner(k){if(k.startsWith('d:'))return typeDef(k.slice(2));const p=S.people[k.slice(2)];if(!p)return null;
+  if(!(Array.isArray(p.tiers)&&p.tiers.length))p.tiers=typeDef(pType(p)).tiers.map(x=>x.slice());return p}
 
 /* ---------- parser ---------- */
 const UNIT={k:1000,'ထောင်':1000,'သောင်း':10000,'သိန်း':100000};
@@ -361,8 +367,10 @@ function calc(d){
   let comm=0;for(const n in people){const p=people[n];p.pct=p.t.pct(p.bet);p.comm=p.bet*p.pct/100;p.owe=p.bet-p.comm;p.net=p.win-p.owe;comm+=p.comm}
   const lim=st.limit>0?st.limit:Infinity,excess={};let lay=0;
   for(const n in nums){const x=Math.max(0,nums[n]-lim);if(x){excess[n]=x;lay+=x}}
-  const upCost=lay*(1-st.upComm/100),upBack=w&&excess[w]?excess[w]*st.upRate:0;
-  return{w,people,nums,payIf,excess,lay,upCost,upBack,total,pay,comm,profit:total-comm-pay-upCost+upBack};
+  const u=typeDef('up'),upPct=u.mode==='V'?tierPct(lay,u.tiers):+u.comm,upCost=lay*(1-upPct/100);
+  let upToteAmt=0;if(w&&+u.tote>0)for(const n in excess)if(n!==w&&sortD(n)===sortD(w))upToteAmt+=excess[n]*u.tote;
+  const upBack=w?(excess[w]||0)*u.rate+upToteAmt:0;
+  return{w,people,nums,payIf,excess,lay,upCost,upBack,upPct,upToteAmt,u,total,pay,comm,profit:total-comm-pay-upCost+upBack};
 }
 
 /* ---------- render ---------- */
@@ -406,7 +414,7 @@ function vEntry(){
   <section class="card">
     <h2>ထိုးစာရင်း ကူးထည့်ရန်</h2>
     ${regNames().length?`<label class="hint" for="pname">ဘယ်သူ့ စာရင်းလဲ ရွေးပါ</label>
-    <div class="row" style="margin:4px 0 10px"><select id="pname" style="flex:1;font-weight:600"><option value="">— ရွေးပါ —</option>${regNames().map(n=>`<option value="${esc(n)}"${n===selP?' selected':''}>${esc(n)}</option>`).join('')}</select><button data-t="reg">+ လူအသစ်</button></div>
+    <div class="row" style="margin:4px 0 10px"><select id="pname" style="flex:1;font-weight:600"><option value="">— ရွေးပါ —</option>${['ko','to'].map(t=>{const ns=regNames().filter(n=>pType(S.people[n])===t);return ns.length?`<optgroup label="${TYPES[t]}">${ns.map(n=>`<option value="${esc(n)}"${n===selP?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button data-t="reg">+ လူအသစ်</button></div>
     ${selP&&S.people[selP]?(()=>{const t=terms(selP);return `<p class="hint" style="margin-top:-4px">ဆ ${t.rate} · တွတ် ${t.tote} · ကော် ${t.mode==='T'?'အရှင် ('+tierTxt(t.list)+')':'အသေ '+t.pct(0)+'%'}</p>`})():''}`:`<div class="card" style="background:var(--bg);margin-bottom:10px">ထိုးသား စာရင်း မရှိသေးပါ။ <button data-t="reg">လူစာရင်း ထည့်မည်</button></div>`}
     <textarea id="ptext" placeholder="Viber က စာကို ဒီမှာ ကူးထည့်ပါ&#10;123 1000&#10;456R 500&#10;789 012 200&#10;333-5k">${esc($('#ptext')?.value||'')}</textarea>
     <div class="row" style="margin-top:10px"><button class="pri" id="doParse">စစ်ကြည့်မည်</button>${lastBatch.length?`<button id="undo">နောက်ဆုံးထည့်တာ ပြန်ဖျက် (${lastBatch.length})</button>`:''}</div>
@@ -432,9 +440,9 @@ function vNums(){
   return `<div class="row" style="justify-content:space-between;margin-bottom:12px">
     <h2 style="margin:0">ဂဏန်းအလိုက် (${Object.keys(c.nums).length} လုံး)</h2>
     <div class="row"><input id="nq" inputmode="numeric" placeholder="ဂဏန်း ရှာ / ပိတ်ရန်" value="${esc(numQ)}" style="width:170px"><button id="closeQ">ပိတ်မည်</button></div></div>
-    <p class="hint">Limit <b class="num">${st.limit>0?fmt(st.limit):'မထား'}</b> · ပြည့်ကွက် Cap <b class="num">${st.cap>0?fmt(st.cap):'မထား'}</b> · အပေါ်ဒိုင် တင်ငွေ <b class="num">${fmt(c.lay)}</b> (ကော် ${st.upComm}% နှုတ်ပြီး ပေးရန် <b class="num">${fmt(c.upCost)}</b>)။ အနီ = Limit ကျော်၊ ပိုတာကို အပေါ်ဒိုင် တင်ပါ။</p>
+    <p class="hint">Limit <b class="num">${st.limit>0?fmt(st.limit):'မထား'}</b> · ပြည့်ကွက် Cap <b class="num">${st.cap>0?fmt(st.cap):'မထား'}</b> · အပေါ်ဒိုင် တင်ငွေ <b class="num">${fmt(c.lay)}</b> (ကော် ${c.upPct}% နှုတ်ပြီး ပေးရန် <b class="num">${fmt(c.upCost)}</b>)။ အနီ = Limit ကျော်၊ ပိုတာကို အပေါ်ဒိုင် တင်ပါ။</p>
     ${arr.length?`<table class="stack"><thead><tr><th>ဂဏန်း</th><th style="width:34%">ထိုးငွေ</th><th class="r">ကိုင်ထား</th><th class="r">အပေါ်တင်</th><th class="r">ပေါက်ရင် ဒိုင်ရလဒ်</th><th></th></tr></thead><tbody>
-    ${arr.map(([n,v])=>{const ex=c.excess[n]||0,res=c.total-c.comm-(c.payIf[n]||0)-c.upCost+ex*st.upRate,isC=closed.has(n),full=st.cap>0&&v>=st.cap;
+    ${arr.map(([n,v])=>{const ex=c.excess[n]||0,res=c.total-c.comm-(c.payIf[n]||0)-c.upCost+ex*c.u.rate,isC=closed.has(n),full=st.cap>0&&v>=st.cap;
     return `<tr class="${n===c.w?'hit':''}"><td class="num" style="font-size:18px;font-weight:700">${n}${isC?'<span class="tag" style="background:var(--red)">ပိတ်</span>':full?'<span class="tag" style="background:var(--red)">ပြည့်</span>':''}</td>
     <td><div class="bar ${v>lim?'over':''}"><i style="width:${(v/max*100).toFixed(1)}%"></i><span class="num">${fmt(v)}</span></div></td>
     <td class="r num">${fmt(v-ex)}</td><td class="r num">${ex?fmt(ex):''}</td><td class="r num ${res>=0?'pos':'neg'}">${res>=0?'+':''}${fmt(res)}</td>
@@ -450,7 +458,7 @@ function vPeople(){
   return `<h2>ထိုးသားအလိုက် ရှင်းတမ်း</h2>
   <p class="hint">${c.w?`ပေါက်ဂဏန်း <b class="num">${esc(c.w)}</b> နဲ့ အလိုလို တွက်ထားပါတယ်။ အပေါင်း = ဒိုင်က ပေးရမည်၊ အနှုတ် = ထိုးသားက ပေးရမည်။`:'ပေါက်ဂဏန်း မထည့်ရသေးလို့ ထိုးငွေနဲ့ ကော်ပဲ ပြထားပါတယ်။'} ဆ၊ တွတ်၊ ကော် ပြင်ချင်ရင် ဆက်တင် tab မှာ ပြင်ပါ။</p>
   <table class="stack"><thead><tr><th>နာမည်</th><th class="r">ဆ / တွတ်</th><th class="r">ထိုးငွေ</th><th class="r">ကော်</th><th class="r">ပေါက်ငွေ</th><th class="r">ရှင်းရမည်</th><th></th></tr></thead><tbody>
-  ${arr.map(([n,p])=>`<tr class="${p.win?'hit':''}"><td><b>${esc(n)}</b> <span class="hint">${p.count} ကွက်</span></td><td class="r num">${p.t.rate} / ${p.t.tote}</td><td class="r num">${fmt(p.bet)}</td><td class="r num">${fmt(p.comm)} <span class="hint">(${p.pct}%${p.t.mode==='T'?' အဆင့်':''})</span></td><td class="r num">${c.w?fmt(p.win):'—'}</td><td class="r num ${c.w?(p.net>=0?'pos':'neg'):''}">${c.w?(p.net>=0?'+':'')+fmt(p.net):fmt(p.owe)}</td><td class="r"><button class="sm" data-slip="${esc(n)}">စလစ် ကူး</button></td></tr>`).join('')}
+  ${arr.map(([n,p])=>`<tr class="${p.win?'hit':''}"><td><b>${esc(n)}</b> <span class="hint">${S.people[n]&&pType(S.people[n])==='ko'?'ကော်စား · ':''}${p.count} ကွက်</span></td><td class="r num">${p.t.rate} / ${p.t.tote}</td><td class="r num">${fmt(p.bet)}</td><td class="r num">${fmt(p.comm)} <span class="hint">(${p.pct}%${p.t.mode==='T'?' အဆင့်':''})</span></td><td class="r num">${c.w?fmt(p.win):'—'}</td><td class="r num ${c.w?(p.net>=0?'pos':'neg'):''}">${c.w?(p.net>=0?'+':'')+fmt(p.net):fmt(p.owe)}</td><td class="r"><button class="sm" data-slip="${esc(n)}">စလစ် ကူး</button></td></tr>`).join('')}
   </tbody></table>
   <div class="row" style="margin-top:14px"><button id="cpAll">အားလုံး ရှင်းတမ်း ကူးမည်</button></div>`;
 }
@@ -475,8 +483,8 @@ function vResult(){
       <tr><td>ထိုးငွေ စုစုပေါင်း</td><td class="r num">${fmt(c.total)}</td></tr>
       <tr><td>ထိုးသားကော်</td><td class="r num">− ${fmt(c.comm)}</td></tr>
       <tr><td>ထိုးသား လျော်ငွေ</td><td class="r num">− ${fmt(c.pay)}</td></tr>
-      <tr><td>အပေါ်ဒိုင် ပေးငွေ (${fmt(c.lay)} − ကော် ${st.upComm}%)</td><td class="r num">− ${fmt(c.upCost)}</td></tr>
-      <tr><td>အပေါ်ဒိုင်က ပြန်ရ (${fmt(c.excess[c.w]||0)} × ${st.upRate})</td><td class="r num">+ ${fmt(c.upBack)}</td></tr>
+      <tr><td>အပေါ်ဒိုင် ပေးငွေ (${fmt(c.lay)} − ကော် ${c.upPct}%)</td><td class="r num">− ${fmt(c.upCost)}</td></tr>
+      <tr><td>အပေါ်ဒိုင်က ပြန်ရ (${fmt(c.excess[c.w]||0)} × ${c.u.rate}${c.upToteAmt?` + တွတ် ${fmt(c.upToteAmt)}`:''})</td><td class="r num">+ ${fmt(c.upBack)}</td></tr>
       <tr><td><b>ဒိုင် အသားတင်</b></td><td class="r num ${c.profit>=0?'pos':'neg'}"><b>${c.profit>=0?'+':''}${fmt(c.profit)}</b></td></tr></tbody></table>`:''}
   </section><section>
     <h2>ပေါက်သူများ</h2>
@@ -485,54 +493,58 @@ function vResult(){
 }
 
 const regNames=()=>Object.keys(S.people).sort((a,b)=>a.localeCompare(b));
-function tierEditor(n,list){const e=esc(n);
+function tierEditor(k,list){const e=esc(k);
   const ex=[...new Set(list.map(([m])=>m||50000).concat([list[list.length-1][0]*2||200000]))].slice(0,3);
   return `<div style="margin-top:10px;padding:12px;border-radius:10px;background:var(--bg)"><div class="hint">တစ်ပွဲ (ထီထွက်ရက်တစ်ခု) ထိုးငွေ စုစုပေါင်း —</div>
   ${list.map(([min,pct],i)=>`<div class="row" style="margin:6px 0;gap:6px"><input data-tmin="${e}" data-i="${i}" value="${min}" inputmode="numeric" style="width:120px" aria-label="ထိုးငွေ"><span>ကျပ် နှင့်အထက်</span><input data-tpct="${e}" data-i="${i}" value="${pct}" inputmode="decimal" style="width:64px" aria-label="ကော် %"><span>%</span>${list.length>1?`<button class="sm" data-tdel="${e}" data-i="${i}" aria-label="ဖျက်">×</button>`:''}</div>`).join('')}
   <button class="sm" data-tadd="${e}">+ အဆင့်ထည့်</button>
   <p class="hint" style="margin-bottom:0">ဥပမာ — ${ex.map(b=>{const p=tierPct(b,list);return `${fmt(b)} ထိုးရင် ${p}% = ကော် ${fmt(b*p/100)}`}).join(' · ')}</p></div>`}
+const sel_=(v,o)=>o.map(([val,l])=>`<option value="${val}"${val===v?' selected':''}>${l}</option>`).join('');
+function defCard(t){const d=typeDef(t);
+  return `<div class="card" style="border-left:4px solid var(--blue)"><h2 style="font-size:18px">${t==='up'?'အပေါ်ဒိုင် (ကိုယ့်ကို ပေးတာ)':TYPES[t]+' Default'}</h2>
+  <div class="set"><label>ပေါက် ဆ<input data-d="${t}" data-f="rate" value="${d.rate}" inputmode="numeric"></label>
+  <label>တွတ် ဆ<input data-d="${t}" data-f="tote" value="${d.tote}" inputmode="numeric"></label>
+  <label>ကော်မရှင်<select data-d="${t}" data-f="mode">${sel_(d.mode,[['F','အသေ'],['V','အရှင် (ထိုးအားအလိုက်)']])}</select></label>
+  ${d.mode==='F'?`<label>ကော် %<input data-d="${t}" data-f="comm" value="${d.comm}" inputmode="decimal"></label>`:''}</div>
+  ${d.mode==='V'?tierEditor('d:'+t,d.tiers):''}
+  <p class="hint" style="margin-bottom:0">${t==='up'?'Limit ကျော်လို့ အပေါ်တင်တဲ့ငွေ — အပေါ်ဒိုင်က ကိုယ့်ကို ပေးတဲ့ ကော်၊ ပေါက်ရင် ပြန်ပေးတဲ့ ဆ နဲ့ တွတ်ဆ (မပေးရင် 0)။ ကော်အရှင်ဆိုရင် အပေါ်တင်ငွေ စုစုပေါင်းနဲ့ တွက်ပါတယ်။':`${TYPES[t]} အားလုံး ဒီအတိုင်း ယူပါတယ်။ တစ်ယောက်ချင်း သီးသန့်ပြင်ချင်ရင် အောက်က နာမည်မှာ "ပြင်ရန်" နှိပ်ပါ။`}</p></div>`}
+let openP='';
+function pSum(n){const p=S.people[n],t=terms(n);const custom=t.own||(p.rate!==''&&p.rate!=null)||(p.tote!==''&&p.tote!=null);
+  return `${custom?'<b style="color:var(--red)">သီးသန့်</b>':'Default'} · ဆ ${t.rate} · တွတ် ${t.tote} · ကော် ${t.mode==='T'?'အရှင်':t.pct(0)+'%'}`}
 function vReg(){
-  const st=S.settings,reg=regNames(),loose=allNames().filter(n=>!S.people[n]);
-  const card=n=>{const p=S.people[n],m=pMode(p),t=terms(n),e=esc(n);
-    return `<div class="card" style="margin-bottom:12px">
-    <div class="row" style="justify-content:space-between"><b style="font-size:18px">${e}</b><button class="sm" data-rmp="${e}">ဖယ်</button></div>
-    <div class="set" style="margin-top:8px">
-      <label>ပေါက် ဆ<input data-p="${e}" data-f="rate" value="${esc(p.rate??'')}" placeholder="${st.rate}" inputmode="numeric"></label>
-      <label>တွတ် ဆ<input data-p="${e}" data-f="tote" value="${esc(p.tote??'')}" placeholder="${st.tote}" inputmode="numeric"></label>
-      <label>ကော်မရှင်<select data-p="${e}" data-f="mode"><option value="F"${m==='F'?' selected':''}>အသေ</option><option value="V"${m==='V'?' selected':''}>အရှင် (ထိုးအားအလိုက်)</option></select></label>
-      ${m==='F'?`<label>ကော် %<input data-p="${e}" data-f="comm" value="${esc(p.comm==='T'?'':p.comm??'')}" placeholder="${st.comm}" inputmode="decimal"></label>`:''}
-    </div>${m==='V'?tierEditor(n,t.list):''}</div>`};
-  return `<section class="card"><h2>ထိုးသား အသစ်ထည့်ရန်</h2>
-  <div class="set"><label>နာမည်<input id="newP"></label>
-  <label>ပေါက် ဆ<input id="newR" placeholder="${st.rate}" inputmode="numeric"></label>
-  <label>တွတ် ဆ<input id="newTo" placeholder="${st.tote}" inputmode="numeric"></label>
-  <label>ကော်မရှင်<select id="newM"><option value="F">အသေ</option><option value="V">အရှင် (ထိုးအားအလိုက်)</option></select></label>
-  <label>ကော် % (အသေအတွက်)<input id="newC" placeholder="${st.comm}" inputmode="decimal"></label></div>
-  <div class="row" style="margin-top:12px"><button class="pri" id="addP">ထည့်မည်</button></div>
-  <p class="hint">ဆ / တွတ် / ကော် အလွတ်ထားရင် ဆက်တင်က အခြေခံအတိုင်း ယူပါတယ်။ အရှင် ရွေးရင် ထည့်ပြီးမှ အောက်မှာ အဆင့်တွေ ပြင်ပါ။</p></section>
-  <section style="margin-top:20px"><h2>ထိုးသားစာရင်း (${reg.length})</h2>
-  ${reg.length?reg.map(card).join(''):`<div class="card empty">ထိုးသား မရှိသေးပါ</div>`}
-  ${loose.length?`<p class="hint" style="margin-top:16px">အရင်စာရင်းထဲမှာ ရှိပြီး စာရင်းမသွင်းရသေးသူ — ${loose.map(n=>`<button class="sm" data-regp="${esc(n)}">+ ${esc(n)}</button>`).join(' ')}</p>`:''}
-  </section>`;
+  const reg=regNames(),loose=allNames().filter(n=>!S.people[n]);
+  const card=n=>{const p=S.people[n],t=terms(n),e=esc(n),d=typeDef(pType(p));
+    const custom=t.own||(p.rate!==''&&p.rate!=null)||(p.tote!==''&&p.tote!=null);
+    return `<div class="card" style="margin-bottom:10px;padding:12px 16px">
+    <div class="row" style="justify-content:space-between"><b style="font-size:17px">${e}</b><span class="hint" data-sum="${e}">${pSum(n)}</span></div>
+    <details data-pc="${e}"${openP===n?' open':''}><summary class="hint" style="cursor:pointer;padding:6px 0">ပြင်ရန်</summary>
+    <div class="set" style="margin-top:6px">
+      <label>အမျိုးအစား<select data-p="${e}" data-f="type">${sel_(pType(p),[['to','ထိုးသား'],['ko','ကော်စား']])}</select></label>
+      <label>ပေါက် ဆ<input data-p="${e}" data-f="rate" value="${esc(p.rate??'')}" placeholder="Default ${d.rate}" inputmode="numeric"></label>
+      <label>တွတ် ဆ<input data-p="${e}" data-f="tote" value="${esc(p.tote??'')}" placeholder="Default ${d.tote}" inputmode="numeric"></label>
+      <label>ကော်မရှင်<select data-p="${e}" data-f="mode">${sel_(t.own,[['',`Default အတိုင်း (${d.mode==='V'?'အရှင်':d.comm+'%'})`],['F','အသေ (သီးသန့်)'],['V','အရှင် (သီးသန့်)']])}</select></label>
+      ${t.own==='F'?`<label>ကော် %<input data-p="${e}" data-f="comm" value="${esc(p.comm==='T'?'':p.comm??'')}" placeholder="${d.comm}" inputmode="decimal"></label>`:''}
+    </div>${t.own==='V'?tierEditor('p:'+n,t.list):''}
+    <div class="row" style="margin-top:10px;justify-content:space-between"><span class="hint">ဆ/တွတ် အလွတ်ထားရင် Default ယူပါတယ်</span><button class="sm" data-rmp="${e}">စာရင်းက ဖယ်</button></div></details></div>`};
+  const group=t=>{const ns=reg.filter(n=>pType(S.people[n])===t);return `<h2 style="margin-top:20px">${TYPES[t]} (${ns.length})</h2>${ns.length?ns.map(card).join(''):`<div class="card empty">မရှိသေးပါ</div>`}`};
+  return `<section class="card"><h2>လူအသစ် ထည့်ရန်</h2>
+  <div class="row"><input id="newP" placeholder="နာမည်" style="flex:1;min-width:150px"><select id="newT">${sel_('to',[['to','ထိုးသား'],['ko','ကော်စား']])}</select><button class="pri" id="addP">ထည့်မည်</button></div>
+  <p class="hint" style="margin-bottom:0">အမျိုးအစားရဲ့ Default ဆ / တွတ် / ကော်ကို အလိုလို ယူပါတယ်။</p></section>
+  <div class="grid" style="margin-top:20px">${defCard('ko')}${defCard('to')}</div>
+  ${group('ko')}${group('to')}
+  ${loose.length?`<p class="hint" style="margin-top:16px">အရင်စာရင်းထဲမှာ ရှိပြီး စာရင်းမသွင်းရသေးသူ — ${loose.map(n=>`<button class="sm" data-regp="${esc(n)}">+ ${esc(n)}</button>`).join(' ')}</p>`:''}`;
 }
 function allNames(){const s=new Set(Object.keys(S.people));for(const k in S.draws)S.draws[k].entries.forEach(e=>s.add(e.name));return [...s].sort()}
 
 function vSettings(){
   const st=S.settings,names=allNames();
-  return `<section class="card"><h2>အခြေခံ ဆက်တင် (ထိုးသားအားလုံး)</h2><div class="set">
-    <label>ပေါက် ဆ<input type="number" id="s_rate" value="${st.rate}" inputmode="numeric"></label>
-    <label>တွတ် ဆ — မပေးရင် 0<input type="number" id="s_tote" value="${st.tote}" inputmode="numeric"></label>
-    <label>ကော်မရှင် % (အသေ)<input type="number" id="s_comm" value="${st.comm}" step="0.5" inputmode="decimal"></label>
-    <label>လူအသစ်အတွက် ကော်ပုံ (default)<select id="s_useTier"><option value="0"${st.useTier?'':' selected'}>အသေ %</option><option value="1"${st.useTier?' selected':''}>ရောင်းအားအလိုက် အဆင့်</option></select></label>
-    <label style="grid-column:1/-1">အရှင် default အဆင့် — "ထိုးငွေ:ကော်%" ကော်မာခြား (လူတစ်ယောက်ချင်းကို ထိုးသားစာရင်းမှာ ပြင်ပါ)<input id="s_tiers" value="${esc(st.tiers)}"></label>
-  </div><p class="hint">ဥပမာ <code>0:5, 100000:10, 500000:15</code> = တစ်ပွဲ ထိုးငွေ ၁ သိန်းအောက် 5%၊ ၁ သိန်းကနေ 10%၊ ၅ သိန်းကနေ 15%။ R ပတ်လည်ကွက်တွေကို တွတ် မပေးပါ။</p>
+  return `<section class="card"><p class="hint" style="margin-top:0">ဆ / တွတ် / ကော် Default တွေကို "ထိုးသား / ကော်စား" tab မှာ ပြင်ပါ။ R ပတ်လည်ကွက်တွေကို တွတ် မပေးပါ။</p>
   <h2 style="margin-top:18px">Limit နဲ့ အပေါ်ဒိုင်</h2><div class="set">
     <label>ဂဏန်းတစ်လုံး Limit (ကိုင်မည့်ငွေ) — ပိုတာ အပေါ်တင်<input type="number" id="s_limit" value="${st.limit}" inputmode="numeric"></label>
     <label>ပြည့်ကွက် Cap — ရောက်ရင် ကွက်ပိတ် (0 = မထား)<input type="number" id="s_cap" value="${st.cap}" inputmode="numeric"></label>
-    <label>အပေါ်ဒိုင် ပေါက် ဆ<input type="number" id="s_upRate" value="${st.upRate}" inputmode="numeric"></label>
-    <label>အပေါ်ဒိုင်က ပေးတဲ့ ကော် %<input type="number" id="s_upComm" value="${st.upComm}" step="0.5" inputmode="decimal"></label>
   </div>
   <div class="row" style="margin-top:14px"><button class="pri" id="saveSet">သိမ်းမည်</button></div></section>
+  <div style="margin-top:20px">${defCard('up')}</div>
 
   <section class="card" style="margin-top:20px"><h2>Backup</h2>
   <p class="hint">စာရင်းကို Firebase Cloud မှာ သိမ်းပြီး ဖုန်း/ကွန်ပျူတာ အကုန်မှာ အလိုလို တူညီပါတယ်။ အင်တာနက် ပြတ်နေလည်း ဆက်သွင်းလို့ရပြီး လိုင်းပြန်ရတာနဲ့ တင်ပေးပါတယ်။ အပိုအာမခံအဖြစ် Backup ကူးထားလို့လည်း ရပါတယ်။</p>
@@ -555,9 +567,9 @@ document.addEventListener('click',e=>{
   if(t.dataset.del){D().entries=D().entries.filter(x=>String(x.id)!==t.dataset.del);save();render();return}
   if(t.dataset.slip){copy(slip(t.dataset.slip));return}
   if(t.dataset.close){toggleClose(t.dataset.close);return}
-  if(t.dataset.tadd!==undefined){const p=S.people[t.dataset.tadd];if(!p)return;p.tiers=pTiers(p);const l=p.tiers[p.tiers.length-1]||[0,0];p.tiers.push([l[0]?l[0]*2:100000,l[1]+5]);save();render();return}
-  if(t.dataset.tdel!==undefined){const p=S.people[t.dataset.tdel];if(!p)return;p.tiers=pTiers(p);p.tiers.splice(+t.dataset.i,1);save();render();return}
-  if(t.dataset.regp){S.people[t.dataset.regp]={};save();render();return}
+  if(t.dataset.tadd!==undefined){const p=tierOwner(t.dataset.tadd);if(!p)return;p.tiers.sort((a,b)=>a[0]-b[0]);const l=p.tiers[p.tiers.length-1]||[0,0];p.tiers.push([l[0]?l[0]*2:100000,l[1]+5]);save();render();return}
+  if(t.dataset.tdel!==undefined){const p=tierOwner(t.dataset.tdel);if(!p)return;p.tiers.sort((a,b)=>a[0]-b[0]);p.tiers.splice(+t.dataset.i,1);save();render();return}
+  if(t.dataset.regp){S.people[t.dataset.regp]={type:'to'};save();render();return}
   if(t.dataset.rmp){const n=t.dataset.rmp;if(confirmRm!==n){confirmRm=n;toast('ဖယ်မှာ သေချာရင် ထပ်နှိပ်ပါ (စာရင်းဟောင်းတွေ မပျက်ပါ)');return}delete S.people[n];if(selP===n)selP='';confirmRm='';save();render();return}
   if(t.dataset.opt){const [id,i]=t.dataset.opt.split(':').map(Number),q=preview.qs.find(x=>x.id===id);if(!q)return;
     preview.rows.push(...q.opts[i].rows.map(r=>({...r,name:q.name})));preview.qs=preview.qs.filter(x=>x!==q);render();return}
@@ -576,12 +588,12 @@ document.addEventListener('click',e=>{
     case 'clrWin':D().win='';save();render();break;
     case 'closeQ':{const v=numQ;if(!/^\d{3}$/.test(v)){toast('ဂဏန်း ၃ လုံး ရိုက်ပါ');break}toggleClose(v);break}
     case 'cpOver':{const c=calc(D()),st=S.settings;const l=Object.keys(c.excess).sort().map(n=>`${n} - ${fmt(c.excess[n])}`);
-      copy(l.length?`3D ${S.cur} အပေါ်ဒိုင် တင်စာရင်း\n${l.join('\n')}\n----------\nစုစုပေါင်း ${fmt(c.lay)}\nကော် ${st.upComm}% ${fmt(c.lay*st.upComm/100)}\nပေးရန် ${fmt(c.upCost)}`:'တင်စရာ မရှိပါ');break}
+      copy(l.length?`3D ${S.cur} အပေါ်ဒိုင် တင်စာရင်း\n${l.join('\n')}\n----------\nစုစုပေါင်း ${fmt(c.lay)}\nကော် ${c.upPct}% ${fmt(c.lay-c.upCost)}\nပေးရန် ${fmt(c.upCost)}`:'တင်စရာ မရှိပါ');break}
     case 'cpClosed':{const d=D(),c=calc(d),st=S.settings;const l=[...new Set([...d.closed,...(st.cap>0?Object.keys(c.nums).filter(n=>c.nums[n]>=st.cap):[])])].sort();copy(l.length?`3D ${S.cur} ပိတ်ကွက်\n${l.join(', ')}`:'ပိတ်ကွက် မရှိပါ');break}
     case 'cpAll':{const c=calc(D());copy(Object.keys(c.people).map(slip).join('\n\n'));break}
-    case 'saveSet':{const g=id=>Math.max(0,+$('#'+id).value||0);Object.assign(S.settings,{rate:g('s_rate'),tote:g('s_tote'),comm:g('s_comm'),useTier:$('#s_useTier').value==='1',tiers:$('#s_tiers').value,limit:g('s_limit'),cap:g('s_cap'),upRate:g('s_upRate'),upComm:g('s_upComm')});save();toast('သိမ်းပြီး');render();break}
+    case 'saveSet':{const g=id=>Math.max(0,+$('#'+id).value||0);Object.assign(S.settings,{limit:g('s_limit'),cap:g('s_cap')});save();toast('သိမ်းပြီး');render();break}
     case 'addP':{const v=$('#newP').value.trim();if(!v){toast('နာမည် ထည့်ပါ');break}if(S.people[v]){toast('ဒီနာမည် ရှိပြီးသား');break}
-      const md=$('#newM').value;S.people[v]={rate:norm($('#newR').value.trim()),tote:norm($('#newTo').value.trim()),mode:md,comm:md==='F'?norm($('#newC').value.trim()):''};if(md==='V')S.people[v].tiers=tierList();selP=v;save();toast(v+' ထည့်ပြီး');render();break}
+      S.people[v]={type:$('#newT').value};selP=v;save();toast(v+' ထည့်ပြီး');render();break}
     case 'bk':copy(JSON.stringify(S));break;
     case 'restore':{try{const o=JSON.parse($('#rs').value);if(!o.draws)throw 0;S=o;Object.keys(S.draws).forEach(k=>dirty.add(k));S.settings={...DEF,...S.settings};S.people=S.people||{};for(const k in S.draws)S.draws[k].closed=S.draws[k].closed||[];if(!S.draws[S.cur])S.cur=Object.keys(S.draws)[0];save();toast('ပြန်ထည့်ပြီး');render()}catch(_){toast('Backup စာ မမှန်ပါ')}break}
     case 'delDraw':{if(Date.now()-confirmDel>3000){confirmDel=Date.now();toast('သေချာရင် ထပ်နှိပ်ပါ');break}
@@ -598,14 +610,18 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const ds=e.target.dataset||{};
   const tn=ds.tmin!==undefined?ds.tmin:ds.tpct;
-  if(tn!==undefined){const pp=S.people[tn];if(!pp)return;pp.tiers=pTiers(pp);const row=pp.tiers[+ds.i];if(!row)return;
-    row[ds.tmin!==undefined?0:1]=Math.max(0,+norm(e.target.value.trim())||0);pp.tiers.sort((a,b)=>a[0]-b[0]);save();render();toast(tn+' ပြင်ပြီး');return}
+  if(tn!==undefined){const pp=tierOwner(tn);if(!pp)return;pp.tiers.sort((a,b)=>a[0]-b[0]);const row=pp.tiers[+ds.i];if(!row)return;
+    row[ds.tmin!==undefined?0:1]=Math.max(0,+norm(e.target.value.trim())||0);pp.tiers.sort((a,b)=>a[0]-b[0]);save();render();toast('ပြင်ပြီး');return}
+  if(ds.d!==undefined){const d=typeDef(ds.d),v=norm(e.target.value.trim());if(ds.f==='mode'){d.mode=v;render()}else d[ds.f]=Math.max(0,+v||0);save();toast(TYPES[ds.d]+' Default ပြင်ပြီး');return}
   const p=ds.p;if(p===undefined)return;
   const f=ds.f;let v=norm(e.target.value.trim());
-  const pp=S.people[p]=S.people[p]||{};pp[f]=v;
-  if(f==='mode'){if(v==='V'&&!(pp.tiers&&pp.tiers.length))pp.tiers=tierList();if(pp.comm==='T')pp.comm='';render()}
+  const pp=S.people[p]=S.people[p]||{};pp[f]=v;openP=p;
+  if(f==='mode'){if(v==='V'&&!(pp.tiers&&pp.tiers.length))pp.tiers=typeDef(pType(pp)).tiers.map(x=>x.slice());if(pp.comm==='T')pp.comm='';render()}
+  if(f==='type')render();
+  const sm=document.querySelector(`[data-sum="${CSS.escape(p)}"]`);if(sm)sm.innerHTML=pSum(p);
   save();toast(p+' ပြင်ပြီး');
 });
+document.addEventListener('toggle',e=>{const n=e.target.dataset&&e.target.dataset.pc;if(n!==undefined)openP=e.target.open?n:(openP===n?'':openP)},true);
 document.addEventListener('change',e=>{if(e.target.id==='pname'){selP=e.target.value;preview=null;render()}});
 $('#drawSel').addEventListener('change',e=>{S.cur=e.target.value;lastBatch=[];preview=null;save();render()});
 $('#newDate').value=nextDraw();
