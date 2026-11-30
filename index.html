@@ -157,8 +157,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='2.4';
+const APP_VER='2.5';
 const CHANGES=[
+ ['2.5','📤 အပေါ်ဒိုင် တင်မည် ခလုတ် — ပို့တဲ့အတိုင်း စာရင်းထဲ မှတ်၊ ထပ်ပို့ရန် သီးသန့်ပြ၊ ပို့မှတ်တမ်း'],
  ['2.4','Ledger ထိပ်မှာ ✂ ခေါင်းချိုး — ငွေရိုက်တာနဲ့ ပိုတဲ့ကွက်တွေ ထွက်၊ အပေါ်ဒိုင်ပို့ရန် Copy'],
  ['2.3','စာတစ်စောင်လုံး အကြောင်းတိုင်း တူမှပဲ မေး (ထပ်ထည့် / ပယ်ဖျက်)'],
  ['2.2','ထိုးကွက်တူ / စာတူ ပါလည်း မမေးတော့ဘဲ စောင်အတိုင်း တန်းထည့်'],
@@ -221,7 +222,7 @@ function slipDocs(k){const d=S.draws[k];if(!d)return{};d.slips=d.slips||[];const
 /* slip docs -> memory */
 function rebuild(k){const d=S.draws[k];if(!d)return;const arr=Object.entries(slipsData[k]||{}).sort((a,b)=>(a[1].ts||'')<(b[1].ts||'')?-1:(a[1].ts||'')>(b[1].ts||'')?1:a[0]<b[0]?-1:1);
   d.entries=[];d.slips=[];for(const [sid,x] of arr){d.slips.push({id:sid,name:x.name,ts:x.ts||'',raw:x.raw||''});for(const e of x.entries||[])d.entries.push({...e,name:x.name,sid})}}
-const drawHead=d=>({win:d.win||'',closed:d.closed||[],adj:d.adj||{},shares:Array.isArray(d.shares)?d.shares:null,v:2});
+const drawHead=d=>({win:d.win||'',closed:d.closed||[],adj:d.adj||{},shares:Array.isArray(d.shares)?d.shares:null,sends:Array.isArray(d.sends)?d.sends:null,v:2});
 const save=()=>{CK.clear();try{localStorage.setItem(KEY+'-'+uid,JSON.stringify(S))}catch(e){}metaDirty=true;dirty.add(S.cur);
   if(S.draws[S.cur])slipsData[S.cur]=slipDocs(S.cur);setSync('⏳ သိမ်းနေသည်…');clearTimeout(saveT);saveT=setTimeout(flush,500)};
 let flushing=false;
@@ -256,7 +257,7 @@ function listen(){
     sn.docChanges().forEach(c=>{if(c.doc.metadata&&c.doc.metadata.hasPendingWrites)return;const id=c.doc.id;
       if(c.type==='removed'){if(S.draws[id]){delete S.draws[id];delete slipsData[id];ch=true}return}
       const h=dec(c.doc.data());if(Array.isArray(h.entries))return;
-      const d=S.draws[id]=S.draws[id]||{entries:[],slips:[]};d.win=h.win||'';d.closed=h.closed||[];d.adj=h.adj||{};if(Array.isArray(h.shares))d.shares=h.shares;else delete d.shares;
+      const d=S.draws[id]=S.draws[id]||{entries:[],slips:[]};d.win=h.win||'';d.closed=h.closed||[];d.adj=h.adj||{};if(Array.isArray(h.sends))d.sends=h.sends;else delete d.sends;if(Array.isArray(h.shares))d.shares=h.shares;else delete d.shares;
       listenSlips(id);ch=true});
     if(ch){fix();reRender()}}));
   unsub.push(u.collection('app').doc('meta').onSnapshot(d=>{if(d.metadata.hasPendingWrites||!d.exists)return;const m=dec(d.data());
@@ -272,7 +273,7 @@ async function boot(user){
     const md=m.exists?dec(m.data()):{};S={settings:md.settings,people:md.people,cur:md.cur,pays:md.pays||[],draws:{}};
     let migrated=0;
     await Promise.all(ds.docs.map(async doc=>{const k=doc.id,h=dec(doc.data());
-      const d=S.draws[k]={win:h.win||'',closed:h.closed||[],adj:h.adj||{},entries:[],slips:[]};if(Array.isArray(h.shares))d.shares=h.shares;
+      const d=S.draws[k]={win:h.win||'',closed:h.closed||[],adj:h.adj||{},...(Array.isArray(h.sends)?{sends:h.sends}:{}),entries:[],slips:[]};if(Array.isArray(h.shares))d.shares=h.shares;
       if(Array.isArray(h.entries)){d.entries=h.entries;d.slips=h.slips||[];slipsData[k]=slipDocs(k);dirty.add(k);migrated++;return}
       const sn=await u.collection('draws').doc(k).collection('slips').get();slipsData[k]={};
       sn.forEach(x=>{const v=dec(x.data());slipsData[k][x.id]=v;synced.set(k+'|'+x.id,JSON.stringify(v))});rebuild(k)}));
@@ -497,12 +498,17 @@ function calc(d){
       if(x){if(e.num===w){p.dA+=e.amt;p.dP+=x}else{p.tA+=e.amt;p.tP+=x}p.win+=x;pay+=x;p.hits.push(`${e.num}${e.num===w?'':' (တွတ်)'} ${fmt(e.amt)} → ${fmt(x)}`)}}
   }
   let comm=0;const adj=d.adj||{};for(const n in people){const p=people[n];p.pct=p.t.pct(p.bet);p.comm=p.bet*p.pct/100;if(adj[n]!=null&&adj[n]!==''){p.adj=+adj[n];p.comm=p.bet-p.adj}p.owe=p.bet-p.comm;p.net=p.win-p.owe;comm+=p.comm}
-  const lim=st.limit>0?st.limit:Infinity,excess={};let lay=0;
-  for(const n in nums){const x=Math.max(0,nums[n]-lim);if(x){excess[n]=x;lay+=x}}
+  const lim=st.limit>0?st.limit:Infinity,live={},sent={},pend={};let lay=0;
+  for(const n in nums){const x=Math.max(0,nums[n]-lim);if(x)live[n]=x}
+  const sendMode=Array.isArray(d.sends);
+  if(sendMode)for(const sd of d.sends)for(const n in sd.items||{})sent[n]=(sent[n]||0)+(+sd.items[n]||0);
+  for(const n in live){const p=live[n]-(sent[n]||0);if(p>0)pend[n]=p}
+  const excess=sendMode?sent:live;for(const n in excess)lay+=excess[n];
+  const overSent={};if(sendMode)for(const n in sent){const o=sent[n]-(nums[n]||0);if(o>0)overSent[n]=o}
   const u=typeDef('up'),upPct=u.mode==='V'?tierPct(lay,u.tiers):+u.comm,upCost=lay*(1-upPct/100);
   let upToteAmt=0;if(w&&+u.tote>0)for(const n in excess)if(n!==w&&sortD(n)===sortD(w))upToteAmt+=excess[n]*u.tote;
   const upBack=w?(excess[w]||0)*u.rate+upToteAmt:0;
-  return{w,people,nums,payIf,excess,lay,upCost,upBack,upPct,upToteAmt,u,total,pay,comm,profit:total-comm-pay-upCost+upBack};
+  return{w,people,nums,payIf,excess,lay,live,sent,pend,sendMode,overSent,upCost,upBack,upPct,upToteAmt,u,total,pay,comm,profit:total-comm-pay-upCost+upBack};
 }
 
 /* ---------- render ---------- */
@@ -595,16 +601,24 @@ function slipView(d){
     </details>`).join('')}</div>`}).join('');
 }
 /* ခေါင်းချိုး: type a per-number limit, see and copy the excess for the upper dealer */
-function cutList(c){return Object.keys(c.excess).sort((a,b)=>c.excess[b]-c.excess[a]||a.localeCompare(b)).map(n=>[n,c.excess[n]])}
-function cutText(c){const l=cutList(c);if(!l.length)return'';const by={};l.forEach(([n,v])=>(by[v]=by[v]||[]).push(n));
+const sortItems=m=>Object.keys(m).sort((a,b)=>m[b]-m[a]||a.localeCompare(b)).map(n=>[n,m[n]]);
+function cutText(m,title){const l=sortItems(m);if(!l.length)return'';const by={};l.forEach(([n,v])=>(by[v]=by[v]||[]).push(n));
   const lines=Object.keys(by).map(Number).sort((a,b)=>b-a).map(v=>by[v].length>1?`${by[v].sort().join(' ')} = ${v} စီ`:`${by[v][0]}-${v}`);
-  return `${dmy(S.cur)} ခေါင်းချိုး (${fmt(S.settings.limit)})\n`+lines.join('\n')+`\nTotal ${c.lay}`}
-function cutCard(c){const st=S.settings,l=cutList(c);
+  return `${dmy(S.cur)} ${title}\n`+lines.join('\n')+`\nTotal ${l.reduce((a,x)=>a+x[1],0)}`}
+const chips=l=>`<div class="num" style="margin:8px 0;line-height:1.9;max-height:200px;overflow:auto">${l.map(([n,v])=>`<span style="display:inline-block;margin:0 14px 0 0"><b>${n}</b> - ${fmt(v)}</span>`).join('')}</div>`;
+function cutCard(c){const st=S.settings,d=D(),pend=sortItems(c.pend),sends=d.sends||[],psum=pend.reduce((a,x)=>a+x[1],0);
+  const tm=t=>{try{return new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
+  const over=sortItems(c.overSent||{});
   return `<section class="card" style="margin-bottom:18px;border-left:4px solid var(--blue)"><h2 style="font-size:19px">✂ ခေါင်းချိုး</h2>
-  <div class="row" style="gap:8px"><label class="hint" for="cutIn">ဂဏန်းတစ်လုံး ကိုင်မည့်ငွေ</label><input id="cutIn" inputmode="numeric" value="${st.limit||''}" placeholder="ဥပမာ 15000" style="width:150px;font-size:20px;font-weight:700" class="num">
-   <span class="hint">ပိုတာ <b class="num" style="color:var(--ink)">${l.length}</b> ကွက် · <b class="num" style="color:var(--ink)">${fmt(c.lay)}</b></span></div>
-  ${l.length?`<div class="num" style="margin:10px 0;line-height:1.9;max-height:220px;overflow:auto">${l.map(([n,v])=>`<span style="display:inline-block;margin:0 14px 0 0"><b>${n}</b> - ${fmt(v)}</span>`).join('')}</div>
-  <div class="row"><button class="pri" id="cpCut" style="flex:1;min-height:50px">📋 အပေါ်ဒိုင်ပို့ရန် Copy ကူးမည်</button></div>`:`<p class="hint" style="margin-bottom:0">${st.limit>0?'ပိုတဲ့ကွက် မရှိပါ':'ငွေပမာဏ ရိုက်ထည့်ပါ'}</p>`}</section>`}
+  <div class="row" style="gap:8px"><label class="hint" for="cutIn">ဂဏန်းတစ်လုံး ကိုင်မည့်ငွေ</label><input id="cutIn" inputmode="numeric" value="${st.limit||''}" placeholder="ဥပမာ 15000" style="width:150px;font-size:20px;font-weight:700" class="num"></div>
+  ${c.sendMode?`<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--ok) 12%,var(--bg))">✅ အပေါ်ဒိုင် တင်ပြီး <b>${sends.length}</b> ကြိမ် · <b class="num">${Object.keys(c.sent).length}</b> ကွက် · <b class="num">${fmt(c.lay)}</b> <span class="hint">(စာရင်းထဲ ဒါနဲ့ တွက်ပါတယ်)</span></div>`:''}
+  ${pend.length?`<div style="margin-top:12px"><b style="color:var(--red)">${c.sendMode?'ထပ်ပို့ရန်':'ပိုတာ'} ${pend.length} ကွက် · <span class="num">${fmt(psum)}</span></b>${chips(pend)}
+   <div class="row"><button class="pri" id="sendUp" style="flex:1;min-height:52px;font-size:17px">📤 အပေါ်ဒိုင် ${c.sendMode?'ထပ်':''}တင်မည် + Copy</button><button id="cpCut">Copy သာ</button></div>
+   <p class="hint" style="margin-bottom:0">"တင်မည်" နှိပ်မှ အပေါ်ဒိုင်စာရင်းထဲ ဝင်ပါတယ်။ ${c.sendMode?'':'မနှိပ်ရသေးခင် စာရင်းတွေမှာ ပိုတာအကုန် အပေါ်တင်မယ်လို့ ယူဆပြီး ကြိုတွက်ပြထားပါတယ်။'}</p></div>`
+   :`<p class="hint" style="margin-bottom:0">${st.limit>0?(c.sendMode?'ထပ်ပို့စရာ မရှိပါ ✓':'ပိုတဲ့ကွက် မရှိပါ'):'ငွေပမာဏ ရိုက်ထည့်ပါ'}</p>`}
+  ${over.length?`<p class="bad">⚠ ပို့ထားတာက ထိုးငွေထက် များနေ (ထိုးသားစာရင်း ဖျက်ထားလို့ ဖြစ်နိုင်) — ${over.map(([n,v])=>`${n} (${fmt(v)})`).join(', ')}။ အပေါ်ဒိုင်နဲ့ ပြောပြီး အောက်က ပို့မှတ်တမ်းမှာ ပြင်ပါ။</p>`:''}
+  ${sends.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">ပို့မှတ်တမ်း (${sends.length})</summary>${sends.map((x,i)=>{const l=sortItems(x.items||{});return `<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between"><span><b>#${i+1}</b> ${tm(x.ts)} · ${l.length} ကွက် · <b class="num">${fmt(l.reduce((a,y)=>a+y[1],0))}</b></span><span><button class="sm" data-cpsend="${i}">Copy</button> <button class="sm" data-delsend="${i}">ဖျက်</button></span></div>${chips(l)}</div>`}).join('')}</details>`:''}
+  </section>`}
 function vNums(){
   const d=D(),c=calc(d),st=S.settings,closed=closedSet();
   const all=new Set([...Object.keys(c.nums),...closed]);
@@ -885,6 +899,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.slip){copy(slip(t.dataset.slip));return}
   if(t.dataset.sort){const k=t.dataset.sort;numSort=numSort.k===k?{k,d:-numSort.d}:{k,d:k==='n'?1:-1};try{localStorage.setItem('3d-numSort',JSON.stringify(numSort))}catch(e){}render();return}
   if(t.dataset.unq){QUE=QUE.filter(x=>x.id!==t.dataset.unq);qSave();render();return}
+  if(t.dataset.cpsend!==undefined){const x=(D().sends||[])[+t.dataset.cpsend];if(x)copy(cutText(x.items||{},`အပေါ်ဒိုင်တင် #${+t.dataset.cpsend+1}`));return}
+  if(t.dataset.delsend!==undefined){const i=+t.dataset.delsend;if(confirmRm!=='send'+i){confirmRm='send'+i;toast(`#${i+1} ပို့မှတ်တမ်း ဖျက်မှာ — သေချာရင် ထပ်နှိပ်ပါ`);return}confirmRm='';const d=D();d.sends.splice(i,1);if(!d.sends.length)delete d.sends;save();render();toast('ဖျက်ပြီး');return}
   if(t.dataset.pick){pick(t.dataset.pick);return}
   if(t.dataset.delp){const n=t.dataset.delp,cnt=D().entries.filter(e=>e.name===n).length;if(confirmRm!=='p:'+n){confirmRm='p:'+n;toast(`${n} ရဲ့ ဒီပွဲ ${cnt} ကွက် အကုန်ဖျက်မှာ — သေချာရင် ထပ်နှိပ်ပါ`);return}confirmRm='';const d=D();
     const sids=new Set(d.entries.filter(e=>e.name===n).map(e=>e.sid));d.entries=d.entries.filter(e=>e.name!==n);d.slips=(d.slips||[]).filter(x=>!(x.name===n||sids.has(x.id)));if(d.adj)delete d.adj[n];save();render();toast(n+' ဖျက်ပြီး');return}
@@ -924,7 +940,9 @@ document.addEventListener('click',e=>{
     case 'cpShare':copy(shareText());break;
     case 'cpUp':copy(upSlip());break;
     case 'cpRecon':copy(reconText());break;
-    case 'cpCut':copy(cutText(calc(D())));break;
+    case 'cpCut':copy(cutText(calc(D()).pend,`ခေါင်းချိုး (${fmt(S.settings.limit)})`));break;
+    case 'sendUp':{const d=D(),c=calc(d),items={...c.pend};if(!Object.keys(items).length)break;d.sends=d.sends||[];const no=d.sends.length+1;
+      d.sends.push({ts:new Date().toISOString(),limit:S.settings.limit,items});copy(cutText(items,`အပေါ်ဒိုင်တင် #${no} (ခေါင်းချိုး ${fmt(S.settings.limit)})`));save();render();toast(`#${no} တင်ပြီး Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ`);break}
     case 'enqueue':{enqueueCur();render();break}
     case 'qSaveAll':{const who=t.dataset.who||selP,q=qFor(who);if(!q.length)break;let n=0,amt=0,cl=0;lastBatch=[];
       for(const x of q){const r=commitRows(x.name,x.raw,x.rows);n+=r.n;amt+=r.amt;cl+=r.closed;lastBatch.push(...r.ids)}
