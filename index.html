@@ -196,8 +196,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.66';
+const APP_VER='3.67';
 const CHANGES=[
+ ['3.67','တွတ်ပြင် — R ပတ်လည်ကွက်တွေကိုလည်း တွတ်ပေး (ဆက်တင်မှာ ပိတ်လို့ရ)'],
  ['3.66','🔍 စောင်စစ် — တစ်ယောက်ချင်း စောင်တိုင်း မူရင်းစာ၊ စောင်စုစုပေါင်း၊ ပေါက်တဲ့စောင် P/T ပြ'],
  ['3.65','Backup ဖိုင် ဒေါင်း / ဖိုင်နဲ့ ပြန်ထည့်'],
  ['3.64','အလျှံတင် + အစား ပေါင်း ရှင်းတမ်းမှာလည်း စာရင်းပိုထည့်/ညှိ'],
@@ -308,6 +309,7 @@ const lkS=v=>Math.abs(v)>=100000?`<small class="lk">${lkN(v)}</small>`:'';
 const fmtL=v=>fmt(v)+lkS(v);
 const norm=s=>s.replace(/[၀-၉]/g,d=>String(d.charCodeAt(0)-0x1040));
 const sortD=n=>n.split('').sort().join('');
+const toteR=()=>S.settings.toteR!==false;  // R ပတ်လည်ကွက်တွေကိုလည်း တွတ်ပေး (default)
 const perms=n=>{const a=n.split(''),o=new Set();[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]].forEach(p=>o.add(p.map(i=>a[i]).join('')));return [...o]};
 function nextDraw(){const d=new Date();let y=d.getFullYear(),m=d.getMonth(),day=d.getDate();let t=day<=1?1:day<=16?16:null;if(!t){m++;if(m>11){m=0;y++}t=1}return `${y}-${String(m+1).padStart(2,'0')}-${String(t).padStart(2,'0')}`}
 const DEF={rate:500,tote:10,comm:10,useTier:false,tiers:'0:5, 100000:10, 500000:15',limit:50000,cap:0,upRate:550,upComm:15};
@@ -646,7 +648,7 @@ function calc(d){
     total+=e.amt;nums[e.num]=(nums[e.num]||0)+e.amt;payIf[e.num]=(payIf[e.num]||0)+e.amt*t.rate;
     const p=people[e.name]=people[e.name]||{bet:0,count:0,win:0,hits:[],t,dA:0,dP:0,tA:0,tP:0};
     p.bet+=e.amt;p.count++;
-    if(w){let x=0;if(e.num===w)x=e.amt*t.rate;else if(!e.r&&t.tote>0&&sortD(e.num)===sortD(w))x=e.amt*t.tote;
+    if(w){let x=0;if(e.num===w)x=e.amt*t.rate;else if((!e.r||toteR())&&t.tote>0&&sortD(e.num)===sortD(w))x=e.amt*t.tote;
       if(x){if(e.num===w){p.dA+=e.amt;p.dP+=x}else{p.tA+=e.amt;p.tP+=x}p.win+=x;pay+=x;p.hits.push(`${e.num}${e.num===w?'':' (တွတ်)'} ${fmt(e.amt)} → ${fmt(x)}`)}}
   }
   let comm=0;const adj=d.adj||{};for(const n in people){const p=people[n];p.pct=p.t.pct(p.bet);p.comm=p.bet*p.pct/100;if(adj[n]!=null&&adj[n]!==''){p.adj=+adj[n];p.comm=p.bet-p.adj}p.owe=p.bet-p.comm;p.net=p.win-p.owe;comm+=p.comm}
@@ -1036,7 +1038,7 @@ function chkView(){const d=D(),c=calc(d),w=c.w,n=chkName,p=c.people[n]||{bet:0},
   const bySid={};for(const e of d.entries)if(e.name===n)(bySid[e.sid]=bySid[e.sid]||[]).push(e);
   const ids=[...sl.map(x=>x.id),...Object.keys(bySid).filter(k=>!sl.some(x=>x.id===k))].filter(k=>bySid[k]);
   const rows=ids.map((id,i)=>{const es=bySid[id],x=sl.find(y=>y.id===id)||{},tot=es.reduce((a,e)=>a+e.amt,0);
-    const P=w?es.filter(e=>e.num===w).reduce((a,e)=>a+e.amt,0):0,T=w?es.filter(e=>e.num!==w&&sortD(e.num)===sortD(w)).reduce((a,e)=>a+e.amt,0):0;
+    const P=w?es.filter(e=>e.num===w).reduce((a,e)=>a+e.amt,0):0,T=w?es.filter(e=>e.num!==w&&(!e.r||toteR())&&sortD(e.num)===sortD(w)).reduce((a,e)=>a+e.amt,0):0;
     return{i:i+1,raw:(x.raw||'').trim()||sortItems(es.reduce((m,e)=>(m[e.num]=(m[e.num]||0)+e.amt,m),{})).map(([a,b])=>`${a}=${b}`).join('\n'),tot,P,T,ts:x.ts||''}});
   const sP=rows.reduce((a,r)=>a+r.P,0),sT=rows.reduce((a,r)=>a+r.T,0),win=rows.filter(r=>r.P||r.T).length,show=chkWin?rows.filter(r=>r.P||r.T):rows;
   return `<div id="chkOv" style="position:fixed;inset:0;z-index:900;background:var(--bg);overflow:auto;padding:0 0 30px">
@@ -1254,7 +1256,8 @@ function allNames(){const s=new Set(Object.keys(S.people));for(const k in S.draw
 
 function vSettings(){
   const st=S.settings,names=allNames();
-  return `${tabOrderCard()}<section class="card"><p class="hint" style="margin-top:0">ဆ / တွတ် / ကော် Default တွေကို "ထိုးသား / ကော်စား" tab မှာ ပြင်ပါ။ R ပတ်လည်ကွက်တွေကို တွတ် မပေးပါ။</p>
+  return `${tabOrderCard()}<section class="card"><p class="hint" style="margin-top:0">ဆ / တွတ် / ကော် Default တွေကို "ထိုးသား / ကော်စား" tab မှာ ပြင်ပါ။</p>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="s_toteR" ${toteR()?'checked':''} style="width:22px;height:22px"> R (ပတ်လည်) ထိုးထားတဲ့ကွက်တွေကိုလည်း တွတ် ပေးမည်</label>
   <h2 style="margin-top:18px">Limit နဲ့ အပေါ်ဒိုင်</h2><div class="set">
     <label>ဂဏန်းတစ်လုံး Limit (ကိုင်မည့်ငွေ) — ပိုတာ အပေါ်တင်<input type="number" id="s_limit" value="${st.limit}" inputmode="numeric"></label>
     <label>ပြည့်ကွက် Cap — ရောက်ရင် ကွက်ပိတ် (0 = မထား)<input type="number" id="s_cap" value="${st.cap}" inputmode="numeric"></label>
@@ -1432,6 +1435,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   if(e.target.id==='rsFile'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{$('#rs').value=r.result;toast('ဖိုင်ဖတ်ပြီး — "ပြန်ထည့်မည်" နှိပ်ပါ')};r.readAsText(e.target.files[0]);return}
+  if(e.target.id==='s_toteR'){S.settings.toteR=e.target.checked;save();toast(e.target.checked?'R ကွက်တွေကိုလည်း တွတ်ပေးပါမယ်':'R ကွက်တွေကို တွတ် မပေးတော့ပါ');return}
   if(e.target.id==='comboP'){comboI=+e.target.value;render();return}
   if(e.target.id==='replyFoot'){S.settings.replyFoot=e.target.value.trim();save();if(lastReply){copy(replyText(lastReply));const v=e.target.closest('.card')?.querySelector('.vb');if(v)v.textContent=replyText(lastReply);toast('Copy ကူးပြီး')}return}
   const ds=e.target.dataset||{};
