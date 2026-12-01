@@ -193,8 +193,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.35';
+const APP_VER='3.36';
 const CHANGES=[
+ ['3.36','ရှင်းတမ်း ကူးစာ ပုံစံသစ် (=== / --- မျဉ်းများ)၊ အရင်ကျန် မရှိရင် ပေါင်းတွက်တာ မပြ'],
  ['3.35','ထိုးသားအလိုက် နဲ့ ရှင်းတမ်း Tab ပေါင်း — Excel လို စုစုပေါင်း ရှင်းတမ်းဇယား (ကော်စား · ထိုးသား · အပေါ်ဒိုင်)'],
  ['3.34','ပေါက်ဂဏန်း Save / Edit / Delete ခလုတ်၊ Tab နာမည် ရှင်းတမ်း'],
  ['3.33','Reply အောက်ဆုံးစာ Default — Thank You'],
@@ -878,12 +879,16 @@ function reconText(){const c=calcK(S.cur),ps=parties(),sgn=v=>Math.round(v)===0?
   const S_=f=>ps.reduce((a,x)=>a-x.b[f],0),tin=ps.reduce((a,x)=>a+Math.max(0,-x.b.after),0),tout=ps.reduce((a,x)=>a+Math.min(0,-x.b.after),0);
   return t+`\n\n==========\nအရင်ကျန်\t${sgn(S_('before'))}\nခုပတ်\t${sgn(S_('now'))}\nစုစုပေါင်း ရရန်\t${fmt(tin)+lkT(tin)}\nစုစုပေါင်း ပေးရန်\t${fmt(-tout)+lkT(tout)}\nအသားတင်\t${sgn(tin+tout)}`}
 function balLines(name){const b=bal(name);
-  return `\n----------\nအရင်ကျန်\t${accT(b.before)}\nခုပတ်\t${accT(b.now)}${b.paidNow?`\nပေး/ရပြီး\t${accT(b.paidNow)}`:''}\nစုစုပေါင်း\t${accT(b.after)}${owe(b.after)}`}
-function slip(name){
+  return `\nအရင်ကျန်\t${Math.round(b.before)===0?'- မရှိ':accT(b.before)}\nခုပတ်\t${accT(b.now)}${b.paidNow?`\nပေး/ရပြီး\t${accT(b.paidNow)}`:''}\n------------------------------------------\nစုစုပေါင်း\t${accT(b.after)}${owe(b.after)}\n==========================`}
+function slipBody(head,L,sfx=''){const ln=([k,v])=>`${k}\t${accT(v)}`;let t=head+'\n======================\n';
+  if(L.length<8)return t+L.map(ln).join('\n')+'\n==========================';
+  return t+L.slice(0,6).map(ln).join('\n')+'\n-----------------------------------\n'+ln(L[6])+'\n-----------------------------------------\n'+ln(L[7])+sfx+'\n=========================='}
+function slip(name,withName){
   const d=D(),c=calc(d),p=c.people[name];if(!p)return'';
   const L=[[`တင်ငွေပေါင်း`,p.bet],[p.adj!=null?'လျော့ပြီး':`ကော်နှုတ်ပြီး (${p.pct}%)`,p.owe]];
   if(c.w)L.push(['ဒဲ့',p.dA],['ဒဲ့ လျော်ငွေ',p.dP],['တွတ်',p.tA],['တွတ်လျော်ငွေ',p.tP],['လျော်ငွေပေါင်း',p.win],['အသားတင်ရှုံး/မြတ်',p.net]);
-  return `${name}\n${dmy(S.cur)} (${c.w||'မထွက်သေး'})\n`+L.map(([k,v])=>`${k}\t${accT(v)}`).join('\n')+(c.w?balLines(name):'');
+  const b=c.w?bal(name):null,noPrev=b&&Math.round(b.before)===0&&!Math.round(b.paidNow);
+  return slipBody(`${withName?name+'\n':''}${dmy(S.cur)} (${c.w||'မထွက်သေး'})`,L,noPrev?owe(p.net):'')+(c.w&&!noPrev?balLines(name):'');
 }
 function bookRow(amt,pct,rate,tote,c,w,heldOf){let dA=0,tA=0;for(const n in c.nums){const h=heldOf(n);if(!h)continue;if(w){if(n===w)dA+=h;else if(sortD(n)===sortD(w))tA+=h}}
   const after=amt*(1-pct/100),dP=dA*rate,tP=tA*(+tote||0);return{bet:amt,owe:after,dA,dP,tA,tP,win:dP+tP,net:after-dP-tP}}
@@ -891,12 +896,12 @@ function bookSlip(title,amt,pct,rate,tote,c,w,heldOf,extra,lbl='တင်ငွ�
   const{dA,tA,dP,tP,net}=bookRow(amt,pct,rate,tote,c,w,heldOf),after=amt*(1-pct/100);
   const L=[[lbl,amt],[`ကော်နှုတ်ပြီး (${pct}%)`,after]];
   if(w)L.push(['ဒဲ့',dA],['ဒဲ့ လျော်ငွေ',dP],['တွတ်',tA],['တွတ်လျော်ငွေ',tP],['လျော်ငွေပေါင်း',dP+tP],['အသားတင်ရှုံး/မြတ်',net]);
-  return{net,text:`${title}\n${dmy(S.cur)} (${w||'မထွက်သေး'})\n`+L.map(([k,v])=>`${k}\t${accT(v)}`).join('\n')+(extra?extra(net):'')}}
+  return{net,text:slipBody(`${title}\n${dmy(S.cur)} (${w||'မထွက်သေး'})`,L)+(extra?extra(net):'')}}
 function upSlip(){const c=calc(D()),u=c.u;
   return bookSlip(`${u.name||'အပေါ်ဒိုင်'} (အလျှံတင်)`,c.lay,c.upPct,+u.rate,u.tote,c,c.w,n=>c.excess[n]||0,null,'အလျှံတင်').text}
 function partSlip(x){const d=D(),c=calc(d);let held=0;for(const n in c.nums)held+=c.nums[n]-(c.excess[n]||0);
   return bookSlip(`${x.name} (ဒိုင်စား)`,held,+x.comm||0,+x.rate||0,x.tote,c,c.w,n=>c.nums[n]-(c.excess[n]||0),
-    net=>c.w?`\n----------\n${x.pct}% ရရန်\t${accT(net*x.pct/100)}`:'').text}
+    net=>c.w?`\n${x.pct}% ရရန်\t${accT(net*x.pct/100)}\n==========================`:'').text}
 function slipDetail(name){
   const d=D(),es=d.entries.filter(e=>e.name===name);
   return `${name} — ${dmy(S.cur)} ကွက်စာရင်း\n`+es.map(e=>`${e.num}${e.r?'R':''}=${fmt(e.amt)}`).join('\n')+`\n----------\nတင်ငွေပေါင်း ${fmt(es.reduce((a,b)=>a+b.amt,0))}${lkT(es.reduce((a,b)=>a+b.amt,0))}`+netLines(name,S.cur);
@@ -1155,7 +1160,7 @@ document.addEventListener('click',e=>{
     case 'cpOver':{const c=calc(D()),st=S.settings;const l=Object.keys(c.excess).sort().map(n=>`${n}=${fmt(c.excess[n])}`);
       copy(l.length?`3D ${S.cur} အပေါ်ဒိုင် တင်စာရင်း\n${l.join('\n')}\n----------\nစုစုပေါင်း ${fmt(c.lay)+lkT(c.lay)}\nကော် ${c.upPct}% ${fmt(c.lay-c.upCost)}\nပေးရန် ${fmt(c.upCost)+lkT(c.upCost)}`:'တင်စရာ မရှိပါ');break}
     case 'cpClosed':{const d=D(),c=calc(d),st=S.settings;const l=[...new Set([...closedSet(),...(st.cap>0?Object.keys(c.nums).filter(n=>c.nums[n]>=st.cap):[])])].sort();copy(l.length?`3D ${S.cur} ပိတ်ကွက်\n${l.join(', ')}`:'ပိတ်ကွက် မရှိပါ');break}
-    case 'cpAll':{const c=calc(D());copy(Object.keys(c.people).map(slip).join('\n\n'));break}
+    case 'cpAll':{const c=calc(D());copy(Object.keys(c.people).map(n=>slip(n,true)).join('\n\n'));break}
     case 'saveSet':{const g=id=>Math.max(0,+$('#'+id).value||0);Object.assign(S.settings,{limit:g('s_limit'),cap:g('s_cap')});save();toast('သိမ်းပြီး');render();break}
     case 'addP':{const v=$('#newP').value.trim();if(!v){toast('နာမည် ထည့်ပါ');break}if(S.people[v]){toast('ဒီနာမည် ရှိပြီးသား');break}
       S.people[v]={type:$('#newT').value};selP=v;save();toast(v+' ထည့်ပြီး');render();break}
