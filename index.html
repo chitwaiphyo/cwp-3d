@@ -89,11 +89,13 @@ tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 .acct{display:flex;gap:10px;align-items:center;font-size:13px;opacity:.85;flex-wrap:wrap}
 .navbar{position:sticky;top:0;z-index:20;background:var(--ink);padding:0 max(4vw,16px);border-left:6px solid var(--red);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .navbar nav{margin:0 auto;padding-top:6px;scrollbar-width:none}.navbar nav::-webkit-scrollbar{display:none}
-.navbar nav button{color:var(--bg)}.navbar nav button.on{color:var(--ink)}
+.navbar nav button{color:var(--bg);flex:none;white-space:nowrap}
+.row>button{flex-shrink:0;max-width:100%;white-space:normal}
+button{line-height:1.35}.navbar nav button.on{color:var(--ink)}
 .ent td{padding:6px 6px}.ent .sm{min-height:32px;padding:2px 8px}
 @media(max-width:600px){
  header{padding:12px 14px 12px}h1{font-size:22px}
- .draw label{display:none}.draw{width:100%;flex-wrap:nowrap}.draw select{flex:1;min-width:0}#newDate{width:128px;padding:6px}#addDraw{white-space:nowrap}
+ .draw label{display:none}.draw{width:100%;flex-wrap:wrap}.draw select{flex:1 1 100%}#newDate{flex:1;padding:6px}#addDraw{white-space:nowrap}
  .stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
  .stats .stat:nth-child(2),.stats .stat:nth-child(3){display:none}
  .stat{padding:8px 10px}.stat span{font-size:18px}.stat b{font-size:12px}
@@ -164,8 +166,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.6';
+const APP_VER='3.7';
 const CHANGES=[
+ ['3.7','စခရင်ကျဉ်းရင် Tab ခလုတ်စာတွေ ထပ်နေတာ ပြင်၊ ရက်စွဲအကွက် အပြည့်ပြ'],
  ['3.6','Reply စာ အလိုလို မထွက်တော့ — ↩ Reply စာ ထုတ်မည် နှိပ်မှ'],
  ['3.5','Reply စာ ပုံမှန် = ငွေပါ ပုံစံ'],
  ['3.4','Save နှိပ်တာနဲ့ ထိုးသား/ကော်စားကို ပြန်ပို့မယ့် Reply စာ (ok 3 / Total 18 Ok) အလိုလို Copy'],
@@ -1123,7 +1126,7 @@ document.addEventListener('click',e=>{if(e.target.id==='ptext'&&!e.target.value.
 let apBusy=false;const tryAuto=q=>{if(apBusy||tab!=='entry'||!selP||editing||preview||showType)return;apBusy=true;autoPaste(false,q).finally(()=>apBusy=false)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>tryAuto(true),250)});
 window.addEventListener('focus',()=>setTimeout(()=>tryAuto(true),250));
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button,input,textarea,select,summary,details,a,label,.sug,.navbar,header'))return;tryAuto(false)});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button,input,textarea,select,summary,details,a,label,.sug,.navbar,header'))return;tryAuto(true)});
 document.addEventListener('focusin',e=>{if(e.target.id==='pname'){e.target.select();sugI=0;showSug()}});
 document.addEventListener('input',e=>{if(e.target.id==='pname'){sugI=0;showSug()}});
 document.addEventListener('keydown',e=>{if(e.target.id!=='pname')return;const l=sugList(e.target.value);
