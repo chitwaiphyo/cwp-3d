@@ -164,8 +164,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.5';
+const APP_VER='3.6';
 const CHANGES=[
+ ['3.6','Reply စာ အလိုလို မထွက်တော့ — ↩ Reply စာ ထုတ်မည် နှိပ်မှ'],
  ['3.5','Reply စာ ပုံမှန် = ငွေပါ ပုံစံ'],
  ['3.4','Save နှိပ်တာနဲ့ ထိုးသား/ကော်စားကို ပြန်ပို့မယ့် Reply စာ (ok 3 / Total 18 Ok) အလိုလို Copy'],
  ['3.3','"ဒဲ့ 1000 R 500" (ဒဲ့ + ပတ်လည်ကျန်) နဲ့ -- ပါတာ ဖတ်နိုင်'],
@@ -603,9 +604,13 @@ function personList(d){const rows=[...savedRows(d,selP),...pendRows(selP)],tot=r
      <button class="sbtn edit" data-edit="${x.kind}:${esc(x.id)}:${i+1}" aria-label="ပြင်">✏️</button><button class="sbtn del" ${x.kind==='q'?`data-unq="${esc(x.id)}"`:`data-delslip="${esc(x.id)}"`} aria-label="ဖျက်">🗑</button></div>`).join('')
     :`<div class="card empty">${esc(selP)} — စာရင်း မရှိသေးပါ</div>`;
   return `${tabs}${body}
-  <div class="row" style="justify-content:space-between;margin-top:10px;flex-wrap:nowrap"><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="pri" id="pasteBtn" style="background:var(--blue);border-color:var(--blue)">📋 ထည့်</button><button id="typeOn">✍ ရိုက်</button></span><b>Total Amount = <span class="num">${fmt(tot)}</span></b></div>`}
+  <div class="row" style="justify-content:space-between;margin-top:10px;flex-wrap:nowrap"><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="pri" id="pasteBtn" style="background:var(--blue);border-color:var(--blue)">📋 ထည့်</button><button id="typeOn">✍ ရိုက်</button></span><b>Total Amount = <span class="num">${fmt(tot)}</span></b></div>
+  ${savedRows(d,selP).length?`<div class="row" style="justify-content:flex-end;margin-top:8px"><button id="mkReply">↩ Reply စာ ထုတ်မည်</button></div>`:''}`}
 
-let showType=false,editing=null,pView='d',lastReply=null;
+let showType=false,editing=null,pView='d',lastReply=null,lastSave={};try{lastSave=JSON.parse(localStorage.getItem(KEY+'-ls'))||{}}catch(e){}
+function makeReply(n){const rows=savedRows(D(),n);if(!rows.length)return null;const ls=lastSave[S.cur+'|'+n];
+  const nowN=ls&&ls.n<=rows.length?ls.n:rows.length,nowRows=rows.slice(rows.length-nowN),nowA=nowRows.reduce((a,x)=>a+x.amt,0),all=rows.reduce((a,x)=>a+x.amt,0);
+  return{name:n,k:S.cur,preN:rows.length-nowN,preA:all-nowA,nowN,nowA}}
 const RFMT=[['m','ငွေပါ'],['s','တိုတို'],['l','အပြည့်']];
 function replyText(r){const f=S.settings.replyFmt||'m',tn=r.preN+r.nowN,ta=r.preA+r.nowA;
   if(f==='s')return `ok ${r.nowN}\nTotal ${tn} Ok`;
@@ -616,7 +621,7 @@ function replyCard(){const r=lastReply;if(!r||r.k!==S.cur)return'';const f=S.set
   <div class="row" style="justify-content:space-between"><b>↩ ${esc(r.name)} ကို Reply</b><button class="sm" id="replyX" aria-label="ပိတ်">✕</button></div>
   <div class="vb" style="margin:8px 0">${esc(replyText(r))}</div>
   <div class="row" style="gap:6px"><button class="pri" id="cpReply" style="background:var(--ok);border-color:var(--ok);flex:1">📋 Copy</button>${RFMT.map(([k,l])=>`<button class="sm" data-rfmt="${k}" style="${f===k?'background:var(--ink);color:var(--bg)':''}">${l}</button>`).join('')}</div>
-  <p class="hint" style="margin:6px 0 0">Save နှိပ်တုန်းက Copy ကူးပြီးသားပါ — Viber မှာ Paste လုပ်ရုံပါပဲ။</p></div>`}
+  <p class="hint" style="margin:6px 0 0">Copy ကူးပြီးသားပါ — Viber မှာ Paste လုပ်ရုံပါပဲ။ "ok" က နောက်ဆုံး Save လုပ်ခဲ့တဲ့ စောင်တွေပါ။</p></div>`}
 let openSlip='',closedSlips=new Set(),numSort={k:'v',d:-1};try{const x=JSON.parse(localStorage.getItem('3d-numSort'));if(x&&x.k)numSort=x}catch(e){}
 function slipView(d){
   if(!selP)return `<div class="card empty">ထိုးသား / ကော်စား နာမည် ရွေးမှ သူ့စာရင်း ပြပါမယ်</div>`;
@@ -992,6 +997,7 @@ document.addEventListener('click',e=>{
       d.sends.push({ts:new Date().toISOString(),limit:S.settings.limit,items});copy(cutText(items,`အပေါ်ဒိုင်တင် #${no} (ခေါင်းချိုး ${fmt(S.settings.limit)})`));save();render();toast(`#${no} တင်ပြီး Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ`);break}
     case 'enqueue':{enqueueCur();render();break}
     case 'cpReply':if(lastReply)copy(replyText(lastReply));break;
+    case 'mkReply':{lastReply=makeReply(selP);if(!lastReply)break;copy(replyText(lastReply));render();toast('Reply စာ Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ');window.scrollTo({top:0});break}
     case 'replyX':lastReply=null;render();break;
     case 'typeOn':showType=true;render();$('#ptext').focus();break;
     case 'typeOff':showType=false;editing=null;preview=null;$('#ptext').value='';render();break;
@@ -999,8 +1005,8 @@ document.addEventListener('click',e=>{
       for(const x of q){const r=commitRows(x.name,x.raw,x.rows,null,x.ts);n+=r.n;amt+=r.amt;cl+=r.closed;lastBatch.push(...r.ids)}
       QUE=QUE.filter(x=>!(x.k===S.cur&&x.name===who));qSave();save();showType=false;
       if(pendingPick&&pendingPick!==who){const nx=pendingPick;pendingPick='';selP=nx;preview=null}
-      lastReply={name:who,k:S.cur,preN,preA,nowN:q.length,nowA:amt,cl};copy(replyText(lastReply));
-      render();toast(`${who} — ${q.length} စောင် Save ပြီး · Reply စာ Copy ကူးပြီး${cl?` (ပိတ်ဂဏန်း ${cl} ကွက် မယူပါ)`:''}`);break}
+      lastSave[S.cur+'|'+who]={n:q.length,a:amt};try{localStorage.setItem(KEY+'-ls',JSON.stringify(lastSave))}catch(e){}lastReply=null;
+      render();toast(`${who} — ${q.length} စောင် · ${fmt(amt)} Save ပြီး${cl?` (ပိတ်ဂဏန်း ${cl} ကွက် မယူပါ)`:''}`);break}
     case 'qClear':{if(confirmRm!=='qclr'){confirmRm='qclr';toast(selP+' ရဲ့ Save မလုပ်ရသေးတာတွေ အကုန်ဖယ်မှာ — သေချာရင် ထပ်နှိပ်ပါ');break}confirmRm='';QUE=QUE.filter(x=>!(x.k===S.cur&&x.name===selP));qSave();render();break}
     case 'delAllEnt':{const d=D();if(confirmRm!=='all:'+S.cur){confirmRm='all:'+S.cur;toast(`ဒီပွဲ ${d.entries.length} ကွက် အကုန်ဖျက်မှာ — သေချာရင် ထပ်နှိပ်ပါ`);break}
       confirmRm='';d.entries=[];d.slips=[];d.adj={};lastBatch=[];preview=null;save();render();toast('ဒီပွဲ စာရင်း အားလုံး ဖျက်ပြီး (ပိတ်ဂဏန်း၊ ဆက်တင်တွေ မပျက်ပါ)');break}
@@ -1111,7 +1117,7 @@ async function autoPaste(force,quiet){if(!selP||!S.people[selP]||editing||previe
 let pendingPick='';
 function pick(n){if(selP&&n!==selP&&qFor(selP).length){pendingPick=n;const i=$('#pname');if(i)i.value=selP;const b=$('#psug');if(b)b.hidden=true;
     toast(`${selP} မှာ Save မလုပ်ရသေး ${qFor(selP).length} စောင် ရှိတယ် — Save နှိပ်ပြီးမှ ${n} ကို ပြောင်းပါမယ်`);const sb=document.querySelector('#qSaveAll[data-who]');if(sb){sb.scrollIntoView({block:'center'});sb.textContent=`✅ ${selP} Save ပြီး ${n} ကို ပြောင်းမည်`}return}
-  pendingPick='';selP=n;preview=null;editing=null;render();toast(n+' ရွေးပြီး');autoPaste(false)}
+  pendingPick='';selP=n;preview=null;editing=null;lastReply=null;render();toast(n+' ရွေးပြီး');autoPaste(false)}
 document.addEventListener('click',e=>{if(e.target.id==='ptext'&&!e.target.value.trim())autoPaste(false)});
 /* Auto: coming back from Viber, or tapping anywhere empty on the entry screen, takes in new copied text */
 let apBusy=false;const tryAuto=q=>{if(apBusy||tab!=='entry'||!selP||editing||preview||showType)return;apBusy=true;autoPaste(false,q).finally(()=>apBusy=false)};
