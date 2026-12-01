@@ -196,8 +196,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.68';
+const APP_VER='3.69';
 const CHANGES=[
+ ['3.69','🔍 စောင်စစ် Report Copy — ထိုးသားနဲ့ တိုက်ရန်'],
  ['3.68','ထွက်ဂဏန်းရဲ့ အပေါ်/အောက် တစ်ကွက်ကိုလည်း တွတ်ပေး (ဆက်တင်မှာ ပိတ်လို့ရ)'],
  ['3.67','တွတ်ပြင် — R ပတ်လည်ကွက်တွေကိုလည်း တွတ်ပေး (ဆက်တင်မှာ ပိတ်လို့ရ)'],
  ['3.66','🔍 စောင်စစ် — တစ်ယောက်ချင်း စောင်တိုင်း မူရင်းစာ၊ စောင်စုစုပေါင်း၊ ပေါက်တဲ့စောင် P/T ပြ'],
@@ -1036,7 +1037,7 @@ function dayCard(c){const w=c.w,arr=Object.values(c.people),sm=k=>arr.reduce((a,
   <p class="hint" style="margin:6px 2px 0;font-size:12px">ဒိုင်စားစာရင်း = စုစုပေါင်း − အပေါ်ဒိုင်တင်။ အပေါ်ဒိုင်တင် အသားတင် + ဆို အပေါ်ဒိုင်ကို ပေးရန်၊ − ဆို အပေါ်ဒိုင်ဆီက ရရန်။</p>
   <div style="margin-top:10px;padding:14px 16px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:18px;color:#fff;background:linear-gradient(135deg,${left<0?'#e5484d,#b4232a':'#22a06b,#137a4c'})"><span>💰 ဒိုင် အသားတင်</span><span class="num" style="font-size:22px">${left<0?'−':'+'}${fmt(Math.abs(left))}</span></div>
   ${P.length?`<table style="margin-top:8px"><tbody>${P.map(r=>`<tr><td>${esc(r.name)} (${r.pct}%)</td><td class="r num">${r.amt<0?'−':'+'}${fmt(Math.abs(r.amt))}</td></tr>`).join('')}<tr><td><b>ကိုယ့် အသားတင်</b></td><td class="r num ${mine<0?'neg':'pos'}"><b>${mine<0?'−':'+'}${fmt(Math.abs(mine))}</b></td></tr></tbody></table>`:''}`}
-let openSum='',resView='',itemEdit='',comboI=0,showSent=false,chkName='',chkWin=false;
+let openSum='',resView='',itemEdit='',comboI=0,showSent=false,chkName='',chkWin=false,chkTxt='';
 function chkView(){const d=D(),c=calc(d),w=c.w,n=chkName,p=c.people[n]||{bet:0},sl=(d.slips||[]).filter(x=>x.name===n);
   const bySid={};for(const e of d.entries)if(e.name===n)(bySid[e.sid]=bySid[e.sid]||[]).push(e);
   const ids=[...sl.map(x=>x.id),...Object.keys(bySid).filter(k=>!sl.some(x=>x.id===k))].filter(k=>bySid[k]);
@@ -1044,14 +1045,18 @@ function chkView(){const d=D(),c=calc(d),w=c.w,n=chkName,p=c.people[n]||{bet:0},
     const P=w?es.filter(e=>e.num===w).reduce((a,e)=>a+e.amt,0):0,T=w?es.filter(e=>e.num!==w&&(!e.r||toteR())&&isTote(e.num,w)).reduce((a,e)=>a+e.amt,0):0;
     return{i:i+1,raw:(x.raw||'').trim()||sortItems(es.reduce((m,e)=>(m[e.num]=(m[e.num]||0)+e.amt,m),{})).map(([a,b])=>`${a}=${b}`).join('\n'),tot,P,T,ts:x.ts||''}});
   const sP=rows.reduce((a,r)=>a+r.P,0),sT=rows.reduce((a,r)=>a+r.T,0),win=rows.filter(r=>r.P||r.T).length,show=chkWin?rows.filter(r=>r.P||r.T):rows;
+  chkTxt=`${n} — ${dmy(S.cur)}${w?` (${w})`:''}\nစောင်ရေ ${rows.length} စောင်${chkWin?` (ပေါက်တဲ့စောင် ${show.length} စောင်ပဲ)`:''}\n====================\n`+
+    show.map(r=>`[${r.i}] ${fmt(r.tot)}${r.P?` · P - ${fmtN(r.P)}`:''}${r.T?` · T - ${fmtN(r.T)}`:''}\n${r.raw}`).join('\n--------------------\n')+
+    `\n====================\nစုစုပေါင်း\t${fmt(p.bet)}`+(w?`\nဒဲ့ပေါက် (P)\t${fmt(sP)}\nတွတ်ပေါက် (T)\t${fmt(sT)}`:'');
   return `<div id="chkOv" style="position:fixed;inset:0;z-index:900;background:var(--bg);overflow:auto;padding:0 0 30px">
   <div style="position:sticky;top:0;z-index:2;background:#1d2b4f;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px">
-   <button data-chkx="1" style="background:none;border:0;color:#fff;font-size:22px;padding:0 6px">←</button><b style="flex:1;font-size:17px">🔍 စောင်စစ် — ${esc(n)}</b></div>
+   <button data-chkx="1" style="background:none;border:0;color:#fff;font-size:22px;padding:0 6px">←</button><b style="flex:1;font-size:17px">🔍 စောင်စစ် — ${esc(n)}</b><button data-chkcp="1" style="background:#ffd166;color:#1d2b4f;border:0;font-weight:700;min-height:38px">📋 Report Copy</button></div>
   <div style="max-width:720px;margin:0 auto;padding:12px">
   <div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:12px 14px">
    <span class="hint">${esc(pType(S.people[n])==='ko'?'ကော်စား':'ထိုးသား')} · ${esc(dmy(S.cur))}${w?` (${esc(w)})`:''}</span><b class="num" style="text-align:right;font-size:18px;color:var(--blue)">စုစုပေါင်း ${fmtN(p.bet)}</b>
    <span>စောင်ရေ <b>${rows.length}</b></span><span style="text-align:right">${w?`ပေါက်တဲ့စောင် <b style="color:var(--red)">${win}</b>`:''}</span>
    ${w?`<span>ဒဲ့ပေါက် <b class="num" style="color:var(--red)">P - ${fmtN(sP)}</b></span><span style="text-align:right">တွတ်ပေါက် <b class="num" style="color:var(--red)">T - ${fmtN(sT)}</b></span>`:''}</div>
+  <p class="hint" style="margin:8px 2px 0">📋 Report Copy က အောက်မှာ ပြထားတဲ့ စောင်တွေအတိုင်း ကူးပါတယ် (ပေါက်တဲ့စောင်ပဲ ရွေးထားရင် အဲဒါတွေပဲ)။</p>
   <div class="row" style="gap:8px;margin:10px 0"><button class="sm ${chkWin?'':'pri'}" data-chkw="0">အားလုံး (${rows.length})</button>${w?`<button class="sm ${chkWin?'pri':''}" data-chkw="1">🎯 ပေါက်တဲ့စောင်ပဲ (${win})</button>`:''}</div>
   ${show.map(r=>`<div style="display:grid;grid-template-columns:44px 1fr auto;border:1px solid color-mix(in srgb,var(--ink) 15%,transparent);border-radius:12px;margin-bottom:8px;overflow:hidden;background:var(--bg)">
     <div style="display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;background:color-mix(in srgb,var(--ink) 6%,var(--bg))">${r.i}</div>
@@ -1311,6 +1316,7 @@ document.addEventListener('click',e=>{
     render();return}
   if(t.dataset.rps){const k=t.dataset.rps,txt=rpSlip(k);if(!txt)return;copy(txt);sentOf()[k]=Date.now();save();render();toast('ရှင်းတမ်း Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ');return}
   if(t.dataset.chk){chkName=t.dataset.chk;chkWin=false;render();window.scrollTo(0,0);return}
+  if(t.dataset.chkcp){copy(chkTxt);toast('စောင်စစ် Report Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ');return}
   if(t.dataset.chkx){chkName='';render();return}
   if(t.dataset.chkw!==undefined){chkWin=t.dataset.chkw==='1';render();const o=$('#chkOv');if(o)o.scrollTop=0;return}
   if(t.dataset.showsent){showSent=!showSent;render();return}
