@@ -176,8 +176,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.10';
+const APP_VER='3.11';
 const CHANGES=[
+ ['3.11','App က Copy ကူးတဲ့ Reply / ခေါင်းချိုး / ရှင်းတမ်း စာတွေ စာရင်းထဲ ပြန်မဝင်တော့'],
  ['3.10','Tab အစီအစဉ် ကိုယ်တိုင် ရွှေ့နိုင် (ဆက်တင်)'],
  ['3.9','စာရင်းသွင်း — အပေါ်ပိုင်း ကျစ်လစ်ပြီး အမြဲပေါ်၊ စာရင်း Box ပဲ Scroll၊ Paste လုပ်တာနဲ့ အောက်ဆုံးကို အလိုလို ရွေ့'],
  ['3.8','ဂဏန်းတွေ လိုင်းခွဲရေးပြီး နောက်ဆုံးမှ "All ဒဲ့ 5000 စီ" လို ငွေသီးသန့်လိုင်း ရေးတာ ဖတ်နိုင်'],
@@ -321,7 +322,12 @@ async function boot(user){
 }
 const D=()=>S.draws[S.cur];
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1900)}
-async function copy(text){try{await navigator.clipboard.writeText(text);toast('ကူးပြီးပါပြီ')}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('ကူးပြီးပါပြီ')}catch(_){toast('ကူးမရပါ')}ta.remove()}}
+/* texts the app copied itself (reply, head-cut, statements…) must never be pasted back as bets */
+let appCopied=[];try{appCopied=JSON.parse(localStorage.getItem(KEY+'-ac'))||[]}catch(e){}
+const nrm=t=>String(t||'').replace(/\s+/g,' ').trim();
+function markCopied(t){appCopied=[nrm(t),...appCopied.filter(x=>x!==nrm(t))].slice(0,20);try{localStorage.setItem(KEY+'-ac',JSON.stringify(appCopied))}catch(e){}}
+const isAppCopied=t=>appCopied.includes(nrm(t))||/^\s*ok\s+\d+.*\n\s*total\s+\d+/i.test(t);
+async function copy(text){markCopied(text);try{await navigator.clipboard.writeText(text);toast('ကူးပြီးပါပြီ')}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('ကူးပြီးပါပြီ')}catch(_){toast('ကူးမရပါ')}ta.remove()}}
 
 /* ---------- bettor terms ---------- */
 const parseTiers=str=>String(str||'').split(',').map(x=>x.split(':').map(Number)).filter(x=>x.length===2&&x.every(n=>n>=0&&!isNaN(n))).sort((a,b)=>a[0]-b[0]);
@@ -1152,6 +1158,7 @@ let lastPasted='';try{lastPasted=localStorage.getItem(KEY+'-lp')||''}catch(e){}
 async function autoPaste(force,quiet){if(!selP||!S.people[selP]||editing||preview)return false;const ta=$('#ptext');if(!ta)return false;if(!force&&ta.value.trim())return false;
   let txt='';try{txt=await navigator.clipboard.readText()}catch(e){if(force){ta.focus();toast('Paste ခွင့်မရပါ — အကွက်ထဲ ဖိထားပြီး Paste နှိပ်ပါ')}return false}
   if(!txt||!txt.trim()||!/\d/.test(txt)){if(force)toast('Copy ယူထားတဲ့ စာ မရှိပါ');return false}
+  if(isAppCopied(txt)){if(force)toast('ဒါ App က ကူးထားတဲ့ စာ (Reply စသည်) ပါ — Viber က ထိုးစာကို Copy ယူပြီးမှ နှိပ်ပါ');return false}
   if(!force&&txt===lastPasted){if(!quiet)toast('Copy ထဲက စာ ထည့်ပြီးသားပါ — ပြန်ထည့်ချင်ရင် 📋 ထည့် ခလုတ် နှိပ်ပါ');return false}
   ta.value=txt;lastPasted=txt;try{localStorage.setItem(KEY+'-lp',txt)}catch(e){}
   preview=parse(txt,selP);preview.raw=txt;if(cleanPv()){enqueueCur();render()}else{scrollEnd=true;render();toast('စစ်ပြီး — အောက်မှာ ကြည့်ပါ')}return true}
