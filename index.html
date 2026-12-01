@@ -196,8 +196,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.59';
+const APP_VER='3.60';
 const CHANGES=[
+ ['3.60','အခြားစာရင်း နာမည်ကို Report မှာ ပြ (ဘယ်သူ ရရန်လဲ ဘေးမှာ)'],
  ['3.59','ရ/ပေး မှာ ပို့ပြီးသူတွေကို ရှင်းတမ်းများထဲမှာ ဖျောက်'],
  ['3.58','Report မျဉ်းတွေ တိုအောင် (ဖုန်း Viber မှာ ကျိုးမနေအောင်)'],
  ['3.57','ရ/ပေး စာရင်းချုပ်မှာ 📤 ပို့ရန် ခလုတ် — ပို့ပြီး/ပို့ရန်ကျန် ပြ'],
@@ -935,7 +936,9 @@ function reconText(){const c=calcK(S.cur),ps=parties(),sgn=v=>Math.round(v)===0?
 const IT=[['ရရန်ကျန်',-1],['ပေးရန်ကျန်',1],['KPay ရပြီး',1],['KPay ပေးပြီး',-1],['အခြား (ဒိုင်ရရန်)',-1],['အခြား (ဒိုင်ပေးရန်)',1]];
 const itemsOf=k=>(S.pays||[]).filter(x=>x.name===k&&x.date===S.cur&&!x.open);
 const itLbl=x=>x.lbl||(x.amt>0?'ရပြီး':'ပေးပြီး');
-const itText=k=>itemsOf(k).map(x=>`${itLbl(x)}\t${fmt(Math.abs(x.amt))}`).join('\n');
+const itWho=k=>k==='#up'?(calc(D()).u.name||'အပေါ်ဒိုင်'):k.startsWith('#p:')?k.slice(3):k;
+const itCustom=x=>x.cu||(x.lbl&&!IT.some(([l])=>l===x.lbl));
+const itText=k=>itemsOf(k).map(x=>`${itLbl(x)}\t${fmt(Math.abs(x.amt))}${itCustom(x)?` — ${x.amt<0?'ဒိုင်':itWho(k)} ရရန်`:''}`).join('\n');
 function balLines(name){const b=bal(name),it=itText(name);
   return `${Math.round(b.before)===0?'':`\nအရင်ကျန်\t${whoGets(b.before,name)}`}\nခုပတ်\t${whoGets(b.now,name)}${it?'\n'+it:''}\n--------------------\nစုစုပေါင်း\t${whoGets(b.after,name)}\n====================`}
 function itTotal(k,net,label){const it=itText(k);if(!it)return'';const sm=itemsOf(k).reduce((a,x)=>a+x.amt,0);return `\n${it}\n--------------------\nစုစုပေါင်း\t${whoGets(net+sm,label)}\n====================`}
@@ -1065,17 +1068,16 @@ function bulkParse(txt){const c=calc(D()),cands=[...regNames().map(n=>[n,n]),...
     if(m)rest=rest.replace(m[0],' ');rest=rest.replace(/Ks|ကျပ်|[-:=\t,|\/]+/gi,' ').replace(/\s+/g,' ').trim();
     const low=line.toLowerCase();let lbl,sg;
     if(/k\s*pay|kpay|wave|ငွေလွှဲ/.test(low)){if(/ပေးပြီး|ကိုယ်ပို့|ပို့ပေး/.test(line)||(/ပေး/.test(line)&&!/ရ/.test(line))){lbl='KPay ပေးပြီး';sg=-1}else{lbl='KPay ရပြီး';sg=1}}
-    else if(/ပေးရန်/.test(line)){lbl='ပေးရန်ကျန်';sg=1}
-    else if(/ရရန်/.test(line)){lbl='ရရန်ကျန်';sg=-1}
-    else{lbl=rest||'အခြား';sg=/ပေး/.test(line)?1:-1}
-    return{line,k:best?best[0]:'',who:best?best[1]:'',lbl,amt,sg,ok:!!best&&amt>0}})}
+    else{const r2=rest.replace(/ပေးရန်(ကျန်)?|ရရန်(ကျန်)?/g,' ').replace(/\s+/g,' ').trim();
+      if(/ပေးရန်/.test(line)){lbl=r2||'ပေးရန်ကျန်';sg=1}else if(/ရရန်/.test(line)){lbl=r2||'ရရန်ကျန်';sg=-1}else{lbl=r2||'အခြား';sg=/ပေး/.test(line)?1:-1}}
+    return{line,k:best?best[0]:'',who:best?best[1]:'',lbl,amt,sg,cu:!IT.some(([l])=>l===lbl)?1:0,ok:!!best&&amt>0}})}
 function bulkCard(d){if(d.final)return'';
   return `<div class="card" style="margin:10px 0;padding:10px 12px;border:2px dashed var(--blue)">
   <button data-bulk="t" style="border:0;background:none;padding:0;font-weight:700;font-size:16px;color:var(--ink)">${bulkOpen?'▾':'▸'} 📥 စာရင်းအများကြီး တစ်ခါတည်း ထည့်ရန် (Paste)</button>
   ${bulkOpen?`<p class="hint" style="margin:6px 0">တစ်ကြောင်းကို တစ်ခု — <b>နာမည် + ရရန် / ပေးရန် / KPay / အခြားနာမည် + ငွေ</b><br>ဥပမာ —<br><code>Ko Win Moe ရရန် 3,000</code><br><code>Daw Gaw KPay 10000</code><br><code>Thet Naing Oo ပေးရန် 5k</code><br><code>Aung Hlaing Win ဖုန်းဘေလ် 1000</code></p>
   <textarea id="bulkIn" rows="6" placeholder="ဒီမှာ Paste လုပ်ပါ" style="width:100%">${esc(bulkPrev?bulkPrev.txt:'')}</textarea>
   <div class="row" style="margin-top:6px"><button class="pri" data-bulk="p">🔍 စစ်ကြည့်မည်</button>${bulkPrev?'<button data-bulk="c">ရှင်းမည်</button>':''}</div>
-  ${bulkPrev?`<div class="scroll" style="margin-top:8px"><table style="font-size:13px"><thead><tr><th>နာမည်</th><th>အမျိုးအစား</th><th class="r">ငွေ</th><th></th></tr></thead><tbody>${bulkPrev.rows.map(r=>`<tr style="${r.ok?'':'background:color-mix(in srgb,var(--red) 12%,var(--bg))'}"><td>${r.who?esc(r.who):`<span class="neg">⚠ နာမည်မတွေ့</span>`}</td><td>${esc(r.lbl)}</td><td class="r num">${r.amt?fmt(r.amt):'<span class="neg">⚠ ငွေမပါ</span>'}</td><td class="hint" style="font-size:11px">${esc(r.line)}</td></tr>`).join('')}</tbody></table></div>
+  ${bulkPrev?`<div class="scroll" style="margin-top:8px"><table style="font-size:13px"><thead><tr><th>နာမည်</th><th>အမျိုးအစား</th><th class="r">ငွေ</th><th></th></tr></thead><tbody>${bulkPrev.rows.map(r=>`<tr style="${r.ok?'':'background:color-mix(in srgb,var(--red) 12%,var(--bg))'}"><td>${r.who?esc(r.who):`<span class="neg">⚠ နာမည်မတွေ့</span>`}</td><td>${esc(r.lbl)}${r.cu?` <span class="hint">(${r.sg<0?'ဒိုင်':'သူ'} ရရန်)</span>`:''}</td><td class="r num">${r.amt?fmt(r.amt):'<span class="neg">⚠ ငွေမပါ</span>'}</td><td class="hint" style="font-size:11px">${esc(r.line)}</td></tr>`).join('')}</tbody></table></div>
   <button class="pri" data-bulk="a" style="width:100%;margin-top:8px;min-height:48px;background:var(--ok);border-color:var(--ok)">✅ မှန်တာ ${bulkPrev.rows.filter(r=>r.ok).length} ခု ထည့်မည်${bulkPrev.rows.some(r=>!r.ok)?` (⚠ ${bulkPrev.rows.filter(r=>!r.ok).length} ခု ကျော်မယ်)`:''}</button>`:''}`:''}</div>`}
 function slipsView(c){const d=D(),arr=Object.entries(c.people).sort((a,b)=>b[1].bet-a[1].bet);
   const L=[];[['ko','ကော်စား'],['to','ကြားထိုး']].forEach(([t,l])=>arr.filter(([n])=>pType(S.people[n])===t).forEach(([n])=>L.push([n,l,slip(n),`data-slip="${esc(n)}"`])));
@@ -1084,9 +1086,9 @@ function slipsView(c){const d=D(),arr=Object.entries(c.people).sort((a,b)=>b[1].
   const keyOf=a=>{let m=a.match(/data-slip="([^"]*)"/);if(m)return m[1].replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#39;/g,"'");if(a.includes('cpUp'))return'#up';m=a.match(/data-pslip="(\d+)"/);return m?'#p:'+sharesOf(d)[+m[1]].name:''};
   const ed=itemEdit&&(S.pays||[]).find(x=>x.id===itemEdit);
   const form=k=>{const e=ed&&ed.name===k?ed:null,ti=e?IT.findIndex(([l,sg])=>l===e.lbl&&sg===Math.sign(e.amt)):0,oi=e&&ti<0?(e.amt<0?4:5):ti;
-    return `<div style="margin-top:8px">${itemsOf(k).map(x=>`<div class="row" style="justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line,#ccd);${ed&&ed.id===x.id?'background:color-mix(in srgb,var(--blue) 12%,var(--bg))':''}"><span>${esc(itLbl(x))}</span><span style="white-space:nowrap"><b class="num">${fmt(Math.abs(x.amt))}</b> <button class="sm" data-itedit="${esc(x.id)}">✏️</button><button class="sm" data-unpay="${esc(x.id)}" style="color:var(--red)">🗑</button></span></div>`).join('')}
+    return `<div style="margin-top:8px">${itemsOf(k).map(x=>`<div class="row" style="justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line,#ccd);${ed&&ed.id===x.id?'background:color-mix(in srgb,var(--blue) 12%,var(--bg))':''}"><span>${esc(itLbl(x))}${itCustom(x)?` <span class="hint">(${x.amt<0?'ဒိုင်':'သူ'} ရရန်)</span>`:''}</span><span style="white-space:nowrap"><b class="num">${fmt(Math.abs(x.amt))}</b> <button class="sm" data-itedit="${esc(x.id)}">✏️</button><button class="sm" data-unpay="${esc(x.id)}" style="color:var(--red)">🗑</button></span></div>`).join('')}
     <div class="row" style="gap:4px;margin-top:6px"><select data-itt="${esc(k)}" style="min-height:38px;flex:1 1 130px">${IT.map(([l],i)=>`<option value="${i}"${i===oi?' selected':''}>${l}</option>`).join('')}</select>
-    <input data-itn="${esc(k)}" placeholder="နာမည် (အခြားအတွက်)" value="${e&&ti<0?esc(e.lbl):''}" style="min-height:38px;flex:1 1 120px">
+    <input data-itn="${esc(k)}" placeholder="စာရင်းနာမည် (ဥပမာ ဖုန်းဘေလ်)" value="${e&&ti<0?esc(e.lbl):''}" style="min-height:38px;flex:1 1 120px">
     <input data-ita="${esc(k)}" inputmode="numeric" placeholder="ငွေ" value="${e?Math.abs(e.amt):''}" style="min-height:38px;width:100px">
     <button class="sm pri" data-itadd="${esc(k)}">${e?'💾 Save':'➕ ထည့်'}</button>${e?'<button class="sm" data-itcancel="1">မပြင်တော့</button>':''}</div></div>`};
   const SH=sharesOf(d),sd=sentOf(),nz=t=>(t||'').toLowerCase().replace(/\s+/g,''),upN=c.u.name||'အပေါ်ဒိုင်';
@@ -1264,7 +1266,7 @@ document.addEventListener('click',e=>{
     if(a==='t')bulkOpen=!bulkOpen;
     else if(a==='c')bulkPrev=null;
     else if(a==='p'){const txt=$('#bulkIn').value;if(!txt.trim()){toast('စာ Paste လုပ်ပါ');return}bulkPrev={txt,rows:bulkParse(txt)}}
-    else if(a==='a'&&bulkPrev){const ok=bulkPrev.rows.filter(r=>r.ok);S.pays=S.pays||[];ok.forEach((r,i)=>S.pays.push({id:Date.now()+'-'+i,name:r.k,date:S.cur,amt:r.amt*r.sg,lbl:r.lbl}));bulkPrev=null;save();toast(ok.length+' ခု ထည့်ပြီး')}
+    else if(a==='a'&&bulkPrev){const ok=bulkPrev.rows.filter(r=>r.ok);S.pays=S.pays||[];ok.forEach((r,i)=>S.pays.push({id:Date.now()+'-'+i,name:r.k,date:S.cur,amt:r.amt*r.sg,lbl:r.lbl,cu:r.cu}));bulkPrev=null;save();toast(ok.length+' ခု ထည့်ပြီး')}
     render();return}
   if(t.dataset.rps){const k=t.dataset.rps,txt=rpSlip(k);if(!txt)return;copy(txt);sentOf()[k]=Date.now();save();render();toast('ရှင်းတမ်း Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ');return}
   if(t.dataset.showsent){showSent=!showSent;render();return}
@@ -1272,8 +1274,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.itedit){itemEdit=t.dataset.itedit;render();return}
   if(t.dataset.itcancel){itemEdit='';render();return}
   if(t.dataset.itadd){const k=t.dataset.itadd,q=a=>document.querySelector(`[data-${a}="${CSS.escape(k)}"]`);const v=Math.abs(+norm(q('ita').value.trim().replace(/,/g,''))||0);if(!v){toast('ငွေပမာဏ ထည့်ပါ');q('ita').focus();return}
-    const [l,sg]=IT[+q('itt').value],other=+q('itt').value>=4,nm=q('itn').value.trim();if(other&&!nm){toast('နာမည် ထည့်ပါ');q('itn').focus();return}
-    const rec={name:k,date:S.cur,amt:v*sg,lbl:other?nm:l};S.pays=S.pays||[];
+    const [l,sg]=IT[+q('itt').value],other=+q('itt').value>=4,nm=q('itn').value.trim();if(other&&!nm){toast('စာရင်းနာမည် ထည့်ပါ');q('itn').focus();return}
+    const rec={name:k,date:S.cur,amt:v*sg,lbl:nm||l,cu:nm?1:0};S.pays=S.pays||[];
     if(itemEdit){const x=S.pays.find(y=>y.id===itemEdit);if(x)Object.assign(x,rec);itemEdit='';toast('ပြင်ပြီး')}else{S.pays.push({id:Date.now()+'',...rec});toast(rec.lbl+' ထည့်ပြီး')}
     save();render();return}
   if(t.dataset.rv!==undefined){resView=resView===t.dataset.rv?'':t.dataset.rv;render();return}
