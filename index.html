@@ -194,8 +194,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.26';
+const APP_VER='3.27';
 const CHANGES=[
+ ['3.27','Reply စာမှာ ကော် · Net မပါတော့ (ရှင်းတမ်းမှာပဲ ပါ)'],
  ['3.26','Ledger အပေါ်မှာ စုစုပေါင်းထိုးငွေ · အပေါ်ဒိုင်တင်ငွေ · လက်ကျန်ငွေ (ထိုးသားကော် မပြတော့)'],
  ['3.25','Reply ခလုတ်ကို အပေါ် Save ဘေးမှာလည်း ထား'],
  ['3.24','ငွေအကြီးတွေကို သိန်းနဲ့ပါပြ၊ ရ/ပေး ကို အရောင်နဲ့စာနဲ့ပြ၊ Reply နဲ့ ကွက်စာရင်းမှာ ကော် · Net ပါ'],
@@ -699,8 +700,8 @@ function netLines(name,k){const p=calcK(k).people[name];if(!p)return'';const cm=
   return `\nကော်${p.adj!=null?' (လျော့)':` ${p.pct}%`} ${fmt(cm)}\nNet ${fmt(p.owe)}${lkT(p.owe)}`}
 function replyText(r){const f=S.settings.replyFmt||'m',tn=r.preN+r.nowN,ta=r.preA+r.nowA;
   if(f==='s')return `✅ ok ${r.nowN}\nTotal ${tn} Ok 🙏`;
-  if(f==='m')return `✅ ok ${r.nowN} (${fmt(r.nowA)})\nTotal ${tn} (${fmt(ta)}${lkT(ta)})${netLines(r.name,r.k)}\nOk 🙏`;
-  return `${r.name}\n${dmy(r.k)}\nအရင် ${r.preN} စောင် · ${fmt(r.preA)}\n✅ ခု ${r.nowN} စောင် · ${fmt(r.nowA)}\nTotal ${tn} စောင် · ${fmt(ta)}${lkT(ta)}${netLines(r.name,r.k)}\nOk 🙏`}
+  if(f==='m')return `✅ ok ${r.nowN} (${fmt(r.nowA)})\nTotal ${tn} (${fmt(ta)}${lkT(ta)}) Ok 🙏`;
+  return `${r.name}\n${dmy(r.k)}\nအရင် ${r.preN} စောင် · ${fmt(r.preA)}\n✅ ခု ${r.nowN} စောင် · ${fmt(r.nowA)}\nTotal ${tn} စောင် · ${fmt(ta)}${lkT(ta)} Ok 🙏`}
 function replyCard(){const r=lastReply;if(!r||r.k!==S.cur)return'';const f=S.settings.replyFmt||'m';
   return `<div class="card" style="margin:0 0 12px;border:2px solid var(--ok);background:var(--bg);padding:12px 14px">
   <div class="row" style="justify-content:space-between"><b>↩ ${esc(r.name)} ကို Reply</b><button class="sm" id="replyX" aria-label="ပိတ်">✕</button></div>
