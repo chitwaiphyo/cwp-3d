@@ -193,8 +193,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.40';
+const APP_VER='3.41';
 const CHANGES=[
+ ['3.41','အပေါ်ဒိုင် / ဒိုင်စား ရှင်းတမ်း ထိပ်က နာမည် ဖြုတ်'],
  ['3.40','ရှင်းတမ်းမှာ "ထိုးသားနာမည် ရရန် / ဒိုင် ရရန်" လို့ ပြ'],
  ['3.39','Ledger မှာ ကိုယ်စား စာရင်း Report ကူးခလုတ်၊ Account တစ်ခု = Device တစ်ခု (တခြား Device က ဝင်ရင် ဒီဘက်က အလိုလို ပိတ်)'],
  ['3.38','ရှင်းတမ်း Tab — စုစုပေါင်းဇယားတစ်ခုတည်း၊ တစ်ယောက်ချင်း/အပေါ်ဒိုင်/ဒိုင်စား ရှင်းတမ်းထုတ် ခလုတ် ဇယားထဲမှာ၊ ရှင်းတမ်းမှာ စောင်ရေ နဲ့ ဆ/တွတ်နှုန်း'],
@@ -927,7 +928,7 @@ function bookSlip(title,amt,pct,rate,tote,c,w,heldOf,extra,lbl='တင်ငွ�
   const{dA,tA,dP,tP,net}=bookRow(amt,pct,rate,tote,c,w,heldOf),after=amt*(1-pct/100);
   const L=[[lbl,amt],[`ကော်နှုတ်ပြီး (${pct}%)`,after]];
   if(w)L.push(['ဒဲ့',dA],['ဒဲ့ လျော်ငွေ',dP],['တွတ်',tA],['တွတ်လျော်ငွေ',tP],['လျော်ငွေပေါင်း',dP+tP],['အသားတင်ရှုံး/မြတ်',net]);
-  return{net,text:slipBody(`${title}\n${dmy(S.cur)} (${w||'မထွက်သေး'})`,L)+(extra?extra(net):'')}}
+  return{net,text:slipBody(`${dmy(S.cur)} (${w||'မထွက်သေး'})`,L)+(extra?extra(net):'')}}
 function upSlip(){const c=calc(D()),u=c.u;
   return bookSlip(`${u.name||'အပေါ်ဒိုင်'} (အလျှံတင်)`,c.lay,c.upPct,+u.rate,u.tote,c,c.w,n=>c.excess[n]||0,null,'အလျှံတင်').text}
 function partSlip(x){const d=D(),c=calc(d);let held=0;for(const n in c.nums)held+=c.nums[n]-(c.excess[n]||0);
