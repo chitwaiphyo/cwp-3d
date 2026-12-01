@@ -196,8 +196,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.50';
+const APP_VER='3.51';
 const CHANGES=[
+ ['3.51','ထီထွက်ရက်ဘေးမှာ ထွက်ဂဏန်း ပြ (မထွက်သေးရင် 0)'],
  ['3.50','အကြမ်းဇယား စာလုံးကြီး/ရှင်း၊ ထွက်ဂဏန်းကို ဇယားထဲ တန်းထည့်၊ ရက်စွဲဘေး (ကွက်) ရေ'],
  ['3.49','ဒီနေ့ အကြမ်း — ဇယားပုံစံ (အပေါ်ဒိုင်တင် · ဒိုင်စား · စုစုပေါင်း) အရောင်နဲ့၊ ရရန်/ပေးရန်/KPay စာရင်းအများကြီး Paste ထည့်'],
  ['3.48','ပွဲကို အသေမှတ် (Lock) ခလုတ် — Lock ပြီးရင် ပြင်မရ၊ ရက်စွဲတစ်ခုချင်း သီးသန့် (နောက်ရက်ကို ဘာမှ မသယ်)'],
@@ -656,7 +657,7 @@ function tabOrderCard(){const o=tabOrder(),lbl=k=>TABS.find(t=>t[0]===k)[1];
   <div class="row" style="margin-top:8px"><button class="sm" id="tabReset">မူလအတိုင်း ပြန်ထား</button></div></section>`}
 function renderHead(){
   const keys=Object.keys(S.draws).sort().reverse();
-  $('#drawSel').innerHTML=keys.map(k=>`<option value="${esc(k)}"${k===S.cur?' selected':''}>${esc(k)} (${S.draws[k].entries.length} ကွက်)</option>`).join('');
+  $('#drawSel').innerHTML=keys.map(k=>`<option value="${esc(k)}"${k===S.cur?' selected':''}>${esc(k)} (${esc(S.draws[k].win||'0')})</option>`).join('');
   const c=calc(D());
   $('#stats').innerHTML=`
     <div class="stat"><b>စုစုပေါင်း ထိုးငွေ</b><span class="num">${fmtL(c.total)}</span></div>
