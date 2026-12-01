@@ -196,8 +196,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.56';
+const APP_VER='3.57';
 const CHANGES=[
+ ['3.57','ရ/ပေး စာရင်းချုပ်မှာ 📤 ပို့ရန် ခလုတ် — ပို့ပြီး/ပို့ရန်ကျန် ပြ'],
  ['3.56','ရရန်/ပေးရန် မရှိသူ (0) ကို Report တွေမှာ အလိုလို ဖျောက်'],
  ['3.55','ကြားထိုး (ကော်မရှိ) ရှင်းတမ်းမှာ ကော်နှုတ်ပြီး ကြောင်း မထည့်'],
  ['3.54','ရှင်းတမ်း Report မှာ ( ) မသုံးတော့ — ဒိုင် ရရန် / နာမည် ရရန် လို့ပဲ ပြ'],
@@ -354,7 +355,7 @@ async function flush(){
   if(!db||!uid||locked)return;if(flushing){clearTimeout(saveT);saveT=setTimeout(flush,400);return}
   flushing=true;const dk=[...dirty],md=metaDirty;dirty.clear();metaDirty=false;const done=[];
   try{const u=db.collection('ledger3d').doc(uid),ops=[];
-    if(md)ops.push(b=>b.set(u.collection('app').doc('meta'),enc({settings:S.settings,people:S.people,cur:S.cur,pays:S.pays||[]})));
+    if(md)ops.push(b=>b.set(u.collection('app').doc('meta'),enc({settings:S.settings,people:S.people,cur:S.cur,pays:S.pays||[],sent:S.sent||{}})));
     for(const k of dk){const r=u.collection('draws').doc(k),keys=[...synced.keys()].filter(x=>x.startsWith(k+'|'));
       if(!S.draws[k]){ops.push(b=>b.delete(r));for(const key of keys){const sid=key.slice(k.length+1);ops.push(b=>b.delete(r.collection('slips').doc(sid)));done.push([key,null])}continue}
       ops.push(b=>b.set(r,enc(drawHead(S.draws[k]))));
@@ -386,7 +387,7 @@ function listen(){
       listenSlips(id);ch=true});
     if(ch){fix();reRender()}}));
   unsub.push(u.collection('app').doc('meta').onSnapshot(d=>{if(d.metadata.hasPendingWrites||!d.exists)return;const m=dec(d.data());
-    S.settings=m.settings||S.settings;S.people=m.people||{};S.pays=m.pays||[];fix();reRender()}));
+    S.settings=m.settings||S.settings;S.people=m.people||{};S.pays=m.pays||[];S.sent=m.sent||S.sent||{};fix();reRender()}));
   Object.keys(S.draws).forEach(listenSlips);
 }
 async function boot(user){
@@ -396,7 +397,7 @@ async function boot(user){
     const GO=navigator.onLine?undefined:{source:'cache'};
     const [m,ds]=await Promise.all([u.collection('app').doc('meta').get(GO),u.collection('draws').get(GO)]);
     let cache=null,old=null;try{cache=JSON.parse(localStorage.getItem(KEY+'-'+uid))}catch(e){}try{old=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-    const md=m.exists?dec(m.data()):{};S={settings:md.settings,people:md.people,cur:md.cur,pays:md.pays||[],draws:{}};
+    const md=m.exists?dec(m.data()):{};S={settings:md.settings,people:md.people,cur:md.cur,pays:md.pays||[],sent:md.sent||{},draws:{}};
     let migrated=0;
     await Promise.all(ds.docs.map(async doc=>{const k=doc.id,h=dec(doc.data());
       const d=S.draws[k]={win:h.win||'',closed:h.closed||[],adj:h.adj||{},...(Array.isArray(h.sends)?{sends:h.sends}:{}),entries:[],slips:[]};if(Array.isArray(h.shares))d.shares=h.shares;
@@ -1022,21 +1023,26 @@ function dayCard(c){const w=c.w,arr=Object.values(c.people),sm=k=>arr.reduce((a,
 let openSum='',resView='',itemEdit='',comboI=0;
 function rpRows(c){const nz=t=>(t||'').toLowerCase().replace(/\s+/g,''),rows=[];
   const ppl=Object.entries(c.people).sort((a,b)=>(pType(S.people[a[0]])==='ko'?0:1)-(pType(S.people[b[0]])==='ko'?0:1)||b[1].bet-a[1].bet);
-  ppl.forEach(([n])=>rows.push([n,bal(n).after]));
+  ppl.forEach(([n])=>rows.push([n,bal(n).after,'n:'+n]));
   const sh=sharesOf(D()),upN=c.lay?(c.u.name||'အပေါ်ဒိုင်'):'';let upV=c.lay?bal('#up').after:0,used=false;
-  const P=sh.map(x=>{let v=bal('#p:'+x.name).after,l=x.name;if(c.lay&&nz(x.name)===nz(upN)){v+=upV;used=true}return[l,v]});
-  if(c.lay&&!used)rows.push([upN,upV]);P.forEach(r=>rows.push(r));return rows.filter(([,v])=>Math.round(v)!==0)}
+  const P=sh.map((x,i)=>{let v=bal('#p:'+x.name).after,l=x.name,k='p:'+i;if(c.lay&&nz(x.name)===nz(upN)){v+=upV;used=true;k='c:'+i}return[l,v,k]});
+  if(c.lay&&!used)rows.push([upN,upV,'up']);P.forEach(r=>rows.push(r));return rows.filter(([,v])=>Math.round(v)!==0)}
+function rpSlip(k){const [t,a]=[k.slice(0,k.indexOf(':')>0?k.indexOf(':'):k.length),k.slice(k.indexOf(':')+1)],SH=sharesOf(D());
+  return t==='n'?slip(a):t==='up'?upSlip():t==='p'?partSlip(SH[+a]):t==='c'?comboSlip(SH[+a]):''}
+const sentOf=()=>((S.sent=S.sent||{})[S.cur]=S.sent[S.cur]||{});
 const acB=v=>Math.round(v)===0?'-':v<0?`(${fmtN(-v)})`:fmtN(v);
 function rpText(c){const r=rpRows(c),rin=r.reduce((a,[,v])=>a+(v<0?-v:0),0),out=r.reduce((a,[,v])=>a+(v>0?v:0),0);
   return `${dmy(S.cur)} (${c.w||'0'})\tရ/ပေး\n`+r.map(([n,v])=>`${n}\t${acB(v)}`).join('\n')+`\n----------------------\nရရန် စုစုပေါင်း\t${fmt(rin)}\nပေးရန် စုစုပေါင်း\t${fmt(out)}\n======================\nအသားတင်\t${Math.round(rin-out)===0?'-':(rin>=out?'ရရန် ':'ပေးရန် ')+fmt(Math.abs(rin-out))}`}
 function rpCard(c){const r=rpRows(c);if(!r.length||!c.w)return'';const rin=r.reduce((a,[,v])=>a+(v<0?-v:0),0),out=r.reduce((a,[,v])=>a+(v>0?v:0),0),net=rin-out;
   return `<h3 style="margin:22px 0 8px">📒 ${esc(dmy(S.cur))} (${esc(c.w)}) ရ/ပေး စာရင်းချုပ်</h3>
   <div class="scroll" style="border-radius:14px;box-shadow:0 2px 10px rgba(20,30,60,.12);border:1px solid color-mix(in srgb,var(--ink) 14%,transparent)"><table class="dk" style="border-collapse:collapse;width:100%;margin:0">
-  <thead><tr><th style="padding:9px 10px;background:#1d2b4f;color:#fff;text-align:left">${esc(dmy(S.cur))} (${esc(c.w)})</th><th style="padding:9px 10px;background:#1d2b4f;color:#fff;text-align:right">ရ/ပေး</th></tr></thead>
-  <tbody>${r.map(([n,v],i)=>`<tr style="background:${i%2?'color-mix(in srgb,var(--ink) 4%,var(--bg))':'var(--bg)'}"><td style="font-weight:600">${esc(n)}</td><td class="num dk-n" style="text-align:right;color:${Math.round(v)===0?'inherit':v<0?'var(--ok)':'var(--red)'}">${acB(v)}</td></tr>`).join('')}
-  <tr style="border-top:2px solid color-mix(in srgb,var(--ink) 30%,transparent)"><td>ရရန် စုစုပေါင်း <span class="hint">(ကွင်း)</span></td><td class="num dk-n" style="text-align:right;color:var(--ok)">${fmtN(rin)}</td></tr>
-  <tr><td>ပေးရန် စုစုပေါင်း</td><td class="num dk-n" style="text-align:right;color:var(--red)">${fmtN(out)}</td></tr>
-  <tr style="background:color-mix(in srgb,${net<0?'var(--red)':'var(--ok)'} 14%,var(--bg))"><td><b>အသားတင်</b></td><td class="num dk-n" style="text-align:right;font-size:1.1em"><b style="color:${net<0?'var(--red)':'var(--ok)'}">${net<0?'ပေးရန် ':'ရရန် '}${fmtN(Math.abs(net))}</b></td></tr></tbody></table></div>
+  <thead><tr><th style="padding:9px 10px;background:#1d2b4f;color:#fff;text-align:left">${esc(dmy(S.cur))} (${esc(c.w)})</th><th style="padding:9px 10px;background:#1d2b4f;color:#fff;text-align:right">ရ/ပေး</th><th style="padding:9px 6px;background:#1d2b4f;color:#fff;text-align:right;white-space:nowrap">ပို့ပြီး ${r.filter(x=>sentOf()[x[2]]).length}/${r.length}</th></tr></thead>
+  <tbody>${r.map(([n,v,k],i)=>{const sd=sentOf()[k];return `<tr style="background:${sd?'color-mix(in srgb,var(--ok) 9%,var(--bg))':i%2?'color-mix(in srgb,var(--ink) 4%,var(--bg))':'var(--bg)'}"><td style="font-weight:600">${esc(n)}</td><td class="num dk-n" style="text-align:right;color:${Math.round(v)===0?'inherit':v<0?'var(--ok)':'var(--red)'}">${acB(v)}</td>
+   <td style="text-align:right;white-space:nowrap;padding:4px 6px">${sd?`<button class="sm" data-rps="${esc(k)}" style="background:var(--ok);border-color:var(--ok);color:#fff">✅ ပို့ပြီး</button><button class="sm" data-rpu="${esc(k)}" title="ပြန်ဖြုတ်" style="padding:0 6px">↺</button>`:`<button class="sm pri" data-rps="${esc(k)}">📤 ပို့ရန်</button>`}</td></tr>`}).join('')}
+  <tr style="border-top:2px solid color-mix(in srgb,var(--ink) 30%,transparent)"><td>ရရန် စုစုပေါင်း <span class="hint">(ကွင်း)</span></td><td class="num dk-n" style="text-align:right;color:var(--ok)">${fmtN(rin)}</td><td></td></tr>
+  <tr><td>ပေးရန် စုစုပေါင်း</td><td class="num dk-n" style="text-align:right;color:var(--red)">${fmtN(out)}</td><td></td></tr>
+  <tr style="background:color-mix(in srgb,${net<0?'var(--red)':'var(--ok)'} 14%,var(--bg))"><td><b>အသားတင်</b></td><td class="num dk-n" style="text-align:right;font-size:1.1em"><b style="color:${net<0?'var(--red)':'var(--ok)'}">${net<0?'ပေးရန် ':'ရရန် '}${fmtN(Math.abs(net))}</b></td><td></td></tr></tbody></table></div>
+  ${r.some(x=>!sentOf()[x[2]])?`<p class="hint" style="margin:6px 2px 0">📤 ပို့ရန်ကျန် — ${r.filter(x=>!sentOf()[x[2]]).map(x=>esc(x[0])).join('၊ ')}</p>`:'<p style="margin:6px 2px 0;color:var(--ok);font-weight:700">✅ အကုန် ပို့ပြီးပါပြီ</p>'}
   <p class="hint" style="margin:6px 2px 0;font-size:12px">(ကွင်း) = ဒိုင်က ရရန် (အစိမ်း)၊ ကွင်းမပါ = ဒိုင်က ပေးရန် (အနီ)။ ရရန်ကျန်/KPay စတဲ့ ထည့်ထားတာတွေ ပေါင်းပြီးသားပါ။</p>
   <div class="row" style="margin-top:8px;gap:8px"><button id="cpRP">📋 ရ/ပေး Copy</button><button id="cpDay">📋 အချုပ် Copy</button><button id="cpAllRep" class="pri">📋 အချုပ် + ရ/ပေး Copy</button>${navigator.share?'<button id="shRep">📤 Note / Share</button>':''}</div>`}
 function obCard(){const ps=parties(),allP=[...new Set([...regNames(),'#up',...curShares().map(x=>'#p:'+x.name),...ps.map(x=>x.k)])],opens=(S.pays||[]).filter(x=>x.open);
@@ -1255,6 +1261,8 @@ document.addEventListener('click',e=>{
     else if(a==='p'){const txt=$('#bulkIn').value;if(!txt.trim()){toast('စာ Paste လုပ်ပါ');return}bulkPrev={txt,rows:bulkParse(txt)}}
     else if(a==='a'&&bulkPrev){const ok=bulkPrev.rows.filter(r=>r.ok);S.pays=S.pays||[];ok.forEach((r,i)=>S.pays.push({id:Date.now()+'-'+i,name:r.k,date:S.cur,amt:r.amt*r.sg,lbl:r.lbl}));bulkPrev=null;save();toast(ok.length+' ခု ထည့်ပြီး')}
     render();return}
+  if(t.dataset.rps){const k=t.dataset.rps,txt=rpSlip(k);if(!txt)return;copy(txt);sentOf()[k]=Date.now();save();render();toast('ရှင်းတမ်း Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ');return}
+  if(t.dataset.rpu){delete sentOf()[t.dataset.rpu];save();render();return}
   if(t.dataset.itedit){itemEdit=t.dataset.itedit;render();return}
   if(t.dataset.itcancel){itemEdit='';render();return}
   if(t.dataset.itadd){const k=t.dataset.itadd,q=a=>document.querySelector(`[data-${a}="${CSS.escape(k)}"]`);const v=Math.abs(+norm(q('ita').value.trim().replace(/,/g,''))||0);if(!v){toast('ငွေပမာဏ ထည့်ပါ');q('ita').focus();return}
