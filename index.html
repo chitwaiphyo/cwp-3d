@@ -176,8 +176,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.11';
+const APP_VER='3.12';
 const CHANGES=[
+ ['3.12','Reply စာမှာ ✅ နဲ့ 🙏'],
  ['3.11','App က Copy ကူးတဲ့ Reply / ခေါင်းချိုး / ရှင်းတမ်း စာတွေ စာရင်းထဲ ပြန်မဝင်တော့'],
  ['3.10','Tab အစီအစဉ် ကိုယ်တိုင် ရွှေ့နိုင် (ဆက်တင်)'],
  ['3.9','စာရင်းသွင်း — အပေါ်ပိုင်း ကျစ်လစ်ပြီး အမြဲပေါ်၊ စာရင်း Box ပဲ Scroll၊ Paste လုပ်တာနဲ့ အောက်ဆုံးကို အလိုလို ရွေ့'],
@@ -326,7 +327,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 let appCopied=[];try{appCopied=JSON.parse(localStorage.getItem(KEY+'-ac'))||[]}catch(e){}
 const nrm=t=>String(t||'').replace(/\s+/g,' ').trim();
 function markCopied(t){appCopied=[nrm(t),...appCopied.filter(x=>x!==nrm(t))].slice(0,20);try{localStorage.setItem(KEY+'-ac',JSON.stringify(appCopied))}catch(e){}}
-const isAppCopied=t=>appCopied.includes(nrm(t))||/^\s*ok\s+\d+.*\n\s*total\s+\d+/i.test(t);
+const isAppCopied=t=>appCopied.includes(nrm(t))||/^\s*(✅\s*)?ok\s+\d+.*\n\s*total\s+\d+/i.test(t);
 async function copy(text){markCopied(text);try{await navigator.clipboard.writeText(text);toast('ကူးပြီးပါပြီ')}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('ကူးပြီးပါပြီ')}catch(_){toast('ကူးမရပါ')}ta.remove()}}
 
 /* ---------- bettor terms ---------- */
@@ -649,9 +650,9 @@ function makeReply(n){const rows=savedRows(D(),n);if(!rows.length)return null;co
   return{name:n,k:S.cur,preN:rows.length-nowN,preA:all-nowA,nowN,nowA}}
 const RFMT=[['m','ငွေပါ'],['s','တိုတို'],['l','အပြည့်']];
 function replyText(r){const f=S.settings.replyFmt||'m',tn=r.preN+r.nowN,ta=r.preA+r.nowA;
-  if(f==='s')return `ok ${r.nowN}\nTotal ${tn} Ok`;
-  if(f==='m')return `ok ${r.nowN} (${fmt(r.nowA)})\nTotal ${tn} (${fmt(ta)}) Ok`;
-  return `${r.name}\n${dmy(r.k)}\nအရင် ${r.preN} စောင် · ${fmt(r.preA)}\nခု ${r.nowN} စောင် · ${fmt(r.nowA)}\nTotal ${tn} စောင် · ${fmt(ta)} Ok`}
+  if(f==='s')return `✅ ok ${r.nowN}\nTotal ${tn} Ok 🙏`;
+  if(f==='m')return `✅ ok ${r.nowN} (${fmt(r.nowA)})\nTotal ${tn} (${fmt(ta)}) Ok 🙏`;
+  return `${r.name}\n${dmy(r.k)}\nအရင် ${r.preN} စောင် · ${fmt(r.preA)}\n✅ ခု ${r.nowN} စောင် · ${fmt(r.nowA)}\nTotal ${tn} စောင် · ${fmt(ta)} Ok 🙏`}
 function replyCard(){const r=lastReply;if(!r||r.k!==S.cur)return'';const f=S.settings.replyFmt||'m';
   return `<div class="card" style="margin:0 0 12px;border:2px solid var(--ok);background:var(--bg);padding:12px 14px">
   <div class="row" style="justify-content:space-between"><b>↩ ${esc(r.name)} ကို Reply</b><button class="sm" id="replyX" aria-label="ပိတ်">✕</button></div>
