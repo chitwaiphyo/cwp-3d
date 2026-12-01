@@ -81,7 +81,7 @@ td.r,th.r{text-align:end;white-space:nowrap}
 .bar i.x{background:color-mix(in srgb,#f59e0b 55%,transparent)}
 .bar i.p{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--red) 45%,transparent) 0 6px,transparent 6px 10px)}
 .lrows{display:grid;gap:4px}
-.lrow{display:grid;grid-template-columns:44px minmax(0,1fr) 78px;align-items:center;gap:8px;padding:3px 4px;border-radius:8px;cursor:pointer}
+.lrow{display:grid;grid-template-columns:44px minmax(0,1fr) 98px;align-items:center;gap:8px;padding:3px 4px;border-radius:8px;cursor:pointer}
 .lrow:hover{background:var(--paper)}.lrow.hit{background:color-mix(in srgb,#ffd166 40%,transparent)}
 .lrow .tag{grid-column:3;justify-self:end}
 .lnum{font-family:Outfit,sans-serif;font-weight:700;color:var(--blue);text-align:center;background:var(--paper);border-radius:999px;padding:2px 0}
@@ -127,7 +127,7 @@ body.ent main{padding:10px 12px 0}
 .ewrap{display:flex;flex-direction:column;max-width:760px;margin:auto}
 #slist{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 2px 16px;overscroll-behavior:contain}
 .ebar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) auto 90px;gap:10px;align-items:center;width:100%;text-align:start;margin-bottom:6px;padding:10px 12px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto 112px;gap:10px;align-items:center;width:100%;text-align:start;margin-bottom:6px;padding:10px 12px}
 .prow b{text-align:end}
 .srow{display:grid;grid-template-columns:36px minmax(0,1fr) 52px 52px;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:8px}
 .srow.pend{border:2px solid var(--ok)}
@@ -192,8 +192,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.22';
+const APP_VER='3.23';
 const CHANGES=[
+ ['3.23','App ထဲရော Report တိုင်းရော ငွေနောက်မှာ Ks'],
  ['3.22','Google Translate popup မပေါ်တော့'],
  ['3.21','Report မှာ "စီ" အစား Ks'],
  ['3.20','App နာမည် → 3D Ledger'],
@@ -252,7 +253,8 @@ const CHANGES=[
  ['1.0','စတင် — စာရင်းသွင်း၊ Limit / Cap / ပိတ်ကွက်၊ ပေါက်ဂဏန်း အလိုလိုတွက်']];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>Math.round(n).toLocaleString('en-US');
+const fmtN=n=>Math.round(n).toLocaleString('en-US');
+const fmt=n=>fmtN(n)+' Ks';
 const norm=s=>s.replace(/[၀-၉]/g,d=>String(d.charCodeAt(0)-0x1040));
 const sortD=n=>n.split('').sort().join('');
 const perms=n=>{const a=n.split(''),o=new Set();[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]].forEach(p=>o.add(p.map(i=>a[i]).join('')));return [...o]};
@@ -365,7 +367,7 @@ function typeDef(t){const st=S.settings;st.types=st.types||{};
 const tierPct=(bet,list)=>{let p=0;for(const [min,pct] of list)if(bet>=min)p=pct;return p};
 const pType=p=>p&&p.type==='ko'?'ko':'to';
 const pOwnMode=p=>p.mode==='F'||p.mode==='V'?p.mode:(p.mode===''?'':(p.comm==='T'?'V':(p.comm!==''&&p.comm!=null&&!isNaN(+p.comm)?'F':'')));
-const tierTxt=l=>l.map(([m,p])=>`${fmt(m)}+ → ${p}%`).join(' · ');
+const tierTxt=l=>l.map(([m,p])=>`${fmtN(m)}+ → ${p}%`).join(' · ');
 function terms(name){const p=S.people[name]||{},d=typeDef(pType(p));const num=v=>v!==''&&v!=null&&!isNaN(+v)?+v:null;
   const rate=num(p.rate)??+d.rate,tote=num(p.tote)??+d.tote,own=pOwnMode(p),m=own||d.mode;
   const list=(own==='V'&&Array.isArray(p.tiers)&&p.tiers.length?p.tiers:d.tiers).map(x=>x.slice()).sort((a,b)=>a[0]-b[0]);
@@ -532,7 +534,7 @@ function dupCheck(pv){
   for(const n in dup)pv.qs.push({id:++qid,dup:1,raw:`${n} — ${dup[n].length} ကွက်`,name:n,reasons:['ဒီကွက်တွေက စာရင်းထဲ ရှိပြီးသားနဲ့ တူနေပါတယ်။ Message ထပ်ကူးမိတာလား၊ အသစ် ထပ်ထိုးတာလား'],opts:[{label:'အသစ်ထပ်ထိုးတာ — ထည့်မည်',rows:dup[n]}]});
 }
 const summ=rows=>{if(!rows.length)return'—';const t=rows.reduce((a,b)=>a+b.amt,0);
-  return rows.length>6?`${rows.length} ကွက်၊ ${fmt(t)} ကျပ်`:rows.map(r=>`${r.num}${r.r?'R':''}=${fmt(r.amt)}`).join(', ')+` (${fmt(t)})`};
+  return rows.length>6?`${rows.length} ကွက်၊ ${fmt(t)}`:rows.map(r=>`${r.num}${r.r?'R':''}=${fmt(r.amt)}`).join(', ')+` (${fmt(t)})`};
 const closedAll=()=>S.settings.closedAll||[];
 const closedSet=()=>new Set([...D().closed,...closedAll()]);
 function parseNums(txt){const out=new Set();for(const raw of txt.split('\n')){const lx=lex(raw);if(!lx||!lx.toks)continue;const anyR=lx.toks.some(t=>t.R);
@@ -621,7 +623,7 @@ function vEntry(){
       ${q.dup?`<div class="row"><button data-skip="${q.id}">ထပ်ကူးမိတာ — မထည့်ပါ</button></div>`:`<div class="row" style="margin-top:6px"><input data-qedit="${q.id}" value="${esc(q.raw)}" style="flex:1;min-width:160px"><button data-reparse="${q.id}">ပြင်ပြီး ပြန်စစ်</button><button data-skip="${q.id}">ကျော်</button></div>`}
     </div>`).join('');
     pv=`<div class="card" style="margin-top:16px;background:var(--bg);border:2px solid var(--blue)">
-    <h2>စစ်ဆေးရန် — ${cv.rows.length} ကွက်၊ <span class="num">${fmt(cv.rows.reduce((a,b)=>a+b.amt,0))}</span> ကျပ်</h2>
+    <h2>စစ်ဆေးရန် — ${cv.rows.length} ကွက်၊ <span class="num">${fmt(cv.rows.reduce((a,b)=>a+b.amt,0))}</span></h2>
     ${preview.dupOf?`<div class="card" style="background:color-mix(in srgb,var(--red) 12%,var(--bg));border:2px solid var(--red);margin:10px 0"><b style="color:var(--red)">⚠ ဒီစာက ${esc(selP)} ရဲ့ ${esc(preview.dupOf)} နဲ့ အကြောင်းတိုင်း အကုန်တူနေပါတယ်</b><div class="hint">Viber မှာ တကယ် နှစ်ခါပို့တာဆိုရင် အောက်က ခလုတ်နဲ့ ထပ်ထည့်ပါ။ မှားကူးမိတာဆိုရင် ပယ်ဖျက် နှိပ်ပါ။</div></div>`:''}
     ${preview.qs.length?`<h2 style="font-size:17px;color:var(--red)">မေးခွန်း ${preview.qs.length} ခု — ဖြေပေးပါ</h2>${qs}`:''}
     ${tchk}
@@ -728,7 +730,7 @@ const sendSum=(arr,k)=>arr.slice(0,k).reduce((a,x)=>a+Object.values(x.items||{})
 function cutText(m,no,prev=0){const l=sortItems(m);if(!l.length)return'';const by={};l.forEach(([n,v])=>(by[v]=by[v]||[]).push(n));
   const lines=Object.keys(by).map(Number).sort((a,b)=>b-a).map(v=>by[v].length>1?`${by[v].sort().join(' ')}=${v} Ks`:`${by[v][0]}=${v} Ks`);
   const tot=l.reduce((a,x)=>a+x[1],0);
-  return `${dmy(S.cur)}-No(${no})\n=============\n`+lines.join('\n')+`\n---------------------\nTotal ${tot}`+(prev?`\nအရင် Total ${prev}\nစုစုပေါင်း ${prev+tot}`:'')}
+  return `${dmy(S.cur)}-No(${no})\n=============\n`+lines.join('\n')+`\n---------------------\nTotal ${tot} Ks`+(prev?`\nအရင် Total ${prev} Ks\nစုစုပေါင်း ${prev+tot} Ks`:'')}
 const chips=l=>`<div class="num" style="margin:8px 0;line-height:1.9;max-height:200px;overflow:auto">${l.map(([n,v])=>`<span style="display:inline-block;margin:0 14px 0 0"><b>${n}</b>=${fmt(v)}</span>`).join('')}</div>`;
 function cutCard(c){const st=S.settings,d=D(),pend=sortItems(c.pend),sends=d.sends||[],psum=pend.reduce((a,x)=>a+x[1],0);
   const tm=t=>{try{return new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
@@ -803,7 +805,7 @@ function vPeople(){
 }
 
 const dmy=k=>k.split('-').reverse().join('.');
-const acc=v=>Math.round(v)===0?'-':v<0?`(${fmt(-v)})`:fmt(v);
+const acc=v=>Math.round(v)===0?'-':v<0?`(${fmtN(-v)}) Ks`:fmt(v);
 const resDraws=()=>Object.keys(S.draws).filter(k=>/^\d{3}$/.test(S.draws[k].win||'')).sort();
 const partyLabel=k=>k==='#up'?(typeDef('up').name||'အပေါ်ဒိုင်'):k.startsWith('#p:')?k.slice(3)+' (ဒိုင်စား)':k;
 function partyNet(key,k){const d=S.draws[k],c=calcK(k);
