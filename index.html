@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="my">
+<html lang="my" translate="no" class="notranslate">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>3D Ledger</title>
+<meta name="google" content="notranslate">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1b2a4a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -191,8 +192,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.21';
+const APP_VER='3.22';
 const CHANGES=[
+ ['3.22','Google Translate popup မပေါ်တော့'],
  ['3.21','Report မှာ "စီ" အစား Ks'],
  ['3.20','App နာမည် → 3D Ledger'],
  ['3.19','Report တိုင်း ဂဏန်းနဲ့ ငွေကြား = ပဲ သုံး'],
