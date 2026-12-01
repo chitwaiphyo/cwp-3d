@@ -194,8 +194,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.28';
+const APP_VER='3.29';
 const CHANGES=[
+ ['3.29','Reply နောက်က Emoji ဖြုတ်၊ အောက်ဆုံးစာ ကိုယ်တိုင်ထည့်လို့ရ'],
  ['3.28','Reply စာမှာ သိန်း မပါတော့'],
  ['3.27','Reply စာမှာ ကော် · Net မပါတော့ (ရှင်းတမ်းမှာပဲ ပါ)'],
  ['3.26','Ledger အပေါ်မှာ စုစုပေါင်းထိုးငွေ · အပေါ်ဒိုင်တင်ငွေ · လက်ကျန်ငွေ (ထိုးသားကော် မပြတော့)'],
@@ -699,15 +700,17 @@ function makeReply(n){const rows=savedRows(D(),n);if(!rows.length)return null;co
 const RFMT=[['m','ငွေပါ'],['s','တိုတို'],['l','အပြည့်']];
 function netLines(name,k){const p=calcK(k).people[name];if(!p)return'';const cm=p.bet-p.owe;if(Math.round(cm)<=0)return'';
   return `\nကော်${p.adj!=null?' (လျော့)':` ${p.pct}%`} ${fmt(cm)}\nNet ${fmt(p.owe)}${lkT(p.owe)}`}
-function replyText(r){const f=S.settings.replyFmt||'m',tn=r.preN+r.nowN,ta=r.preA+r.nowA;
-  if(f==='s')return `✅ ok ${r.nowN}\nTotal ${tn} Ok 🙏`;
-  if(f==='m')return `✅ ok ${r.nowN} (${fmt(r.nowA)})\nTotal ${tn} (${fmt(ta)}) Ok 🙏`;
-  return `${r.name}\n${dmy(r.k)}\nအရင် ${r.preN} စောင် · ${fmt(r.preA)}\n✅ ခု ${r.nowN} စောင် · ${fmt(r.nowA)}\nTotal ${tn} စောင် · ${fmt(ta)} Ok 🙏`}
+function replyText(r){const t=replyBody(r),ft=(S.settings.replyFoot||'').trim();return ft?t+'\n'+ft:t}
+function replyBody(r){const f=S.settings.replyFmt||'m',tn=r.preN+r.nowN,ta=r.preA+r.nowA;
+  if(f==='s')return `✅ ok ${r.nowN}\nTotal ${tn} Ok`;
+  if(f==='m')return `✅ ok ${r.nowN} (${fmt(r.nowA)})\nTotal ${tn} (${fmt(ta)}) Ok`;
+  return `${r.name}\n${dmy(r.k)}\nအရင် ${r.preN} စောင် · ${fmt(r.preA)}\n✅ ခု ${r.nowN} စောင် · ${fmt(r.nowA)}\nTotal ${tn} စောင် · ${fmt(ta)} Ok`}
 function replyCard(){const r=lastReply;if(!r||r.k!==S.cur)return'';const f=S.settings.replyFmt||'m';
   return `<div class="card" style="margin:0 0 12px;border:2px solid var(--ok);background:var(--bg);padding:12px 14px">
   <div class="row" style="justify-content:space-between"><b>↩ ${esc(r.name)} ကို Reply</b><button class="sm" id="replyX" aria-label="ပိတ်">✕</button></div>
   <div class="vb" style="margin:8px 0">${esc(replyText(r))}</div>
   <div class="row" style="gap:6px"><button class="pri" id="cpReply" style="background:var(--ok);border-color:var(--ok);flex:1">📋 Copy</button>${RFMT.map(([k,l])=>`<button class="sm" data-rfmt="${k}" style="${f===k?'background:var(--ink);color:var(--bg)':''}">${l}</button>`).join('')}</div>
+  <label class="hint" style="display:block;margin-top:8px">အောက်ဆုံးစာ (မထည့်ချင်ရင် ဗလာထား)<input id="replyFoot" value="${esc(S.settings.replyFoot||'')}" placeholder="ဥပမာ — Thank You" style="margin-top:4px"></label>
   <p class="hint" style="margin:6px 0 0">Copy ကူးပြီးသားပါ — Viber မှာ Paste လုပ်ရုံပါပဲ။ "ok" က နောက်ဆုံး Save လုပ်ခဲ့တဲ့ စောင်တွေပါ။</p></div>`}
 let openLx='';
 const fmtK=v=>v>=1000?(Math.round(v/100)/10).toString().replace(/\.0$/,'')+'K':String(Math.round(v));
@@ -1149,6 +1152,7 @@ document.addEventListener('input',e=>{
   if(id==='winIn'){const v=norm(e.target.value.trim());if(/^\d{3}$/.test(v)){D().win=v;if(!Array.isArray(D().shares))D().shares=JSON.parse(JSON.stringify(curShares()));save();keepFocus(id,render);toast('အလိုလို တွက်ပြီး')}}
 });
 document.addEventListener('change',e=>{
+  if(e.target.id==='replyFoot'){S.settings.replyFoot=e.target.value.trim();save();if(lastReply){copy(replyText(lastReply));const v=e.target.closest('.card')?.querySelector('.vb');if(v)v.textContent=replyText(lastReply);toast('Copy ကူးပြီး')}return}
   const ds=e.target.dataset||{};
   const tn=ds.tmin!==undefined?ds.tmin:ds.tpct;
   if(ds.adj!==undefined){const d=D();d.adj=d.adj||{};const v=e.target.value.trim().replace(/,/g,'');if(v==='')delete d.adj[ds.adj];else d.adj[ds.adj]=Math.max(0,+norm(v)||0);save();render();return}
