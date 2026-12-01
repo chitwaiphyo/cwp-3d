@@ -157,8 +157,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='2.6';
+const APP_VER='2.7';
 const CHANGES=[
+ ['2.7','နောက်ဆုံးထည့်တာ ပြန်ဖျက် ခလုတ် ဖြုတ် — စောင်လိုက်ပဲ ဖျက်'],
  ['2.6','စာအကွက်အောက်မှာ ✅ Save ခလုတ် (စစ်ကြည့်မည် အစား)၊ ကိုယ်တိုင်ရိုက်ထည့်ရင် 📥 ထည့်'],
  ['2.5','📤 အပေါ်ဒိုင် တင်မည် ခလုတ် — ပို့တဲ့အတိုင်း စာရင်းထဲ မှတ်၊ ထပ်ပို့ရန် သီးသန့်ပြ၊ ပို့မှတ်တမ်း'],
  ['2.4','Ledger ထိပ်မှာ ✂ ခေါင်းချိုး — ငွေရိုက်တာနဲ့ ပိုတဲ့ကွက်တွေ ထွက်၊ အပေါ်ဒိုင်ပို့ရန် Copy'],
@@ -563,7 +564,6 @@ function vEntry(){
     <button id="pasteBtn" style="width:100%;min-height:56px;font-size:18px;font-weight:700;margin-bottom:8px;background:var(--blue);border-color:var(--blue);color:#fff">📋 Copy ယူထားတာ ထည့်မည်</button>
     <textarea id="ptext" placeholder="👆 ဒီကို နှိပ်တာနဲ့ Copy ယူထားတဲ့ စာ အလိုလို ဝင်ပါမယ်&#10;123 1000&#10;456R 500&#10;789 012 200&#10;333-5k">${esc($('#ptext')?.value||'')}</textarea>
     <div class="row" style="margin-top:10px;flex-wrap:nowrap">${selP&&qFor(selP).length?`<button class="pri" id="qSaveAll" data-who="${esc(selP)}" style="flex:1;min-height:54px;font-size:17px;background:var(--ok);border-color:var(--ok)">✅ Save (${qFor(selP).length} စောင် · ${fmt(qFor(selP).reduce((a,x)=>a+x.rows.reduce((s,r)=>s+r.amt,0),0))})</button>`:`<button class="pri" disabled style="flex:1;min-height:54px;font-size:17px;background:var(--ok);border-color:var(--ok);opacity:.45">✅ Save</button>`}<button id="doParse" title="စာကို ကိုယ်တိုင် ရိုက်/ကူးထည့်ထားရင် နှိပ်ပါ">📥 ထည့်</button></div>
-    ${lastBatch.length?`<div class="row" style="margin-top:6px"><button class="sm" id="undo">နောက်ဆုံး Save ထားတာ ပြန်ဖျက် (${lastBatch.length} ကွက်)</button></div>`:''}
     <details class="hint"><summary>သိတဲ့ ပုံစံများ (နှိပ်ကြည့်ရန်)</summary>
     <code>123 1000</code> <code>123-1000</code> <code>123=1000</code> <code>123/1000</code> <code>123.1000</code> · <code>123R 500</code> <code>123r500</code> <code>123 ပတ် 500</code> <code>R123-500</code> (ပတ်လည်) · <code>123-1000R500</code> (ထိပ်ကွက် 1000၊ ကျန်ပတ်လည် 500 စီ) · <code>123,456,789-500</code> <code>123.456.789=500</code> · <code>123-500 456-1000</code> (တစ်ကြောင်းထဲ အတွဲများ) · <code>5k</code> <code>5ထောင်</code> <code>1သောင်း</code> <code>1သောင်းခွဲ</code> <code>1သိန်း</code> <code>1,000</code> <code>1000ကျပ်</code> · <code>1ထိပ်</code> <code>5နောက်ပိတ်</code> <code>3အလယ်</code> <code>7ဘရိတ်</code> <code>4ပါ</code> <code>အပူး</code> <code>120~129</code> <code>120မှ129</code> · Viber ကွန်ပျူတာက <code>[30/11 14:05] နာမည်: …</code> ပုံစံလည်း ရ · <code>စုစုပေါင်း 5000</code> ရေးထားရင် တိုက်စစ်ပေးတယ် · မြန်မာဂဏန်း ၁၂၃ · emoji နဲ့ မင်္ဂလာပါ/ကျေးဇူး စာကြောင်းတွေ ဖယ်ပေးတယ်။ စာထဲမှာ နာမည်တွေ ပါနေလည်း ရွေးထားတဲ့ လူအောက်မှာပဲ မှတ်ပါတယ်။ မရှင်းတာ၊ ထပ်ကူးမိတာ၊ ကွက်များတာ ဆိုရင် ပြန်မေးပါမယ်။</details>
     ${pv}
@@ -1044,7 +1044,7 @@ function queuePanel(){if(!selP)return'';const q=qFor(selP);
   if(!q.length)return warn;const n=q.reduce((a,x)=>a+x.rows.length,0),amt=q.reduce((a,x)=>a+x.rows.reduce((s,r)=>s+r.amt,0),0);
   return `<div class="card" style="margin-top:16px;background:var(--bg);border:2px solid var(--ok)">
   <h2 style="font-size:18px;margin-bottom:6px">⏳ ${esc(selP)} — Save မလုပ်ရသေး ${q.length} စောင် · ${n} ကွက် · <span class="num">${fmt(amt)}</span></h2>
-  ${q.map((x,i)=>`<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between"><b>#${i+1}</b><span class="hint">${x.rows.length} ကွက် · <b class="num" style="color:var(--ink)">${fmt(x.rows.reduce((s,r)=>s+r.amt,0))}</b> <button class="sm" data-unq="${esc(x.id)}">ဖယ်</button></span></div>${x.raw?`<div class="vb">${esc(x.raw)}</div>`:''}</div>`).join('')}
+  ${q.map((x,i)=>`<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between"><b>#${i+1}</b><span class="hint">${x.rows.length} ကွက် · <b class="num" style="color:var(--ink)">${fmt(x.rows.reduce((s,r)=>s+r.amt,0))}</b> <button class="sm" data-unq="${esc(x.id)}">ဒီစောင် ဖျက်</button></span></div>${x.raw?`<div class="vb">${esc(x.raw)}</div>`:''}</div>`).join('')}
   <div class="row" style="margin-top:10px"><button class="pri" id="qSaveAll" data-who="${esc(selP)}" style="background:var(--ok);border-color:var(--ok);flex:1;min-height:54px;font-size:17px">✅ ${esc(selP)} အားလုံး Save (${q.length} စောင်)</button><button id="qClear">အကုန်ဖယ်</button></div>
   <p class="hint" style="margin-bottom:0">ဒီလူ တင်သမျှ စောင်တွေ ထည့်ပြီးမှ Save နှိပ်ပြီး နောက်တစ်ယောက် ပြောင်းပါ။ Save မလုပ်ရသေးတာတွေကို ဖုန်းထဲ မှတ်ထားလို့ App ပိတ်လည်း မပျောက်ပါ။</p></div>${warn}`}
 let lastPasted='';try{lastPasted=localStorage.getItem(KEY+'-lp')||''}catch(e){}
