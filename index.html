@@ -194,8 +194,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.29';
+const APP_VER='3.30';
 const CHANGES=[
+ ['3.30','ကူးတဲ့စာ (Report) တွေမှာ သိန်း မပါတော့ — App ထဲမှာပဲ ပြ'],
  ['3.29','Reply နောက်က Emoji ဖြုတ်၊ အောက်ဆုံးစာ ကိုယ်တိုင်ထည့်လို့ရ'],
  ['3.28','Reply စာမှာ သိန်း မပါတော့'],
  ['3.27','Reply စာမှာ ကော် · Net မပါတော့ (ရှင်းတမ်းမှာပဲ ပါ)'],
@@ -264,7 +265,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmtN=n=>Math.round(n).toLocaleString('en-US');
 const fmt=n=>fmtN(n)+' Ks';
 const lkN=v=>(Math.round(Math.abs(v)/1000)/100).toString()+' သိန်း';
-const lkT=v=>Math.abs(v)>=100000?` (${lkN(v)})`:'';
+const lkT=v=>'';
 const lkS=v=>Math.abs(v)>=100000?`<small class="lk">${lkN(v)}</small>`:'';
 const fmtL=v=>fmt(v)+lkS(v);
 const norm=s=>s.replace(/[၀-၉]/g,d=>String(d.charCodeAt(0)-0x1040));
