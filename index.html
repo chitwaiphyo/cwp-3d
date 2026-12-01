@@ -164,8 +164,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.4';
+const APP_VER='3.5';
 const CHANGES=[
+ ['3.5','Reply စာ ပုံမှန် = ငွေပါ ပုံစံ'],
  ['3.4','Save နှိပ်တာနဲ့ ထိုးသား/ကော်စားကို ပြန်ပို့မယ့် Reply စာ (ok 3 / Total 18 Ok) အလိုလို Copy'],
  ['3.3','"ဒဲ့ 1000 R 500" (ဒဲ့ + ပတ်လည်ကျန်) နဲ့ -- ပါတာ ဖတ်နိုင်'],
  ['3.2','Viber က Copy ကူးပြီး App ပြန်ဖွင့်တာနဲ့ / စခရင် နေရာလွတ် နှိပ်တာနဲ့ အလိုလို သွင်း'],
@@ -605,12 +606,12 @@ function personList(d){const rows=[...savedRows(d,selP),...pendRows(selP)],tot=r
   <div class="row" style="justify-content:space-between;margin-top:10px;flex-wrap:nowrap"><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="pri" id="pasteBtn" style="background:var(--blue);border-color:var(--blue)">📋 ထည့်</button><button id="typeOn">✍ ရိုက်</button></span><b>Total Amount = <span class="num">${fmt(tot)}</span></b></div>`}
 
 let showType=false,editing=null,pView='d',lastReply=null;
-const RFMT=[['s','တိုတို'],['m','ငွေပါ'],['l','အပြည့်']];
-function replyText(r){const f=S.settings.replyFmt||'s',tn=r.preN+r.nowN,ta=r.preA+r.nowA;
+const RFMT=[['m','ငွေပါ'],['s','တိုတို'],['l','အပြည့်']];
+function replyText(r){const f=S.settings.replyFmt||'m',tn=r.preN+r.nowN,ta=r.preA+r.nowA;
   if(f==='s')return `ok ${r.nowN}\nTotal ${tn} Ok`;
   if(f==='m')return `ok ${r.nowN} (${fmt(r.nowA)})\nTotal ${tn} (${fmt(ta)}) Ok`;
   return `${r.name}\n${dmy(r.k)}\nအရင် ${r.preN} စောင် · ${fmt(r.preA)}\nခု ${r.nowN} စောင် · ${fmt(r.nowA)}\nTotal ${tn} စောင် · ${fmt(ta)} Ok`}
-function replyCard(){const r=lastReply;if(!r||r.k!==S.cur)return'';const f=S.settings.replyFmt||'s';
+function replyCard(){const r=lastReply;if(!r||r.k!==S.cur)return'';const f=S.settings.replyFmt||'m';
   return `<div class="card" style="margin:0 0 12px;border:2px solid var(--ok);background:var(--bg);padding:12px 14px">
   <div class="row" style="justify-content:space-between"><b>↩ ${esc(r.name)} ကို Reply</b><button class="sm" id="replyX" aria-label="ပိတ်">✕</button></div>
   <div class="vb" style="margin:8px 0">${esc(replyText(r))}</div>
