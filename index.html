@@ -75,8 +75,11 @@ td.r,th.r{text-align:end;white-space:nowrap}
 .tag{display:inline-block;font-size:12px;padding:0 6px;border-radius:4px;background:var(--blue);color:#fff;margin-inline-start:6px}
 .bad{color:var(--red);font-size:14px}
 .bar{position:relative;height:28px;border-radius:6px;background:var(--bg);overflow:hidden}
-.bar i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--blue) 30%,transparent)}
-.bar.over i{background:color-mix(in srgb,var(--red) 40%,transparent)}
+.bar i{position:absolute;top:0;bottom:0;left:0}
+.bar i.h{background:color-mix(in srgb,var(--blue) 32%,transparent)}
+.bar i.x{background:color-mix(in srgb,#f59e0b 55%,transparent)}
+.bar i.p{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--red) 45%,transparent) 0 6px,transparent 6px 10px)}
+.lg{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin:0 4px 0 10px}
 .bar span{position:relative;padding:0 8px;line-height:28px;font-size:14px;white-space:nowrap}
 tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
 .empty{padding:28px;text-align:center;color:var(--mute)}
@@ -178,8 +181,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.16';
+const APP_VER='3.17';
 const CHANGES=[
+ ['3.17','Ledger Bar မှာ ကိုယ်စား / အပေါ်ဒိုင်တင် / ထပ်တင်ရန် အရောင်ခွဲ၊ အပေါ်ဒိုင်တင် ဘောင်ချာ စာရင်း (ဖျက်ရင် ကိုယ်စားအဖြစ် ပြန်ဝင်)'],
  ['3.16','အပေါ်ဒိုင်ပို့စာ No(2) ကစပြီး အရင် Total နဲ့ စုစုပေါင်း ပါ'],
  ['3.15','အပေါ်ဒိုင်ပို့စာ ပုံစံ — ရက်စွဲ-No(1)၊ ===、---、Total'],
  ['3.14','အပေါ်ဒိုင်ပို့စာမှာ "အပေါ်ဒိုင်တင် / ခေါင်းချိုး" စာ ဖြုတ် — ရက်စွဲ၊ ဂဏန်း၊ Total ပဲ'],
@@ -719,7 +723,9 @@ function cutCard(c){const st=S.settings,d=D(),pend=sortItems(c.pend),sends=d.sen
    <p class="hint" style="margin-bottom:0">"တင်မည်" နှိပ်မှ အပေါ်ဒိုင်စာရင်းထဲ ဝင်ပါတယ်။ ${c.sendMode?'':'မနှိပ်ရသေးခင် စာရင်းတွေမှာ ပိုတာအကုန် အပေါ်တင်မယ်လို့ ယူဆပြီး ကြိုတွက်ပြထားပါတယ်။'}</p></div>`
    :`<p class="hint" style="margin-bottom:0">${st.limit>0?(c.sendMode?'ထပ်ပို့စရာ မရှိပါ ✓':'ပိုတဲ့ကွက် မရှိပါ'):'ငွေပမာဏ ရိုက်ထည့်ပါ'}</p>`}
   ${over.length?`<p class="bad">⚠ ပို့ထားတာက ထိုးငွေထက် များနေ (ထိုးသားစာရင်း ဖျက်ထားလို့ ဖြစ်နိုင်) — ${over.map(([n,v])=>`${n} (${fmt(v)})`).join(', ')}။ အပေါ်ဒိုင်နဲ့ ပြောပြီး အောက်က ပို့မှတ်တမ်းမှာ ပြင်ပါ။</p>`:''}
-  ${sends.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">ပို့မှတ်တမ်း (${sends.length})</summary>${sends.map((x,i)=>{const l=sortItems(x.items||{});return `<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between"><span><b>#${i+1}</b> ${tm(x.ts)} · ${l.length} ကွက် · <b class="num">${fmt(l.reduce((a,y)=>a+y[1],0))}</b></span><span><button class="sm" data-cpsend="${i}">Copy</button> <button class="sm" data-delsend="${i}">ဖျက်</button></span></div>${chips(l)}</div>`}).join('')}</details>`:''}
+  ${sends.length?`<div style="margin-top:14px"><b>📄 အပေါ်ဒိုင်တင် ဘောင်ချာ (${sends.length})</b> <span class="hint">· စုစုပေါင်း <b class="num" style="color:var(--ink)">${fmt(sendSum(sends,sends.length))}</b></span>
+   <p class="hint" style="margin:2px 0 6px">ဘောင်ချာ ဖျက်ရင် အဲ့ကွက်တွေ Ledger ထဲ ကိုယ်စားအဖြစ် ပြန်ဝင်ပါတယ်။</p>
+   ${sends.map((x,i)=>{const l=sortItems(x.items||{});return `<details class="card" style="padding:8px 12px;margin-bottom:6px;background:var(--bg)"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px"><span><b>No(${i+1})</b> ${tm(x.ts)} · ${l.length} ကွက်</span><b class="num">${fmt(l.reduce((a,y)=>a+y[1],0))}</b></summary>${chips(l)}<div class="row" style="justify-content:flex-end;gap:6px"><button class="sm" data-cpsend="${i}">📋 Copy</button><button class="sm" data-delsend="${i}" style="color:var(--red);border-color:var(--red)">🗑 ဘောင်ချာဖျက်</button></div></details>`}).join('')}</div>`:''}
   </section>`}
 function vNums(){
   const d=D(),c=calc(d),st=S.settings,closed=closedSet();
@@ -738,10 +744,12 @@ function vNums(){
     <div class="row"><input id="nq" inputmode="numeric" placeholder="ဂဏန်း ရှာ / ပိတ်ရန်" value="${esc(numQ)}" style="width:170px"><button id="closeQ">ပိတ်မည်</button></div></div>
     <p class="hint">Limit <b class="num">${st.limit>0?fmt(st.limit):'မထား'}</b> · ပြည့်ကွက် Cap <b class="num">${st.cap>0?fmt(st.cap):'မထား'}</b> · အပေါ်ဒိုင် တင်ငွေ <b class="num">${fmt(c.lay)}</b> (ကော် ${c.upPct}% နှုတ်ပြီး ပေးရန် <b class="num">${fmt(c.upCost)}</b>)။ အနီ = Limit ကျော်၊ ပိုတာကို အပေါ်ဒိုင် တင်ပါ။</p>
     <div class="row" style="gap:6px;margin-bottom:10px"><span class="hint">စီရန် —</span>${SC.map(([k,l])=>`<button class="sm" data-sort="${k}" style="${numSort.k===k?'background:var(--ink);color:var(--bg);border-color:var(--ink)':''}">${l}${arw(k)}</button>`).join('')}</div>
+    <div class="hint" style="margin-bottom:8px"><span class="lg" style="background:color-mix(in srgb,var(--blue) 32%,transparent);margin-left:0"></span>ကိုယ်စား<span class="lg" style="background:color-mix(in srgb,#f59e0b 55%,transparent)"></span>အပေါ်ဒိုင် ${c.sendMode?'တင်ပြီး':'တင်ရန်'}${c.sendMode?`<span class="lg" style="background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--red) 45%,transparent) 0 6px,transparent 6px 10px)"></span>ထပ်တင်ရန်`:''}</div>
     ${arr.length?`<table class="stack"><thead><tr>${th('n','ဂဏန်း')}${th('v','ထိုးငွေ','','width:34%;')}${th('held','ကိုင်ထား','r')}${th('ex','အပေါ်တင်','r')}${th('res','ဒိုင်ရလဒ်','r')}<th></th></tr></thead><tbody>
     ${arr.map(([n,v])=>{const ex=c.excess[n]||0,res=c.total-c.comm-(c.payIf[n]||0)-c.upCost+ex*c.u.rate,isC=closed.has(n),full=st.cap>0&&v>=st.cap;
     return `<tr class="${n===c.w?'hit':''}"><td class="num" style="font-size:18px;font-weight:700">${n}${isC?'<span class="tag" style="background:var(--red)">ပိတ်</span>':full?'<span class="tag" style="background:var(--red)">ပြည့်</span>':''}</td>
-    <td><div class="bar ${v>lim?'over':''}"><i style="width:${(v/max*100).toFixed(1)}%"></i><span class="num">${fmt(v)}</span></div></td>
+    <td>${(()=>{const pe=c.sendMode?(c.pend[n]||0):0,hd=Math.max(0,v-ex-pe),W=x=>(x/max*100).toFixed(1)+'%';
+      return `<div class="bar"><i class="h" style="width:${W(hd)}"></i><i class="x" style="left:${W(hd)};width:${W(Math.min(ex,v))}"></i>${pe?`<i class="p" style="left:${W(hd+Math.min(ex,v))};width:${W(pe)}"></i>`:''}<span class="num">${fmt(v)}${ex||pe?` <small style="opacity:.8">= ${fmt(hd)}${ex?` + <b style="color:#b45309">${fmt(Math.min(ex,v))}</b>`:''}${pe?` + <b style="color:var(--red)">${fmt(pe)}</b>`:''}</small>`:''}</span></div>`})()}</td>
     <td class="r num">${fmt(v-ex)}</td><td class="r num">${ex?fmt(ex):''}</td><td class="r num ${res>=0?'pos':'neg'}">${res>=0?'+':''}${fmt(res)}</td>
     <td class="r"><button class="sm" data-close="${n}">${isC?'ဖွင့်':'ပိတ်'}</button></td></tr>`}).join('')}</tbody></table>
     <div class="row" style="margin-top:14px"><button id="cpOver">အပေါ်ဒိုင် တင်ကွက်စာရင်း ကူးမည်</button><button id="cpUp">အပေါ်ဒိုင် ရှင်းတမ်း ကူးမည်</button><button id="cpClosed">ပိတ်ကွက် စာရင်း ကူးမည်</button></div>`:`<div class="card empty">စာရင်း မရှိသေးပါ</div>`}
@@ -1016,7 +1024,7 @@ document.addEventListener('click',e=>{
     editing={kind:k,id,no};showType=true;preview=null;render();const ta=$('#ptext');ta.value=raw||'';ta.focus();ta.scrollIntoView({block:'center'});return}
   if(t.dataset.unq){QUE=QUE.filter(x=>x.id!==t.dataset.unq);qSave();render();return}
   if(t.dataset.cpsend!==undefined){const x=(D().sends||[])[+t.dataset.cpsend];if(x)copy(cutText(x.items||{},+t.dataset.cpsend+1,sendSum(D().sends,+t.dataset.cpsend)));return}
-  if(t.dataset.delsend!==undefined){const i=+t.dataset.delsend;if(confirmRm!=='send'+i){confirmRm='send'+i;toast(`#${i+1} ပို့မှတ်တမ်း ဖျက်မှာ — သေချာရင် ထပ်နှိပ်ပါ`);return}confirmRm='';const d=D();d.sends.splice(i,1);if(!d.sends.length)delete d.sends;save();render();toast('ဖျက်ပြီး');return}
+  if(t.dataset.delsend!==undefined){const i=+t.dataset.delsend;if(confirmRm!=='send'+i){confirmRm='send'+i;toast(`No(${i+1}) ဘောင်ချာ ဖျက်မှာ — ဖျက်ရင် အဲ့ကွက်တွေ ကိုယ်စားအဖြစ် ပြန်ဝင်မယ်။ သေချာရင် ထပ်နှိပ်ပါ`);return}confirmRm='';const d=D();d.sends.splice(i,1);if(!d.sends.length)d.sends=[];save();render();toast(`No(${i+1}) ဖျက်ပြီး — Ledger ထဲ ပြန်ဝင်ပြီး`);return}
   if(t.dataset.pick){pick(t.dataset.pick);return}
   if(t.dataset.delp){const n=t.dataset.delp,cnt=D().entries.filter(e=>e.name===n).length;if(confirmRm!=='p:'+n){confirmRm='p:'+n;toast(`${n} ရဲ့ ဒီပွဲ ${cnt} ကွက် အကုန်ဖျက်မှာ — သေချာရင် ထပ်နှိပ်ပါ`);return}confirmRm='';const d=D();
     const sids=new Set(d.entries.filter(e=>e.name===n).map(e=>e.sid));d.entries=d.entries.filter(e=>e.name!==n);d.slips=(d.slips||[]).filter(x=>!(x.name===n||sids.has(x.id)));if(d.adj)delete d.adj[n];save();render();toast(n+' ဖျက်ပြီး');return}
