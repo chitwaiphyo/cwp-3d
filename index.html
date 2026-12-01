@@ -192,8 +192,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.24';
+const APP_VER='3.25';
 const CHANGES=[
+ ['3.25','Reply ခလုတ်ကို အပေါ် Save ဘေးမှာလည်း ထား'],
  ['3.24','ငွေအကြီးတွေကို သိန်းနဲ့ပါပြ၊ ရ/ပေး ကို အရောင်နဲ့စာနဲ့ပြ၊ Reply နဲ့ ကွက်စာရင်းမှာ ကော် · Net ပါ'],
  ['3.23','App ထဲရော Report တိုင်းရော ငွေနောက်မှာ Ks'],
  ['3.22','Google Translate popup မပေါ်တော့'],
@@ -644,7 +645,7 @@ function vEntry(){
   const rows=selP?[...savedRows(d,selP),...pendRows(selP)]:[],tot=rows.reduce((a,x)=>a+x.amt,0);
   return `<div class="ewrap">
   <div class="etop">
-   <div class="row" style="flex-wrap:nowrap;gap:8px"><button data-t="nums" style="white-space:nowrap;min-height:46px">✂ ခေါင်းချိုး</button>${saveBtn}</div>
+   <div class="row" style="flex-wrap:nowrap;gap:8px"><button data-t="nums" style="white-space:nowrap;min-height:46px">✂ ခေါင်းချိုး</button>${saveBtn}${selP&&savedRows(d,selP).length?`<button id="mkReply2" style="white-space:nowrap;min-height:46px">↩ Reply</button>`:''}</div>
    ${replyCard()}
    <div class="row" style="justify-content:space-between;margin:8px 0;padding:6px 12px;border-radius:10px;background:color-mix(in srgb,var(--blue) 16%,var(--bg))"><b>စုစုပေါင်း (စား)</b><b class="num" style="text-align:end">${fmtL(held)}</b></div>
    ${regNames().length?`<div class="row" style="flex-wrap:nowrap;gap:8px"><div class="pick" style="flex:1"><input id="pname" autocomplete="off" placeholder="🔍 ထိုးသား / ကော်စား ရှာပါ" value="${esc(selP)}" style="width:100%;font-weight:700;min-height:44px;${selP?'border:2px solid var(--blue)':''}"><div id="psug" class="sug" hidden></div></div>${selP?`<button class="sm" id="clearP" aria-label="အားလုံးကြည့်ရန်" style="min-height:40px">✕</button>`:''}${selP?(()=>{const x=pTotals()[selP];return `<div style="text-align:end;white-space:nowrap;line-height:1.25"><b class="num" style="font-size:18px;color:var(--blue)">${fmt(x?x.amt:0)}</b><div class="hint" style="font-size:12px">${x?x.n:0} စောင်</div></div>`})():''}</div>
@@ -1094,7 +1095,7 @@ document.addEventListener('click',e=>{
       d.sends.push({ts:new Date().toISOString(),limit:S.settings.limit,items});copy(cutText(items,no,sendSum(d.sends,no-1)));save();render();toast(`#${no} တင်ပြီး Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ`);break}
     case 'enqueue':{enqueueCur();render();break}
     case 'cpReply':if(lastReply)copy(replyText(lastReply));break;
-    case 'mkReply':{lastReply=makeReply(selP);if(!lastReply)break;copy(replyText(lastReply));render();toast('Reply စာ Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ');window.scrollTo({top:0});break}
+    case 'mkReply2':case 'mkReply':{lastReply=makeReply(selP);if(!lastReply)break;copy(replyText(lastReply));render();toast('Reply စာ Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ');window.scrollTo({top:0});break}
     case 'replyX':lastReply=null;render();break;
     case 'tabReset':delete S.settings.tabOrder;save();render();toast('Tab အစီအစဉ် မူလအတိုင်း');break;
     case 'clearP':{if(qFor(selP).length){toast(`${selP} မှာ Save မလုပ်ရသေး ${qFor(selP).length} စောင် ရှိတယ် — Save အရင်လုပ်ပါ`);break}selP='';preview=null;editing=null;lastReply=null;render();break}
