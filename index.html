@@ -176,8 +176,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.9';
+const APP_VER='3.10';
 const CHANGES=[
+ ['3.10','Tab အစီအစဉ် ကိုယ်တိုင် ရွှေ့နိုင် (ဆက်တင်)'],
  ['3.9','စာရင်းသွင်း — အပေါ်ပိုင်း ကျစ်လစ်ပြီး အမြဲပေါ်၊ စာရင်း Box ပဲ Scroll၊ Paste လုပ်တာနဲ့ အောက်ဆုံးကို အလိုလို ရွေ့'],
  ['3.8','ဂဏန်းတွေ လိုင်းခွဲရေးပြီး နောက်ဆုံးမှ "All ဒဲ့ 5000 စီ" လို ငွေသီးသန့်လိုင်း ရေးတာ ဖတ်နိုင်'],
  ['3.7','စခရင်ကျဉ်းရင် Tab ခလုတ်စာတွေ ထပ်နေတာ ပြင်၊ ရက်စွဲအကွက် အပြည့်ပြ'],
@@ -316,7 +317,7 @@ async function boot(user){
     else{fix();if(migrated){toast('စာရင်းကို စောင်လိုက် သိမ်းပုံ အသစ်သို့ ပြောင်းနေပါတယ်');save()}}
     setSync('✓ Cloud နဲ့ ချိတ်ပြီး');
   }catch(e){try{S=JSON.parse(localStorage.getItem(KEY+'-'+uid))||S}catch(_){}fix();setSync('⚠ Offline — '+(e.code||e.message))}
-  qLoad();render();listen();
+  qLoad();tab=tabOrder()[0]||'entry';render();listen();
 }
 const D=()=>S.draws[S.cur];
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1900)}
@@ -551,6 +552,12 @@ function calc(d){
 }
 
 /* ---------- render ---------- */
+const TABS=[['entry','စာရင်းသွင်း'],['reg','ထိုးသား / ကော်စား'],['nums','Ledger'],['people','ထိုးသားအလိုက်'],['result','ပေါက်ဂဏန်း'],['recon','ချိန်ထိုး'],['share','ရှယ်ယာ'],['settings','ဆက်တင် / Backup']];
+function tabOrder(){const o=(S.settings.tabOrder||[]).filter(k=>TABS.some(t=>t[0]===k));TABS.forEach(([k])=>{if(!o.includes(k))o.push(k)});return o}
+function tabOrderCard(){const o=tabOrder(),lbl=k=>TABS.find(t=>t[0]===k)[1];
+  return `<section class="card" style="margin-bottom:20px"><h2 style="font-size:18px">Tab အစီအစဉ်</h2><p class="hint" style="margin-top:0">↑ ↓ နဲ့ ရွှေ့ပါ။ ပထမဆုံး Tab က App ဖွင့်တာနဲ့ ပေါ်ပါတယ်။</p>
+  ${o.map((k,i)=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0;flex-wrap:nowrap"><span><b class="num">${i+1}.</b> ${esc(lbl(k))}</span><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="sm" data-tmv="${k}:-1"${i?'':' disabled'} aria-label="အပေါ်">↑</button><button class="sm" data-tmv="${k}:1"${i<o.length-1?'':' disabled'} aria-label="အောက်">↓</button></span></div>`).join('')}
+  <div class="row" style="margin-top:8px"><button class="sm" id="tabReset">မူလအတိုင်း ပြန်ထား</button></div></section>`}
 function renderHead(){
   const keys=Object.keys(S.draws).sort().reverse();
   $('#drawSel').innerHTML=keys.map(k=>`<option value="${esc(k)}"${k===S.cur?' selected':''}>${esc(k)} (${S.draws[k].entries.length})</option>`).join('');
@@ -561,6 +568,7 @@ function renderHead(){
     <div class="stat"><b>အပေါ်ဒိုင် တင်ငွေ</b><span class="num">${fmt(c.lay)}</span></div>
     <div class="stat win"><b>ပေါက်ဂဏန်း</b><span class="num">${c.w?esc(c.w):'—'}</span></div>
     <div class="stat"><b>${c.w?'ဒိုင် အမြတ်/အရှုံး':'လျော်ငွေ'}</b><span class="num ${c.w?(c.profit>=0?'pos':'neg'):''}">${c.w?(c.profit>=0?'+':'')+fmt(c.profit):'—'}</span></div>`;
+  {const nav=document.getElementById('tabs'),ord=tabOrder();ord.forEach(k=>{const b=nav.querySelector(`[data-t="${k}"]`);if(b)nav.appendChild(b)})}
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const eb=document.querySelector('#tabs [data-t=entry]');if(eb){const n=qCur().length;eb.textContent='စာရင်းသွင်း'+(n?` (⏳${n})`:'')}
 }
@@ -938,7 +946,7 @@ function allNames(){const s=new Set(Object.keys(S.people));for(const k in S.draw
 
 function vSettings(){
   const st=S.settings,names=allNames();
-  return `<section class="card"><p class="hint" style="margin-top:0">ဆ / တွတ် / ကော် Default တွေကို "ထိုးသား / ကော်စား" tab မှာ ပြင်ပါ။ R ပတ်လည်ကွက်တွေကို တွတ် မပေးပါ။</p>
+  return `${tabOrderCard()}<section class="card"><p class="hint" style="margin-top:0">ဆ / တွတ် / ကော် Default တွေကို "ထိုးသား / ကော်စား" tab မှာ ပြင်ပါ။ R ပတ်လည်ကွက်တွေကို တွတ် မပေးပါ။</p>
   <h2 style="margin-top:18px">Limit နဲ့ အပေါ်ဒိုင်</h2><div class="set">
     <label>ဂဏန်းတစ်လုံး Limit (ကိုင်မည့်ငွေ) — ပိုတာ အပေါ်တင်<input type="number" id="s_limit" value="${st.limit}" inputmode="numeric"></label>
     <label>ပြည့်ကွက် Cap — ရောက်ရင် ကွက်ပိတ် (0 = မထား)<input type="number" id="s_cap" value="${st.cap}" inputmode="numeric"></label>
@@ -978,6 +986,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.slip){copy(slip(t.dataset.slip));return}
   if(t.dataset.sort){const k=t.dataset.sort;numSort=numSort.k===k?{k,d:-numSort.d}:{k,d:k==='n'?1:-1};try{localStorage.setItem('3d-numSort',JSON.stringify(numSort))}catch(e){}render();return}
   if(t.dataset.rfmt){S.settings.replyFmt=t.dataset.rfmt;save();render();if(lastReply)copy(replyText(lastReply));return}
+  if(t.dataset.tmv){const [k,d]=t.dataset.tmv.split(':'),o=tabOrder(),i=o.indexOf(k),j=i+(+d);if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];S.settings.tabOrder=o;save();render();return}
   if(t.dataset.pview){pView=t.dataset.pview;render();return}
   if(t.dataset.edit){const [k,id,no]=t.dataset.edit.split(':');const raw=k==='q'?(QUE.find(x=>x.id===id)||{}).raw:(()=>{const r=savedRows(D(),selP).find(x=>x.id===id);return r&&r.raw})();
     editing={kind:k,id,no};showType=true;preview=null;render();const ta=$('#ptext');ta.value=raw||'';ta.focus();ta.scrollIntoView({block:'center'});return}
@@ -1030,6 +1039,7 @@ document.addEventListener('click',e=>{
     case 'cpReply':if(lastReply)copy(replyText(lastReply));break;
     case 'mkReply':{lastReply=makeReply(selP);if(!lastReply)break;copy(replyText(lastReply));render();toast('Reply စာ Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ');window.scrollTo({top:0});break}
     case 'replyX':lastReply=null;render();break;
+    case 'tabReset':delete S.settings.tabOrder;save();render();toast('Tab အစီအစဉ် မူလအတိုင်း');break;
     case 'typeOn':showType=true;scrollEnd=true;render();$('#ptext').focus();break;
     case 'typeOff':showType=false;editing=null;preview=null;$('#ptext').value='';render();break;
     case 'qSaveAll':{const who=t.dataset.who||selP,q=qFor(who);if(!q.length)break;let n=0,amt=0,cl=0;lastBatch=[];const pre=savedRows(D(),who),preN=pre.length,preA=pre.reduce((a,x)=>a+x.amt,0);
