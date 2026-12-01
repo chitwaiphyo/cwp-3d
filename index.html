@@ -164,8 +164,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.3';
+const APP_VER='3.4';
 const CHANGES=[
+ ['3.4','Save နှိပ်တာနဲ့ ထိုးသား/ကော်စားကို ပြန်ပို့မယ့် Reply စာ (ok 3 / Total 18 Ok) အလိုလို Copy'],
  ['3.3','"ဒဲ့ 1000 R 500" (ဒဲ့ + ပတ်လည်ကျန်) နဲ့ -- ပါတာ ဖတ်နိုင်'],
  ['3.2','Viber က Copy ကူးပြီး App ပြန်ဖွင့်တာနဲ့ / စခရင် နေရာလွတ် နှိပ်တာနဲ့ အလိုလို သွင်း'],
  ['3.1','500/- လို နောက်ဆုံး /- ပါတာ ဖတ်နိုင်၊ ငွေမပါတဲ့လိုင်းကို နောက်လိုင်းငွေနဲ့ ပေါင်းရာမှာ R က ကိုယ့်ဂဏန်းကိုပဲ'],
@@ -572,7 +573,7 @@ function vEntry(){
   const saveBtn=selP&&qFor(selP).length?`<button class="pri" id="qSaveAll" data-who="${esc(selP)}" style="flex:1;min-height:52px;font-size:18px;background:var(--ok);border-color:var(--ok)">✅ Save (${qFor(selP).length})</button>`:`<button disabled style="flex:1;min-height:52px;font-size:18px;color:var(--mute)">Save</button>`;
   return `<div style="max-width:760px;margin:auto">
   <div class="row" style="flex-wrap:nowrap;gap:8px"><button data-t="nums" style="white-space:nowrap">✂ ခေါင်းချိုး</button>${saveBtn}</div>
-  <div class="row" style="justify-content:space-between;margin:10px 0;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--blue) 16%,var(--bg))"><b>စုစုပေါင်း (စား)</b><b class="num">${fmt(held)}</b></div>
+  ${replyCard()}<div class="row" style="justify-content:space-between;margin:10px 0;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--blue) 16%,var(--bg))"><b>စုစုပေါင်း (စား)</b><b class="num">${fmt(held)}</b></div>
   <section class="card" style="padding:12px 14px">
     ${regNames().length?`<div class="row" style="flex-wrap:nowrap"><span class="hint" style="white-space:nowrap">ထိုးသား/ကော်စား</span><div class="pick" style="flex:1"><input id="pname" autocomplete="off" placeholder="🔍 နာမည် ရိုက်ရှာပါ" value="${esc(selP)}" style="width:100%;font-weight:700;${selP?'border:2px solid var(--blue)':''}"><div id="psug" class="sug" hidden></div></div></div>
     ${selP&&S.people[selP]?(()=>{const t=terms(selP);return `<div class="hint" style="margin-top:6px">${TYPES[pType(S.people[selP])]} · ဆ ${t.rate} · တွတ် ${t.tote} · ကော် ${t.mode==='T'?'အရှင်':t.pct(0)+'%'}</div>`})():''}`
@@ -603,7 +604,18 @@ function personList(d){const rows=[...savedRows(d,selP),...pendRows(selP)],tot=r
   return `${tabs}${body}
   <div class="row" style="justify-content:space-between;margin-top:10px;flex-wrap:nowrap"><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="pri" id="pasteBtn" style="background:var(--blue);border-color:var(--blue)">📋 ထည့်</button><button id="typeOn">✍ ရိုက်</button></span><b>Total Amount = <span class="num">${fmt(tot)}</span></b></div>`}
 
-let showType=false,editing=null,pView='d';
+let showType=false,editing=null,pView='d',lastReply=null;
+const RFMT=[['s','တိုတို'],['m','ငွေပါ'],['l','အပြည့်']];
+function replyText(r){const f=S.settings.replyFmt||'s',tn=r.preN+r.nowN,ta=r.preA+r.nowA;
+  if(f==='s')return `ok ${r.nowN}\nTotal ${tn} Ok`;
+  if(f==='m')return `ok ${r.nowN} (${fmt(r.nowA)})\nTotal ${tn} (${fmt(ta)}) Ok`;
+  return `${r.name}\n${dmy(r.k)}\nအရင် ${r.preN} စောင် · ${fmt(r.preA)}\nခု ${r.nowN} စောင် · ${fmt(r.nowA)}\nTotal ${tn} စောင် · ${fmt(ta)} Ok`}
+function replyCard(){const r=lastReply;if(!r||r.k!==S.cur)return'';const f=S.settings.replyFmt||'s';
+  return `<div class="card" style="margin:0 0 12px;border:2px solid var(--ok);background:var(--bg);padding:12px 14px">
+  <div class="row" style="justify-content:space-between"><b>↩ ${esc(r.name)} ကို Reply</b><button class="sm" id="replyX" aria-label="ပိတ်">✕</button></div>
+  <div class="vb" style="margin:8px 0">${esc(replyText(r))}</div>
+  <div class="row" style="gap:6px"><button class="pri" id="cpReply" style="background:var(--ok);border-color:var(--ok);flex:1">📋 Copy</button>${RFMT.map(([k,l])=>`<button class="sm" data-rfmt="${k}" style="${f===k?'background:var(--ink);color:var(--bg)':''}">${l}</button>`).join('')}</div>
+  <p class="hint" style="margin:6px 0 0">Save နှိပ်တုန်းက Copy ကူးပြီးသားပါ — Viber မှာ Paste လုပ်ရုံပါပဲ။</p></div>`}
 let openSlip='',closedSlips=new Set(),numSort={k:'v',d:-1};try{const x=JSON.parse(localStorage.getItem('3d-numSort'));if(x&&x.k)numSort=x}catch(e){}
 function slipView(d){
   if(!selP)return `<div class="card empty">ထိုးသား / ကော်စား နာမည် ရွေးမှ သူ့စာရင်း ပြပါမယ်</div>`;
@@ -928,6 +940,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.del){D().entries=D().entries.filter(x=>String(x.id)!==t.dataset.del);save();render();return}
   if(t.dataset.slip){copy(slip(t.dataset.slip));return}
   if(t.dataset.sort){const k=t.dataset.sort;numSort=numSort.k===k?{k,d:-numSort.d}:{k,d:k==='n'?1:-1};try{localStorage.setItem('3d-numSort',JSON.stringify(numSort))}catch(e){}render();return}
+  if(t.dataset.rfmt){S.settings.replyFmt=t.dataset.rfmt;save();render();if(lastReply)copy(replyText(lastReply));return}
   if(t.dataset.pview){pView=t.dataset.pview;render();return}
   if(t.dataset.edit){const [k,id,no]=t.dataset.edit.split(':');const raw=k==='q'?(QUE.find(x=>x.id===id)||{}).raw:(()=>{const r=savedRows(D(),selP).find(x=>x.id===id);return r&&r.raw})();
     editing={kind:k,id,no};showType=true;preview=null;render();const ta=$('#ptext');ta.value=raw||'';ta.focus();ta.scrollIntoView({block:'center'});return}
@@ -977,13 +990,16 @@ document.addEventListener('click',e=>{
     case 'sendUp':{const d=D(),c=calc(d),items={...c.pend};if(!Object.keys(items).length)break;d.sends=d.sends||[];const no=d.sends.length+1;
       d.sends.push({ts:new Date().toISOString(),limit:S.settings.limit,items});copy(cutText(items,`အပေါ်ဒိုင်တင် #${no} (ခေါင်းချိုး ${fmt(S.settings.limit)})`));save();render();toast(`#${no} တင်ပြီး Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ`);break}
     case 'enqueue':{enqueueCur();render();break}
+    case 'cpReply':if(lastReply)copy(replyText(lastReply));break;
+    case 'replyX':lastReply=null;render();break;
     case 'typeOn':showType=true;render();$('#ptext').focus();break;
     case 'typeOff':showType=false;editing=null;preview=null;$('#ptext').value='';render();break;
-    case 'qSaveAll':{const who=t.dataset.who||selP,q=qFor(who);if(!q.length)break;let n=0,amt=0,cl=0;lastBatch=[];
+    case 'qSaveAll':{const who=t.dataset.who||selP,q=qFor(who);if(!q.length)break;let n=0,amt=0,cl=0;lastBatch=[];const pre=savedRows(D(),who),preN=pre.length,preA=pre.reduce((a,x)=>a+x.amt,0);
       for(const x of q){const r=commitRows(x.name,x.raw,x.rows,null,x.ts);n+=r.n;amt+=r.amt;cl+=r.closed;lastBatch.push(...r.ids)}
       QUE=QUE.filter(x=>!(x.k===S.cur&&x.name===who));qSave();save();showType=false;
       if(pendingPick&&pendingPick!==who){const nx=pendingPick;pendingPick='';selP=nx;preview=null}
-      render();toast(`${who} — ${q.length} စောင် · ${n} ကွက် · ${fmt(amt)} Save ပြီး${cl?` (ပိတ်ဂဏန်း ${cl} ကွက် မယူပါ)`:''}`);break}
+      lastReply={name:who,k:S.cur,preN,preA,nowN:q.length,nowA:amt,cl};copy(replyText(lastReply));
+      render();toast(`${who} — ${q.length} စောင် Save ပြီး · Reply စာ Copy ကူးပြီး${cl?` (ပိတ်ဂဏန်း ${cl} ကွက် မယူပါ)`:''}`);break}
     case 'qClear':{if(confirmRm!=='qclr'){confirmRm='qclr';toast(selP+' ရဲ့ Save မလုပ်ရသေးတာတွေ အကုန်ဖယ်မှာ — သေချာရင် ထပ်နှိပ်ပါ');break}confirmRm='';QUE=QUE.filter(x=>!(x.k===S.cur&&x.name===selP));qSave();render();break}
     case 'delAllEnt':{const d=D();if(confirmRm!=='all:'+S.cur){confirmRm='all:'+S.cur;toast(`ဒီပွဲ ${d.entries.length} ကွက် အကုန်ဖျက်မှာ — သေချာရင် ထပ်နှိပ်ပါ`);break}
       confirmRm='';d.entries=[];d.slips=[];d.adj={};lastBatch=[];preview=null;save();render();toast('ဒီပွဲ စာရင်း အားလုံး ဖျက်ပြီး (ပိတ်ဂဏန်း၊ ဆက်တင်တွေ မပျက်ပါ)');break}
