@@ -181,7 +181,7 @@ summary::-webkit-details-marker{display:none}
     <button data-t="reg">ထိုးသား / ကော်စား</button>
     <button data-t="nums">Ledger</button>
     <button data-t="people">ထိုးသားအလိုက်</button>
-    <button data-t="result">ပေါက်ဂဏန်း</button>
+    <button data-t="result">ရှင်းတမ်း</button>
     <button data-t="recon">ချိန်ထိုး</button>
     <button data-t="share">ရှယ်ယာ</button>
     <button data-t="settings">ဆက်တင် / Backup</button>
@@ -194,8 +194,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.33';
+const APP_VER='3.34';
 const CHANGES=[
+ ['3.34','ပေါက်ဂဏန်း Save / Edit / Delete ခလုတ်၊ Tab နာမည် ရှင်းတမ်း'],
  ['3.33','Reply အောက်ဆုံးစာ Default — Thank You'],
  ['3.32','ခေါင်းချိုးစာ အောက်ခြေ — No(1) Total ... / All Total'],
  ['3.31','ခေါင်းချိုးစာမှာ ငွေတိုင်း ကော်မာ (5,500 Ks)'],
@@ -603,7 +604,7 @@ function calc(d){
 }
 
 /* ---------- render ---------- */
-const TABS=[['entry','စာရင်းသွင်း'],['reg','ထိုးသား / ကော်စား'],['nums','Ledger'],['people','ထိုးသားအလိုက်'],['result','ပေါက်ဂဏန်း'],['recon','ချိန်ထိုး'],['share','ရှယ်ယာ'],['settings','ဆက်တင် / Backup']];
+const TABS=[['entry','စာရင်းသွင်း'],['reg','ထိုးသား / ကော်စား'],['nums','Ledger'],['people','ထိုးသားအလိုက်'],['result','ရှင်းတမ်း'],['recon','ချိန်ထိုး'],['share','ရှယ်ယာ'],['settings','ဆက်တင် / Backup']];
 function tabOrder(){const o=(S.settings.tabOrder||[]).filter(k=>TABS.some(t=>t[0]===k));TABS.forEach(([k])=>{if(!o.includes(k))o.push(k)});return o}
 function tabOrderCard(){const o=tabOrder(),lbl=k=>TABS.find(t=>t[0]===k)[1];
   return `<section class="card" style="margin-bottom:20px"><h2 style="font-size:18px">Tab အစီအစဉ်</h2><p class="hint" style="margin-top:0">↑ ↓ နဲ့ ရွှေ့ပါ။ ပထမဆုံး Tab က App ဖွင့်တာနဲ့ ပေါ်ပါတယ်။</p>
@@ -716,7 +717,9 @@ function replyCard(){const r=lastReply;if(!r||r.k!==S.cur)return'';const f=S.set
   <div class="row" style="gap:6px"><button class="pri" id="cpReply" style="background:var(--ok);border-color:var(--ok);flex:1">📋 Copy</button>${RFMT.map(([k,l])=>`<button class="sm" data-rfmt="${k}" style="${f===k?'background:var(--ink);color:var(--bg)':''}">${l}</button>`).join('')}</div>
   <label class="hint" style="display:block;margin-top:8px">အောက်ဆုံးစာ (မထည့်ချင်ရင် ဗလာထား)<input id="replyFoot" value="${esc(S.settings.replyFoot??'Thank You')}" placeholder="ဥပမာ — Thank You" style="margin-top:4px"></label>
   <p class="hint" style="margin:6px 0 0">Copy ကူးပြီးသားပါ — Viber မှာ Paste လုပ်ရုံပါပဲ။ "ok" က နောက်ဆုံး Save လုပ်ခဲ့တဲ့ စောင်တွေပါ။</p></div>`}
-let openLx='';
+let openLx='',winEdit=false;
+function saveWin(){const i=$('#winIn');const v=norm((i&&i.value||'').trim());if(!/^\d{3}$/.test(v)){toast('ဂဏန်း ၃ လုံး ထည့်ပါ');return}
+  D().win=v;if(!Array.isArray(D().shares))D().shares=JSON.parse(JSON.stringify(curShares()));winEdit=false;save();render();toast(`ပေါက်ဂဏန်း ${v} Save ပြီး — တွက်ပြီးပါပြီ`)}
 const fmtK=v=>v>=1000?(Math.round(v/100)/10).toString().replace(/\.0$/,'')+'K':String(Math.round(v));
 let openSlip='',closedSlips=new Set(),numSort={k:'v',d:-1};try{const x=JSON.parse(localStorage.getItem('3d-numSort'));if(x&&x.k)numSort=x}catch(e){}
 function slipView(d){
@@ -907,8 +910,9 @@ function vResult(){
   const winners=Object.entries(c.people).filter(([,p])=>p.win).sort((a,b)=>b[1].win-a[1].win);
   return `<div class="grid"><section class="card">
     <h2>${esc(S.cur)} ပေါက်ဂဏန်း</h2>
-    <p class="hint">ထိုင်းထီ ပထမဆုရဲ့ နောက်ဆုံး ၃ လုံး ထည့်လိုက်တာနဲ့ အကုန် အလိုလို တွက်ပါတယ်။</p>
-    <div class="row"><input id="winIn" inputmode="numeric" maxlength="3" placeholder="000" value="${esc(d.win||'')}" style="font-size:32px;width:150px;text-align:center;letter-spacing:6px" class="num">${d.win?'<button id="clrWin">ဖျက်မည်</button>':''}</div>
+    ${d.win&&!winEdit?`<div class="row" style="gap:10px"><b class="num" style="font-size:32px;letter-spacing:5px;padding:2px 10px;border:2px solid var(--ok);border-radius:12px">${esc(d.win)}</b><button id="editWin" style="min-height:46px">✏️ Edit</button><button id="clrWin" style="min-height:46px;color:var(--red)">🗑 Delete</button></div>`
+    :`<p class="hint">ထိုင်းထီ ပထမဆုရဲ့ နောက်ဆုံး ၃ လုံး ထည့်ပြီး Save နှိပ်ပါ။</p>
+    <div class="row" style="gap:10px"><input id="winIn" inputmode="numeric" maxlength="3" placeholder="000" value="${esc(d.win||'')}" style="font-size:32px;width:150px;text-align:center;letter-spacing:6px" class="num"><button class="pri" id="saveWin" style="min-height:52px;font-size:17px;background:var(--ok);border-color:var(--ok)">✅ Save</button>${winEdit?'<button id="cancelWin" style="min-height:52px">မပြင်တော့</button>':''}</div>`}
     ${c.w?`<table style="margin-top:16px"><tbody>
       <tr><td>ထိုးငွေ စုစုပေါင်း</td><td class="r num">${fmtL(c.total)}</td></tr>
       <tr><td>ထိုးသားကော်</td><td class="r num">− ${fmt(c.comm)}</td></tr>
@@ -1098,7 +1102,10 @@ document.addEventListener('click',e=>{
       toast(r.n+' ကွက် သိမ်းပြီး');preview=preview.qs.length?{rows:[],qs:preview.qs,totals:[],raw:preview.raw,sid}:null;if(!preview)$('#ptext').value='';save();render();break}
     case 'undo':{const s=new Set(lastBatch);D().entries=D().entries.filter(x=>!s.has(String(x.id)));toast(lastBatch.length+' ကွက် ပြန်ဖျက်ပြီး');lastBatch=[];save();render();break}
     case 'addDraw':{const v=$('#newDate').value;if(!v){toast('ရက်ရွေးပါ');break}S.draws[v]=S.draws[v]||{entries:[],win:'',closed:[],slips:[]};listenSlips(v);S.cur=v;lastBatch=[];preview=null;save();render();break}
-    case 'clrWin':D().win='';delete D().shares;save();render();break;
+    case 'clrWin':D().win='';delete D().shares;winEdit=false;save();render();toast('ပေါက်ဂဏန်း ဖျက်ပြီး');break;
+    case 'editWin':winEdit=true;render();setTimeout(()=>{const i=$('#winIn');if(i){i.focus();i.select()}},50);break;
+    case 'cancelWin':winEdit=false;render();break;
+    case 'saveWin':saveWin();break;
     case 'shAdd':S.settings.shares=S.settings.shares||[];S.settings.shares.push({name:'',pct:'',rate:typeDef('to').rate,tote:typeDef('to').tote,comm:0});save();render();break;
     case 'cpShare':copy(shareText());break;
     case 'cpUp':copy(upSlip());break;
@@ -1154,7 +1161,6 @@ document.addEventListener('input',e=>{
   if(id==='flt')keepFocus(id,()=>{filter=norm(e.target.value);render()});
   if(id==='nq')keepFocus(id,()=>{numQ=norm(e.target.value);render()});
   if(id==='cutIn'){clearTimeout(cutT);const v=norm(e.target.value.replace(/[,\s]/g,''));cutT=setTimeout(()=>keepFocus('cutIn',()=>{S.settings.limit=Math.max(0,+v||0);save();render()}),350)}
-  if(id==='winIn'){const v=norm(e.target.value.trim());if(/^\d{3}$/.test(v)){D().win=v;if(!Array.isArray(D().shares))D().shares=JSON.parse(JSON.stringify(curShares()));save();keepFocus(id,render);toast('အလိုလို တွက်ပြီး')}}
 });
 document.addEventListener('change',e=>{
   if(e.target.id==='replyFoot'){S.settings.replyFoot=e.target.value.trim();save();if(lastReply){copy(replyText(lastReply));const v=e.target.closest('.card')?.querySelector('.vb');if(v)v.textContent=replyText(lastReply);toast('Copy ကူးပြီး')}return}
@@ -1242,7 +1248,7 @@ window.addEventListener('focus',()=>setTimeout(()=>tryAuto(true),250));
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button,input,textarea,select,summary,details,a,label,.sug,.navbar,header'))return;tryAuto(true)});
 document.addEventListener('focusin',e=>{if(e.target.id==='pname'){e.target.select();sugI=0;showSug()}});
 document.addEventListener('input',e=>{if(e.target.id==='pname'){sugI=0;showSug()}});
-document.addEventListener('keydown',e=>{if(e.target.id!=='pname')return;const l=sugList(e.target.value);
+document.addEventListener('keydown',e=>{if(e.target.id==='winIn'&&e.key==='Enter'){e.preventDefault();saveWin();return}if(e.target.id!=='pname')return;const l=sugList(e.target.value);
   if(e.key==='ArrowDown'){sugI=Math.min(sugI+1,l.length-1);showSug();e.preventDefault()}
   else if(e.key==='ArrowUp'){sugI=Math.max(sugI-1,0);showSug();e.preventDefault()}
   else if(e.key==='Enter'){if(l[sugI])pick(l[sugI]);e.preventDefault()}
