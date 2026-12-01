@@ -193,8 +193,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.36';
+const APP_VER='3.37';
 const CHANGES=[
+ ['3.37','အင်တာနက်မရလည်း သုံးလို့ရ — ဖုန်းထဲသိမ်းပြီး ပြန်ရရင် Cloud သို့ Auto တင်'],
  ['3.36','ရှင်းတမ်း ကူးစာ ပုံစံသစ် (=== / --- မျဉ်းများ)၊ အရင်ကျန် မရှိရင် ပေါင်းတွက်တာ မပြ'],
  ['3.35','ထိုးသားအလိုက် နဲ့ ရှင်းတမ်း Tab ပေါင်း — Excel လို စုစုပေါင်း ရှင်းတမ်းဇယား (ကော်စား · ထိုးသား · အပေါ်ဒိုင်)'],
  ['3.34','ပေါက်ဂဏန်း Save / Edit / Delete ခလုတ်၊ Tab နာမည် ရှင်းတမ်း'],
@@ -290,6 +291,10 @@ let selP='',tab='entry',preview=null,lastBatch=[],filter='',numQ='';
 const dirty=new Set();let metaDirty=false,saveT=null,db=null,auth=null,unsub=[];
 const slipsData={},synced=new Map(),slipUnsub={};
 const setSync=t=>{const e=$('#sync');if(e)e.textContent=t};
+let pendW=0,syncErr='';
+const updSync=()=>{if(syncErr)return setSync(syncErr);if(!navigator.onLine)return setSync('📴 Offline — ဖုန်းထဲ သိမ်းပြီး');setSync(pendW?'⏳ Cloud သို့ တင်နေသည်…':'✓ Cloud မှာ သိမ်းပြီး')};
+addEventListener('offline',()=>{updSync();toast('အင်တာနက် မရပါ — ဆက်သွင်းလို့ရပါတယ်၊ ဖုန်းထဲ သိမ်းထားပါမယ်')});
+addEventListener('online',()=>{updSync();toast('အင်တာနက် ပြန်ရပြီ — Cloud သို့ Auto တင်နေပါတယ်');if(dirty.size||metaDirty)flush()});
 function enc(v){if(Array.isArray(v))return v.map(x=>Array.isArray(x)?{__a:enc(x)}:enc(x));if(v&&typeof v==='object'){const o={};for(const k in v)if(v[k]!==undefined)o[k]=enc(v[k]);return o}return v===undefined?null:v}
 function dec(v){if(Array.isArray(v))return v.map(dec);if(v&&typeof v==='object'){if(Array.isArray(v.__a)&&Object.keys(v).length===1)return dec(v.__a);const o={};for(const k in v)o[k]=dec(v[k]);return o}return v}
 const hasData=o=>o&&o.draws&&Object.values(o.draws).some(d=>d&&d.entries&&d.entries.length);
@@ -317,10 +322,11 @@ async function flush(){
       const docs=slipsData[k]=slipDocs(k);
       for(const sid in docs){const key=k+'|'+sid,j=JSON.stringify(docs[sid]);if(synced.get(key)!==j){const v=docs[sid];ops.push(b=>b.set(r.collection('slips').doc(sid),enc(v)));done.push([key,j])}}
       for(const key of keys){const sid=key.slice(k.length+1);if(!(sid in docs)){ops.push(b=>b.delete(r.collection('slips').doc(sid)));done.push([key,null])}}}
-    for(let i=0;i<ops.length;i+=400){const b=db.batch();ops.slice(i,i+400).forEach(f=>f(b));await b.commit()}
-    done.forEach(([k,j])=>j==null?synced.delete(k):synced.set(k,j));
-    setSync('✓ Cloud မှာ သိမ်းပြီး')}
-  catch(e){dk.forEach(k=>dirty.add(k));if(md)metaDirty=true;setSync('⚠ သိမ်းမရ — '+(e.code||e.message));toast('Cloud မှာ သိမ်းမရပါ: '+(e.code||e.message))}
+    const fail=e=>{done.forEach(([k])=>synced.delete(k));dk.forEach(k=>dirty.add(k));if(md)metaDirty=true;syncErr='⚠ သိမ်းမရ — '+(e.code||e.message);updSync();toast('Cloud မှာ သိမ်းမရပါ: '+(e.code||e.message))};
+    // Firestore writes go to the phone first (works offline) and upload by themselves when online
+    for(let i=0;i<ops.length;i+=400){const b=db.batch();ops.slice(i,i+400).forEach(f=>f(b));pendW++;b.commit().then(()=>{pendW--;syncErr='';updSync()},e=>{pendW--;fail(e)})}
+    done.forEach(([k,j])=>j==null?synced.delete(k):synced.set(k,j));updSync()}
+  catch(e){dk.forEach(k=>dirty.add(k));if(md)metaDirty=true;syncErr='⚠ သိမ်းမရ — '+(e.code||e.message);updSync();toast('Cloud မှာ သိမ်းမရပါ: '+(e.code||e.message))}
   finally{flushing=false}
 }
 const busy=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest('#main')};
@@ -348,14 +354,15 @@ async function boot(user){
   uid=user.uid;$('#login').hidden=true;$('#who').textContent=user.email||'';setSync('⏳ ဆွဲယူနေသည်…');
   const u=db.collection('ledger3d').doc(uid);
   try{
-    const [m,ds]=await Promise.all([u.collection('app').doc('meta').get(),u.collection('draws').get()]);
+    const GO=navigator.onLine?undefined:{source:'cache'};
+    const [m,ds]=await Promise.all([u.collection('app').doc('meta').get(GO),u.collection('draws').get(GO)]);
     let cache=null,old=null;try{cache=JSON.parse(localStorage.getItem(KEY+'-'+uid))}catch(e){}try{old=JSON.parse(localStorage.getItem(KEY))}catch(e){}
     const md=m.exists?dec(m.data()):{};S={settings:md.settings,people:md.people,cur:md.cur,pays:md.pays||[],draws:{}};
     let migrated=0;
     await Promise.all(ds.docs.map(async doc=>{const k=doc.id,h=dec(doc.data());
       const d=S.draws[k]={win:h.win||'',closed:h.closed||[],adj:h.adj||{},...(Array.isArray(h.sends)?{sends:h.sends}:{}),entries:[],slips:[]};if(Array.isArray(h.shares))d.shares=h.shares;
       if(Array.isArray(h.entries)){d.entries=h.entries;d.slips=h.slips||[];slipsData[k]=slipDocs(k);dirty.add(k);migrated++;return}
-      const sn=await u.collection('draws').doc(k).collection('slips').get();slipsData[k]={};
+      const sn=await u.collection('draws').doc(k).collection('slips').get(GO);slipsData[k]={};
       sn.forEach(x=>{const v=dec(x.data());slipsData[k][x.id]=v;synced.set(k+'|'+x.id,JSON.stringify(v))});rebuild(k)}));
     const srvHas=m.exists||!ds.empty,srvData=hasData(S);
     if(!srvHas||(!srvData&&hasData(cache))){
@@ -363,8 +370,8 @@ async function boot(user){
       if(src){S=src;S.draws=S.draws||{};Object.keys(S.draws).forEach(k=>{dirty.add(k);S.draws[k].entries=S.draws[k].entries||[];slipsData[k]=slipDocs(k)});toast('ဖုန်းထဲက စာရင်းကို Cloud ပေါ် ပြန်တင်နေပါတယ်')}
       fix();save()}
     else{fix();if(migrated){toast('စာရင်းကို စောင်လိုက် သိမ်းပုံ အသစ်သို့ ပြောင်းနေပါတယ်');save()}}
-    setSync('✓ Cloud နဲ့ ချိတ်ပြီး');
-  }catch(e){try{S=JSON.parse(localStorage.getItem(KEY+'-'+uid))||S}catch(_){}fix();setSync('⚠ Offline — '+(e.code||e.message))}
+    navigator.onLine?setSync('✓ Cloud နဲ့ ချိတ်ပြီး'):updSync();
+  }catch(e){try{S=JSON.parse(localStorage.getItem(KEY+'-'+uid))||S}catch(_){}fix();setSync(navigator.onLine?'⚠ Offline — '+(e.code||e.message):'📴 Offline — ဖုန်းထဲက စာရင်းနဲ့ သုံးနေသည်')}
   qLoad();tab=tabOrder()[0]||'entry';render();listen();
 }
 const D=()=>S.draws[S.cur];
