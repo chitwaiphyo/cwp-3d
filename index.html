@@ -113,6 +113,8 @@ body.ent main{padding:10px 12px 0}
 .ewrap{display:flex;flex-direction:column;max-width:760px;margin:auto}
 #slist{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 2px 16px;overscroll-behavior:contain}
 .ebar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto 90px;gap:10px;align-items:center;width:100%;text-align:start;margin-bottom:6px;padding:10px 12px}
+.prow b{text-align:end}
 .srow{display:grid;grid-template-columns:36px minmax(0,1fr) 52px 52px;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:8px}
 .srow.pend{border:2px solid var(--ok)}
 .sidx{display:grid;place-items:center;background:var(--paper);font-weight:700}
@@ -176,8 +178,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.12';
+const APP_VER='3.13';
 const CHANGES=[
+ ['3.13','စာရင်းသွင်းမှာ ထိုးသား/ကော်စားအလိုက် စုစုပေါင်း (နာမည်ဘေး၊ ရှာတဲ့စာရင်း၊ နာမည်မရွေးခင် ဇယား)'],
  ['3.12','Reply စာမှာ ✅ နဲ့ 🙏'],
  ['3.11','App က Copy ကူးတဲ့ Reply / ခေါင်းချိုး / ရှင်းတမ်း စာတွေ စာရင်းထဲ ပြန်မဝင်တော့'],
  ['3.10','Tab အစီအစဉ် ကိုယ်တိုင် ရွှေ့နိုင် (ဆက်တင်)'],
@@ -614,13 +617,13 @@ function vEntry(){
    <div class="row" style="flex-wrap:nowrap;gap:8px"><button data-t="nums" style="white-space:nowrap;min-height:46px">✂ ခေါင်းချိုး</button>${saveBtn}</div>
    ${replyCard()}
    <div class="row" style="justify-content:space-between;margin:8px 0;padding:6px 12px;border-radius:10px;background:color-mix(in srgb,var(--blue) 16%,var(--bg))"><b>စုစုပေါင်း (စား)</b><b class="num">${fmt(held)}</b></div>
-   ${regNames().length?`<div class="row" style="flex-wrap:nowrap;gap:8px"><div class="pick" style="flex:1"><input id="pname" autocomplete="off" placeholder="🔍 ထိုးသား / ကော်စား ရှာပါ" value="${esc(selP)}" style="width:100%;font-weight:700;min-height:44px;${selP?'border:2px solid var(--blue)':''}"><div id="psug" class="sug" hidden></div></div></div>
+   ${regNames().length?`<div class="row" style="flex-wrap:nowrap;gap:8px"><div class="pick" style="flex:1"><input id="pname" autocomplete="off" placeholder="🔍 ထိုးသား / ကော်စား ရှာပါ" value="${esc(selP)}" style="width:100%;font-weight:700;min-height:44px;${selP?'border:2px solid var(--blue)':''}"><div id="psug" class="sug" hidden></div></div>${selP?`<button class="sm" id="clearP" aria-label="အားလုံးကြည့်ရန်" style="min-height:40px">✕</button>`:''}${selP?(()=>{const x=pTotals()[selP];return `<div style="text-align:end;white-space:nowrap;line-height:1.25"><b class="num" style="font-size:18px;color:var(--blue)">${fmt(x?x.amt:0)}</b><div class="hint" style="font-size:12px">${x?x.n:0} စောင်</div></div>`})():''}</div>
    ${selP&&S.people[selP]?(()=>{const t=terms(selP);return `<div class="hint" style="margin-top:4px;font-size:13px">${TYPES[pType(S.people[selP])]} · ဆ ${t.rate} · တွတ် ${t.tote} · ကော် ${t.mode==='T'?'အရှင်':t.pct(0)+'%'}</div>`})():''}`
    :`<div>ထိုးသား စာရင်း မရှိသေးပါ။ <button data-t="reg">လူစာရင်း ထည့်မည်</button></div>`}
    ${selP?`<div class="row" style="gap:0;margin:8px 0 0;border-radius:999px;overflow:hidden;border:1px solid var(--line);flex-wrap:nowrap">${[['d','Detail'],['o','Over All']].map(([k,l])=>`<button data-pview="${k}" style="flex:1;border:0;border-radius:0;min-height:38px;${pView===k?'background:var(--ink);color:var(--bg);font-weight:700':''}">${l}</button>`).join('')}</div>`:''}
   </div>
   <div id="slist">
-   ${selP?personBody(rows):`<div class="card empty">နာမည် ရွေးပါ</div>`}
+   ${selP?personBody(rows):allTotals()}
    <div ${showTA?'':'hidden'} style="margin-top:12px">
     ${editing?`<div class="hint" style="margin-bottom:6px">✏️ #${esc(editing.no)} ကို ပြင်နေသည် — ပြင်ပြီး "ပြင်ပြီး မှတ်မည်" နှိပ်ပါ</div>`:''}
     <textarea id="ptext" placeholder="စာကို ဒီမှာ ရိုက် / ကူးထည့်ပါ&#10;123 1000&#10;456R 500">${esc($('#ptext')?.value||'')}</textarea>
@@ -634,9 +637,18 @@ function vEntry(){
   ${selP?`<div class="ebar"><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="pri" id="pasteBtn" style="background:var(--blue);border-color:var(--blue);min-height:44px">📋 ထည့်</button><button id="typeOn" style="min-height:44px">✍ ရိုက်</button></span><b style="white-space:nowrap">Total = <span class="num">${fmt(tot)}</span></b></div>`:''}
   </div>`;
 }
+function pTotals(){const d=D(),m={};const add=(n,sid,a,p)=>{const x=m[n]=m[n]||{amt:0,sl:new Set(),pend:0};x.amt+=a;if(sid)x.sl.add(sid);if(p)x.pend+=p};
+  for(const e of d.entries)add(e.name,e.sid,e.amt);for(const q of qCur())add(q.name,'q'+q.id,q.rows.reduce((s,r)=>s+r.amt,0),1);
+  for(const n in m)m[n].n=m[n].sl.size;return m}
 const pendRows=n=>qFor(n).map(x=>({kind:'q',id:x.id,raw:x.raw,n:x.rows.length,amt:x.rows.reduce((s,r)=>s+r.amt,0),rows:x.rows}));
 function savedRows(d,n){const by={};for(const e of d.entries)if(e.name===n)(by[e.sid]=by[e.sid]||[]).push(e);
   return Object.entries(by).map(([sid,es])=>{const m=(d.slips||[]).find(x=>x.id===sid)||{};return{kind:'s',id:sid,ts:m.ts||es[0].ts||'',raw:m.raw||es.map(e=>`${e.num}${e.r?'R':''}-${e.amt}`).join('\n'),n:es.length,amt:es.reduce((a,b)=>a+b.amt,0),es}}).sort((a,b)=>a.ts<b.ts?-1:1)}
+function allTotals(){const m=pTotals(),l=Object.keys(m).sort((a,b)=>m[b].amt-m[a].amt);
+  if(!l.length)return `<div class="card empty">နာမည် ရွေးပါ — ဒီပွဲ စာရင်း မရှိသေးပါ</div>`;
+  const g=t=>l.filter(n=>pType(S.people[n])===t),sum=a=>a.reduce((s,n)=>s+m[n].amt,0);
+  const sec=(t,lbl)=>{const a=g(t);return a.length?`<div class="row" style="justify-content:space-between;margin:12px 0 4px"><b>${lbl} (${a.length})</b><b class="num">${fmt(sum(a))}</b></div>${a.map(n=>`<button class="prow" data-pick="${esc(n)}"><span>${esc(n)}${m[n].pend?` <span class="hint" style="color:var(--ok)">⏳${m[n].pend}</span>`:''}</span><span class="hint">${m[n].n} စောင်</span><b class="num">${fmt(m[n].amt)}</b></button>`).join('')}`:''};
+  return `<div class="hint">ဒီပွဲ ထိုးသား/ကော်စားအလိုက် — နာမည်နှိပ်ရင် ရွေးပါတယ်</div>${sec('ko','ကော်စား')}${sec('to','ထိုးသား')}
+  <div class="row" style="justify-content:space-between;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--paper)"><b>စုစုပေါင်း</b><b class="num">${fmt(sum(l))}</b></div>`}
 function personBody(rows){
   if(pView==='o'){const m={};rows.forEach(x=>(x.es||x.rows).forEach(r=>m[r.num]=(m[r.num]||0)+r.amt));const l=sortItems(m);
     return l.length?`<div class="card" style="padding:10px 14px"><div class="hint">${l.length} လုံး</div>${chips(l)}</div>`:`<div class="card empty">စာရင်း မရှိသေးပါ</div>`}
@@ -1047,6 +1059,7 @@ document.addEventListener('click',e=>{
     case 'mkReply':{lastReply=makeReply(selP);if(!lastReply)break;copy(replyText(lastReply));render();toast('Reply စာ Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ');window.scrollTo({top:0});break}
     case 'replyX':lastReply=null;render();break;
     case 'tabReset':delete S.settings.tabOrder;save();render();toast('Tab အစီအစဉ် မူလအတိုင်း');break;
+    case 'clearP':{if(qFor(selP).length){toast(`${selP} မှာ Save မလုပ်ရသေး ${qFor(selP).length} စောင် ရှိတယ် — Save အရင်လုပ်ပါ`);break}selP='';preview=null;editing=null;lastReply=null;render();break}
     case 'typeOn':showType=true;scrollEnd=true;render();$('#ptext').focus();break;
     case 'typeOff':showType=false;editing=null;preview=null;$('#ptext').value='';render();break;
     case 'qSaveAll':{const who=t.dataset.who||selP,q=qFor(who);if(!q.length)break;let n=0,amt=0,cl=0;lastBatch=[];const pre=savedRows(D(),who),preN=pre.length,preA=pre.reduce((a,x)=>a+x.amt,0);
@@ -1118,7 +1131,7 @@ function sugList(qv){const q=norm(qv.trim()).toLowerCase(),all=regNames();
 function showSug(){const inp=$('#pname'),box=$('#psug');if(!inp||!box)return;const l=sugList(inp.value),q=norm(inp.value.trim());
   if(sugI>=l.length)sugI=0;
   const hl=n=>{if(!q)return esc(n);const i=n.toLowerCase().indexOf(q.toLowerCase());return i<0?esc(n):esc(n.slice(0,i))+'<mark>'+esc(n.slice(i,i+q.length))+'</mark>'+esc(n.slice(i+q.length))};
-  box.innerHTML=l.length?l.map((n,i)=>`<button type="button" data-pick="${esc(n)}" class="${i===sugI?'act':''}"><span>${hl(n)}</span><span class="hint">${TYPES[pType(S.people[n])]}</span></button>`).join(''):`<div class="hint" style="padding:12px">မတွေ့ပါ — <button type="button" class="sm" data-t="reg">+ လူအသစ်</button></div>`;
+  box.innerHTML=l.length?l.map((n,i)=>`<button type="button" data-pick="${esc(n)}" class="${i===sugI?'act':''}"><span>${hl(n)}</span><span class="hint">${(T=>T[n]?`<b class="num" style="color:var(--ink)">${fmt(T[n].amt)}</b> · ${T[n].n} စောင် · `:'')(pTotals())}${TYPES[pType(S.people[n])]}</span></button>`).join(''):`<div class="hint" style="padding:12px">မတွေ့ပါ — <button type="button" class="sm" data-t="reg">+ လူအသစ်</button></div>`;
   box.hidden=false}
 /* ---------- slip queue (တန်းစီ → အားလုံး Save) ---------- */
 let QUE=[];const qKey=()=>KEY+'-que-'+uid;
