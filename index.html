@@ -191,8 +191,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.20';
+const APP_VER='3.21';
 const CHANGES=[
+ ['3.21','Report မှာ "စီ" အစား Ks'],
  ['3.20','App နာမည် → 3D Ledger'],
  ['3.19','Report တိုင်း ဂဏန်းနဲ့ ငွေကြား = ပဲ သုံး'],
  ['3.18','Ledger — တစ်ဂဏန်း တစ်ကြောင်း၊ ကိုယ်စား အစိမ်းနု / အပေါ်ဒိုင်ကာ အနီနု၊ နှိပ်ရင် အသေးစိတ်'],
@@ -723,7 +724,7 @@ function slipView(d){
 const sortItems=m=>Object.keys(m).sort((a,b)=>m[b]-m[a]||a.localeCompare(b)).map(n=>[n,m[n]]);
 const sendSum=(arr,k)=>arr.slice(0,k).reduce((a,x)=>a+Object.values(x.items||{}).reduce((s,v)=>s+(+v||0),0),0);
 function cutText(m,no,prev=0){const l=sortItems(m);if(!l.length)return'';const by={};l.forEach(([n,v])=>(by[v]=by[v]||[]).push(n));
-  const lines=Object.keys(by).map(Number).sort((a,b)=>b-a).map(v=>by[v].length>1?`${by[v].sort().join(' ')}=${v} စီ`:`${by[v][0]}=${v}`);
+  const lines=Object.keys(by).map(Number).sort((a,b)=>b-a).map(v=>by[v].length>1?`${by[v].sort().join(' ')}=${v} Ks`:`${by[v][0]}=${v} Ks`);
   const tot=l.reduce((a,x)=>a+x[1],0);
   return `${dmy(S.cur)}-No(${no})\n=============\n`+lines.join('\n')+`\n---------------------\nTotal ${tot}`+(prev?`\nအရင် Total ${prev}\nစုစုပေါင်း ${prev+tot}`:'')}
 const chips=l=>`<div class="num" style="margin:8px 0;line-height:1.9;max-height:200px;overflow:auto">${l.map(([n,v])=>`<span style="display:inline-block;margin:0 14px 0 0"><b>${n}</b>=${fmt(v)}</span>`).join('')}</div>`;
