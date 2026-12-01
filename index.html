@@ -166,8 +166,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.7';
+const APP_VER='3.8';
 const CHANGES=[
+ ['3.8','ဂဏန်းတွေ လိုင်းခွဲရေးပြီး နောက်ဆုံးမှ "All ဒဲ့ 5000 စီ" လို ငွေသီးသန့်လိုင်း ရေးတာ ဖတ်နိုင်'],
  ['3.7','စခရင်ကျဉ်းရင် Tab ခလုတ်စာတွေ ထပ်နေတာ ပြင်၊ ရက်စွဲအကွက် အပြည့်ပြ'],
  ['3.6','Reply စာ အလိုလို မထွက်တော့ — ↩ Reply စာ ထုတ်မည် နှိပ်မှ'],
  ['3.5','Reply စာ ပုံမှန် = ငွေပါ ပုံစံ'],
@@ -335,7 +336,8 @@ const RX=new RegExp('^('+RW+')$'),RN=new RegExp('^(\\d+)('+RW+')$'),NR=new RegEx
 const TOTW=/(စုစုပေါင်း|စုစု|total|ttl|ပေါင်း)/i;
 const FILL=/^(ဒိုင်.*|ရော့|ဗျာ|နော်|ok|okay|ဟုတ်.*|ထိုးမယ်|3d|ထီ|ပေးပါ.*|မင်္ဂလာပါ.*|hi|hello|ဟယ်လို|ရပြီ|ကျေးဇူး.*|thanks?|thank you)$/i;
 const SETK=[['H',/(^|[^\d])(\d)\s*(ထိပ်စီး|ထိပ်|head)/g],['T',/(^|[^\d])(\d)\s*(နောက်ပိတ်|ပိတ်|နောက်|tail)/g],['M',/(^|[^\d])(\d)\s*(အလယ်|mid)/g],['B',/(^|[^\d])(\d)\s*(ဘရိတ်|brake|break|bk)/g],['P',/(^|[^\d])(\d)\s*(ပါဝါ|ပါကွက်|ပါ)(?![က-႟])/g]];
-const FILLW=/^(စီ|ဆီ|each|ea|ကွက်စီ|လုံးစီ|ကွက်|လုံး|ပါ|ပဲ|နော်|ဗျာ|ရှင့်|ခင်ဗျာ|ok)$/i;
+const ALLW=/^(all|အကုန်|အကုန်လုံး|အားလုံး|အားလုံးကို|အကုန်ကို)$/i;
+const FILLW=/^(စီ|ဆီ|each|ea|ကွက်စီ|လုံးစီ|ကွက်|လုံး|ပါ|ပဲ|နော်|ဗျာ|ရှင့်|ခင်ဗျာ|ok|all|အကုန်|အကုန်လုံး|အားလုံး|အားလုံးကို|အကုန်ကို)$/i;
 const SETN={H:'ထိပ်',T:'နောက်ပိတ်',M:'အလယ်',B:'ဘရိတ်',P:'ပါ'};
 const setLabel=s=>s.k==='G'?`${s.a}~${s.b}`:s.k==='X'?'အပူး':`${s.d} ${SETN[s.k]}`;
 function setNums(s){const o=[];for(let i=0;i<1000;i++){const n=String(i).padStart(3,'0'),a=[...n].map(Number);let ok=false;
@@ -457,8 +459,11 @@ function readLine(raw,nm){
   return{rows:opts[0].rows.map(r=>({...r,name:nm}))};
 }
 let qid=0;
-const numOnly=lx=>{if(!lx||!lx.toks||lx.total!==undefined)return false;let n=0;for(const t of lx.toks){if(t.R||(t.w!==undefined&&FILLW.test(t.w)))continue;if(t.d&&t.d.length===3){n++;continue}if(t.set){n+=2;continue}return false}return n===1||n>=3};
+const numOnly=lx=>{if(!lx||!lx.toks||lx.total!==undefined)return false;if(lx.toks.some(t=>t.w!==undefined&&ALLW.test(t.w)))return false;let n=0;for(const t of lx.toks){if(t.R||(t.w!==undefined&&FILLW.test(t.w)))continue;if(t.d&&t.d.length===3){n++;continue}if(t.set){n+=2;continue}return false}return n===1||n>=3};
 const hasSep=lx=>lx&&lx.toks&&lx.toks.some(t=>t.sep);
+const amtOnly=lx=>{if(!lx||!lx.toks||lx.total!==undefined)return false;const hasAll=lx.toks.some(t=>t.w!==undefined&&ALLW.test(t.w));let p='';
+  for(const t of lx.toks){if(t.w!==undefined){if(FILLW.test(t.w))continue;return false}if(t.sep)p+='-';else if(t.R)p+='R';else if(t.a!==undefined)p+='n';else if(t.d!==undefined)p+=(t.d.length===3&&!hasAll&&!p.includes('-'))?'x':'n';else return false}
+  return /^-?n(R-?n)?$/.test(p)};
 function parse(txt,nm){
   const pv={rows:[],qs:[],totals:[]};let pend=[];
   const take=raw=>{const r=readLine(raw,nm);if(r.skip)return;if(r.total!==undefined){pv.totals.push({name:nm,total:r.total});return}
@@ -466,6 +471,7 @@ function parse(txt,nm){
   for(const raw of txt.split('\n')){
     const lx=lex(raw);if(!lx)continue;
     if(numOnly(lx)){pend.push(raw.trim());continue}
+    if(pend.length&&amtOnly(lx)){take(pend.join(' ')+' = '+norm(raw.trim()).replace(/^\s*[-=:]+/,''));pend=[];continue}
     if(pend.length){const ok=readLine(raw,nm);if(ok.rows&&!ok.q){const ln=norm(raw.trim()).replace(new RegExp('(\\d{3})\\s+('+RW+')(?=\\s|$|[-=/])','gi'),'$1$2').replace(/[\s\/\-=.]+$/,'');const ln2=/[-=:]/.test(ln)?ln:ln.replace(/\s+(\d+[kK]?)$/,'=$1');take(pend.join(' ')+' '+ln2);pend=[];continue}pend.forEach(take);pend=[]}
     take(raw);
   }
