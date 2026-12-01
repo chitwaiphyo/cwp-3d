@@ -195,7 +195,7 @@ const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
 const APP_VER='3.42';
 const CHANGES=[
- ['3.42','ကိုယ်စား စာရင်း — ဂဏန်းအစဉ်လိုက် (000 → 999)'],
+ ['3.42','ကိုယ်စား စာရင်း — ဂဏန်းအစဉ်လိုက် (000 → 999)၊ အောက်ဆုံး Total တစ်ကြောင်းတည်း'],
  ['3.41','အပေါ်ဒိုင် / ဒိုင်စား ရှင်းတမ်း ထိပ်က နာမည် ဖြုတ်'],
  ['3.40','ရှင်းတမ်းမှာ "ထိုးသားနာမည် ရရန် / ဒိုင် ရရန်" လို့ ပြ'],
  ['3.39','Ledger မှာ ကိုယ်စား စာရင်း Report ကူးခလုတ်၊ Account တစ်ခု = Device တစ်ခု (တခြား Device က ဝင်ရင် ဒီဘက်က အလိုလို ပိတ်)'],
@@ -786,7 +786,7 @@ function cutText(m,no,prev=[]){const l=sortItems(m);if(!l.length)return'';const 
 function heldText(c){const m={};for(const n in c.nums){const h=c.nums[n]-(c.excess[n]||0);if(h>0)m[n]=h}
   const l=Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0]));if(!l.length)return'';
   const lines=l.map(([n,v])=>`${n}=${fmt(v)}`);const tot=l.reduce((a,x)=>a+x[1],0);
-  return `${dmy(S.cur)} ကိုယ်စား (${l.length} ကွက်)\n=============\n`+lines.join('\n')+`\n---------------------\nကိုယ်စား Total ${fmt(tot)}\n==============\nထိုးငွေ စုစုပေါင်း ${fmt(c.total)}\nအပေါ်ဒိုင် တင် ${fmt(c.total-tot)}`}
+  return `${dmy(S.cur)} ကိုယ်စား (${l.length} ကွက်)\n=============\n`+lines.join('\n')+`\n---------------------\nTotal ${fmt(tot)}`}
 const chips=l=>`<div class="num" style="margin:8px 0;line-height:1.9;max-height:200px;overflow:auto">${l.map(([n,v])=>`<span style="display:inline-block;margin:0 14px 0 0"><b>${n}</b>=${fmt(v)}</span>`).join('')}</div>`;
 function cutCard(c){const st=S.settings,d=D(),pend=sortItems(c.pend),sends=d.sends||[],psum=pend.reduce((a,x)=>a+x[1],0);
   const tm=t=>{try{return new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
