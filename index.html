@@ -193,8 +193,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.38';
+const APP_VER='3.39';
 const CHANGES=[
+ ['3.39','Ledger မှာ ကိုယ်စား စာရင်း Report ကူးခလုတ်၊ Account တစ်ခု = Device တစ်ခု (တခြား Device က ဝင်ရင် ဒီဘက်က အလိုလို ပိတ်)'],
  ['3.38','ရှင်းတမ်း Tab — စုစုပေါင်းဇယားတစ်ခုတည်း၊ တစ်ယောက်ချင်း/အပေါ်ဒိုင်/ဒိုင်စား ရှင်းတမ်းထုတ် ခလုတ် ဇယားထဲမှာ၊ ရှင်းတမ်းမှာ စောင်ရေ နဲ့ ဆ/တွတ်နှုန်း'],
  ['3.37','အင်တာနက်မရလည်း သုံးလို့ရ — ဖုန်းထဲသိမ်းပြီး ပြန်ရရင် Cloud သို့ Auto တင်'],
  ['3.36','ရှင်းတမ်း ကူးစာ ပုံစံသစ် (=== / --- မျဉ်းများ)၊ အရင်ကျန် မရှိရင် ပေါင်းတွက်တာ မပြ'],
@@ -292,7 +293,19 @@ let selP='',tab='entry',preview=null,lastBatch=[],filter='',numQ='';
 const dirty=new Set();let metaDirty=false,saveT=null,db=null,auth=null,unsub=[];
 const slipsData={},synced=new Map(),slipUnsub={};
 const setSync=t=>{const e=$('#sync');if(e)e.textContent=t};
-let pendW=0,syncErr='';
+let pendW=0,syncErr='',locked=false;
+const DEV=(()=>{let v=localStorage.getItem(KEY+'-dev');if(!v){v=Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem(KEY+'-dev',v)}return v})();
+const devName=()=>{const u=navigator.userAgent;return /Android/i.test(u)?'Android ဖုန်း':/iPhone|iPad/i.test(u)?'iPhone':/Windows/i.test(u)?'Windows ကွန်ပျူတာ':/Mac/i.test(u)?'Mac ကွန်ပျူတာ':'Device'};
+const lockRef=()=>db.collection('ledger3d').doc(uid).collection('app').doc('lock');
+function lockOut(info){locked=true;clearTimeout(saveT);let o=$('#lockOv');if(!o){o=document.createElement('div');o.id='lockOv';document.body.appendChild(o)}
+  o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(15,25,45,.96);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center';
+  o.innerHTML=`<div style="max-width:380px"><div style="font-size:44px">🔒</div><h2 style="color:#fff;margin:8px 0">ဒီ Account ကို တခြား Device မှာ သုံးနေပါတယ်</h2>
+  <p style="opacity:.85;line-height:1.7">${info&&info.name?`<b>${esc(info.name)}</b> `:''}${info&&info.at?`(${esc(new Date(info.at).toLocaleString('en-GB'))}) `:''}မှာ ဝင်ထားပါတယ်။ Account တစ်ခုကို Device တစ်ခုတည်းမှာပဲ သုံးလို့ရပါတယ်။<br>ဒီ Device မှာ သုံးချင်ရင် အောက်ကခလုတ်ကို နှိပ်ပါ — အဲဒီ Device က အလိုလို ထွက်သွားပါမယ်။</p>
+  <button id="takeLock" class="pri" style="width:100%;min-height:52px;font-size:17px;margin-top:8px">ဒီ Device မှာ သုံးမည်</button>
+  <button id="lockOut" style="width:100%;min-height:44px;margin-top:10px">ထွက်မည်</button></div>`;
+  $('#takeLock').onclick=async()=>{if(!navigator.onLine){toast('အင်တာနက် လိုပါတယ်');return}try{await lockRef().set({dev:DEV,name:devName(),at:new Date().toISOString()})}catch(e){toast('မရပါ: '+(e.code||e.message));return}location.reload()};
+  $('#lockOut').onclick=()=>{auth.signOut();location.reload()}}
+function listenLock(){unsub.push(lockRef().onSnapshot(d=>{if(d.metadata.hasPendingWrites||!d.exists)return;const v=d.data();if(v.dev&&v.dev!==DEV)lockOut(v)}))}
 const updSync=()=>{if(syncErr)return setSync(syncErr);if(!navigator.onLine)return setSync('📴 Offline — ဖုန်းထဲ သိမ်းပြီး');setSync(pendW?'⏳ Cloud သို့ တင်နေသည်…':'✓ Cloud မှာ သိမ်းပြီး')};
 addEventListener('offline',()=>{updSync();toast('အင်တာနက် မရပါ — ဆက်သွင်းလို့ရပါတယ်၊ ဖုန်းထဲ သိမ်းထားပါမယ်')});
 addEventListener('online',()=>{updSync();toast('အင်တာနက် ပြန်ရပြီ — Cloud သို့ Auto တင်နေပါတယ်');if(dirty.size||metaDirty)flush()});
@@ -313,7 +326,7 @@ const save=()=>{CK.clear();try{localStorage.setItem(KEY+'-'+uid,JSON.stringify(S
   if(S.draws[S.cur])slipsData[S.cur]=slipDocs(S.cur);setSync('⏳ သိမ်းနေသည်…');clearTimeout(saveT);saveT=setTimeout(flush,500)};
 let flushing=false;
 async function flush(){
-  if(!db||!uid)return;if(flushing){clearTimeout(saveT);saveT=setTimeout(flush,400);return}
+  if(!db||!uid||locked)return;if(flushing){clearTimeout(saveT);saveT=setTimeout(flush,400);return}
   flushing=true;const dk=[...dirty],md=metaDirty;dirty.clear();metaDirty=false;const done=[];
   try{const u=db.collection('ledger3d').doc(uid),ops=[];
     if(md)ops.push(b=>b.set(u.collection('app').doc('meta'),enc({settings:S.settings,people:S.people,cur:S.cur,pays:S.pays||[]})));
@@ -372,8 +385,11 @@ async function boot(user){
       fix();save()}
     else{fix();if(migrated){toast('စာရင်းကို စောင်လိုက် သိမ်းပုံ အသစ်သို့ ပြောင်းနေပါတယ်');save()}}
     navigator.onLine?setSync('✓ Cloud နဲ့ ချိတ်ပြီး'):updSync();
+    if(navigator.onLine){const lk=await lockRef().get();const v=lk.exists?lk.data():null;
+      if(v&&v.dev&&v.dev!==DEV){qLoad();tab=tabOrder()[0]||'entry';render();lockOut(v);return}
+      await lockRef().set({dev:DEV,name:devName(),at:new Date().toISOString()})}
   }catch(e){try{S=JSON.parse(localStorage.getItem(KEY+'-'+uid))||S}catch(_){}fix();setSync(navigator.onLine?'⚠ Offline — '+(e.code||e.message):'📴 Offline — ဖုန်းထဲက စာရင်းနဲ့ သုံးနေသည်')}
-  qLoad();tab=tabOrder()[0]||'entry';render();listen();
+  qLoad();tab=tabOrder()[0]||'entry';render();listen();listenLock();
 }
 const D=()=>S.draws[S.cur];
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1900)}
@@ -764,6 +780,10 @@ function cutText(m,no,prev=[]){const l=sortItems(m);if(!l.length)return'';const 
   const lines=Object.keys(by).map(Number).sort((a,b)=>b-a).map(v=>by[v].length>1?`${by[v].sort().join(' ')}=${fmt(v)}`:`${by[v][0]}=${fmt(v)}`);
   const tot=l.reduce((a,x)=>a+x[1],0);
   return `${dmy(S.cur)}-No(${no})\n=============\n`+lines.join('\n')+`\n---------------------\nTotal ${fmt(tot)}`+(prev.length?`\n----------------------\n`+prev.map((v,i)=>`No(${i+1}) Total ${fmt(v)}`).join('\n')+`\n==============\nAll Total ${fmt(prev.reduce((a,b)=>a+b,0)+tot)}`:'')}
+function heldText(c){const m={};for(const n in c.nums){const h=c.nums[n]-(c.excess[n]||0);if(h>0)m[n]=h}
+  const l=sortItems(m);if(!l.length)return'';const by={};l.forEach(([n,v])=>(by[v]=by[v]||[]).push(n));
+  const lines=Object.keys(by).map(Number).sort((a,b)=>b-a).map(v=>`${by[v].sort().join(' ')}=${fmt(v)}`);const tot=l.reduce((a,x)=>a+x[1],0);
+  return `${dmy(S.cur)} ကိုယ်စား (${l.length} ကွက်)\n=============\n`+lines.join('\n')+`\n---------------------\nကိုယ်စား Total ${fmt(tot)}\n==============\nထိုးငွေ စုစုပေါင်း ${fmt(c.total)}\nအပေါ်ဒိုင် တင် ${fmt(c.total-tot)}`}
 const chips=l=>`<div class="num" style="margin:8px 0;line-height:1.9;max-height:200px;overflow:auto">${l.map(([n,v])=>`<span style="display:inline-block;margin:0 14px 0 0"><b>${n}</b>=${fmt(v)}</span>`).join('')}</div>`;
 function cutCard(c){const st=S.settings,d=D(),pend=sortItems(c.pend),sends=d.sends||[],psum=pend.reduce((a,x)=>a+x[1],0);
   const tm=t=>{try{return new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
@@ -793,7 +813,7 @@ function vNums(){
   const max=Math.max(1,...arr.map(x=>x[1]));
   const lim=st.limit>0?st.limit:Infinity;
   return `${cutCard(c)}<div class="row" style="justify-content:space-between;margin-bottom:12px">
-    <h2 style="margin:0">Ledger (${Object.keys(c.nums).length} လုံး)</h2>
+    <h2 style="margin:0">Ledger (${Object.keys(c.nums).length} လုံး)</h2><button id="cpHeld">📋 ကိုယ်စား စာရင်း ကူး</button>
     <div class="row"><input id="nq" inputmode="numeric" placeholder="ဂဏန်း ရှာ / ပိတ်ရန်" value="${esc(numQ)}" style="width:170px"><button id="closeQ">ပိတ်မည်</button></div></div>
     <p class="hint">Limit <b class="num">${st.limit>0?fmt(st.limit):'မထား'}</b> · ပြည့်ကွက် Cap <b class="num">${st.cap>0?fmt(st.cap):'မထား'}</b> · အပေါ်ဒိုင် တင်ငွေ <b class="num">${fmt(c.lay)}</b> (ကော် ${c.upPct}% နှုတ်ပြီး ပေးရန် <b class="num">${fmt(c.upCost)}</b>)။ အနီ = Limit ကျော်၊ ပိုတာကို အပေါ်ဒိုင် တင်ပါ။</p>
     <div class="row" style="gap:6px;margin-bottom:10px"><span class="hint">စီရန် —</span>${SC.map(([k,l])=>`<button class="sm" data-sort="${k}" style="${numSort.k===k?'background:var(--ink);color:var(--bg);border-color:var(--ink)':''}">${l}${arw(k)}</button>`).join('')}</div>
@@ -1147,6 +1167,7 @@ document.addEventListener('click',e=>{
     case 'shAdd':S.settings.shares=S.settings.shares||[];S.settings.shares.push({name:'',pct:'',rate:typeDef('to').rate,tote:typeDef('to').tote,comm:0});save();render();break;
     case 'cpShare':copy(shareText());break;
     case 'cpUp':copy(upSlip());break;
+    case 'cpHeld':{const t=heldText(calc(D()));if(!t){toast('ကိုယ်စား ကွက် မရှိပါ');break}copy(t);toast('ကိုယ်စား စာရင်း Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ');break}
     case 'cpRecon':copy(reconText());break;
     case 'cpCut':{const ss=D().sends||[];copy(cutText(calc(D()).pend,ss.length+1,prevTots(ss,ss.length)));break}
     case 'sendUp':{const d=D(),c=calc(d),items={...c.pend};if(!Object.keys(items).length)break;d.sends=d.sends||[];const no=d.sends.length+1;
