@@ -193,8 +193,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.44';
+const APP_VER='3.45';
 const CHANGES=[
+ ['3.45','ဒီနေ့ အကြမ်း — အရောင်နဲ့ ပြ'],
  ['3.44','ဒီနေ့ အကြမ်း — အားလုံးပေါင်း Total တစ်ခုတည်း (ဒဲ့ · တွတ် · အမြတ်/အရှုံး)'],
  ['3.43','ရှင်းတမ်း Tab — ၁ရက် စာရင်း အကြမ်း၊ စာရင်းထုတ်ရန် (အားလုံး ရှင်းတမ်း)၊ အသေးစိတ် ကြည့်ရန်'],
  ['3.42','ကိုယ်စား စာရင်း — ဂဏန်းအစဉ်လိုက် (000 → 999)၊ အောက်ဆုံး Total တစ်ကြောင်းတည်း'],
@@ -965,15 +966,15 @@ function dayCard(c){const w=c.w,arr=Object.entries(c.people),g=t=>arr.filter(([n
   const left=C.reduce((a,[,x])=>a+x.tot,0);const sg=n=>{n=Math.round(n);return `<span class="num ${n<0?'neg':n>0?'pos':''}">${n>0?'+':n<0?'−':''}${fmtN(Math.abs(n))}</span>`};
   const sh=sharesOf(D()),P=w?sh.map(x=>partRes(c,x)):[];const mine=left-P.reduce((a,r)=>a+r.amt,0);
   const B=col(arr.map(([,p])=>p)),up=C[0][1];
-  const ln=(l,v,h='')=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line,#ccd)"><span>${l}${h?` <span class="hint">${h}</span>`:''}</span><span style="white-space:nowrap">${v}</span></div>`;
+  const ln=(l,v,h,col,ic)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;border-left:5px solid ${col};background:color-mix(in srgb,${col} 13%,var(--bg))"><span style="font-weight:600;color:${col}">${ic} ${l}${h?` <span class="hint" style="font-weight:400">${h}</span>`:''}</span><span style="white-space:nowrap;font-weight:600">${v}</span></div>`;
   const pay=(a,m)=>!w?'<span class="hint">—</span>':a?`<span class="num">${fmtN(a)}</span> <span class="hint">→</span> ${sg(-m)}`:'<span class="hint">-</span>';
   return `<h3 style="margin:18px 0 6px">📊 ဒီနေ့ အကြမ်း ${w?`<span class="hint">· ${esc(w)}</span>`:''}</h3>
-  <div style="border:1px solid var(--line,#ccd);border-radius:12px;padding:4px 14px">
-   ${ln('ထိုးငွေ စုစုပေါင်း',`<b class="num">${fmtN(B.bet)}</b>`)}
-   ${ln('ကော်',sg(B.cm))}
-   ${ln('ဒဲ့',pay(B.dA,B.dP))}
-   ${ln('တွတ်',pay(B.tA,B.tP))}
-   ${c.lay?ln('အပေါ်ဒိုင်',sg(up.tot),`တင် ${fmtN(c.lay)}`):''}
+  <div style="display:grid;gap:6px">
+   ${ln('ထိုးငွေ စုစုပေါင်း',`<b class="num">${fmtN(B.bet)}</b>`,'','#2f6fde','💵')}
+   ${ln('ကော်',sg(B.cm),'','#e08a00','🏷')}
+   ${ln('ဒဲ့',pay(B.dA,B.dP),'','#d6336c','🎯')}
+   ${ln('တွတ်',pay(B.tA,B.tP),'','#7b4fd6','🔁')}
+   ${c.lay?ln('အပေါ်ဒိုင်',sg(up.tot),`တင် ${fmtN(c.lay)}`,'#0f9d8a','⬆'):''}
   </div>
   <div style="margin-top:10px;padding:12px 14px;border-radius:12px;display:flex;justify-content:space-between;font-weight:700;font-size:18px;background:color-mix(in srgb,${left<0?'var(--red)':'var(--ok)'} 16%,var(--bg))"><span>💰 အမြတ် / အရှုံး</span><span class="num ${left<0?'neg':'pos'}">${fmt(left)}</span></div>
   ${P.length?`<table style="margin-top:8px"><tbody>${P.map(r=>`<tr><td>${esc(r.name)} (${r.pct}%)</td><td class="r num">${r.amt<0?'-':''}${fmt(Math.abs(r.amt))}</td></tr>`).join('')}<tr><td><b>ကိုယ့် အသားတင်</b></td><td class="r num ${mine<0?'neg':'pos'}"><b>${mine<0?'-':''}${fmt(Math.abs(mine))}</b></td></tr></tbody></table>`:''}`}
