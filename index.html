@@ -164,8 +164,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.2';
+const APP_VER='3.3';
 const CHANGES=[
+ ['3.3','"ဒဲ့ 1000 R 500" (ဒဲ့ + ပတ်လည်ကျန်) နဲ့ -- ပါတာ ဖတ်နိုင်'],
  ['3.2','Viber က Copy ကူးပြီး App ပြန်ဖွင့်တာနဲ့ / စခရင် နေရာလွတ် နှိပ်တာနဲ့ အလိုလို သွင်း'],
  ['3.1','500/- လို နောက်ဆုံး /- ပါတာ ဖတ်နိုင်၊ ငွေမပါတဲ့လိုင်းကို နောက်လိုင်းငွေနဲ့ ပေါင်းရာမှာ R က ကိုယ့်ဂဏန်းကိုပဲ'],
  ['3.0','စာရင်းသွင်း ပုံစံအသစ် — ရှင်းရှင်းလေး (စောင်တစ်ကြောင်း · ✏️ ပြင် · 🗑 ဖျက်၊ Detail / Over All၊ Add New၊ စုစုပေါင်း (စား))'],
@@ -346,6 +347,8 @@ function lex(raw){
   l=l.toLowerCase();
   if(TOTW.test(l)&&/\d/.test(l)){const u=units(l.replace(/(\d),(\d{3})/g,'$1$2'));const nums=[...u.matchAll(/a?(\d+)/g)].map(x=>+x[1]);return{name,total:nums.length?nums[nums.length-1]:0}}
   l=units(l).replace(/ကျပ်|ks|mmk|kyats?/g,' ').replace(/(\d)\s*(ကွက်စီ|လုံးစီ|စီ|ဆီ|each)(?![\u1000-\u109f])/g,'$1 ');
+  /* "--ဒဲ့ 1000 R 500": ဒဲ့ = the direct (exact) amount; repeated dashes are one separator */
+  l=l.replace(/-*\s*(ဒဲ့|ဒဲ|ဒိုက်|direct)\s*/g,' - ').replace(/-{2,}/g,'-');
   l=l.replace(/[\s\/\-=.]+$/,'');
   /* "319-922=2500": with = present, a dash between 3-digit numbers just separates numbers */
   if(/=/.test(l))l=l.replace(/(\d{3}r?)\s*-\s*(?=r?\d{3}(?!\d))/g,'$1 ');
