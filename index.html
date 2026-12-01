@@ -196,8 +196,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.54';
+const APP_VER='3.55';
 const CHANGES=[
+ ['3.55','ကြားထိုး (ကော်မရှိ) ရှင်းတမ်းမှာ ကော်နှုတ်ပြီး ကြောင်း မထည့်'],
  ['3.54','ရှင်းတမ်း Report မှာ ( ) မသုံးတော့ — ဒိုင် ရရန် / နာမည် ရရန် လို့ပဲ ပြ'],
  ['3.53','အချုပ်စာရင်း Report ကူး / Note မှာ Share'],
  ['3.52','ရ/ပေး စာရင်းချုပ် (Excel ပုံစံ) — ထည့်ထားတဲ့ စာရင်းတွေ ပေါင်းပြီး ရရန်/ပေးရန်/အသားတင်'],
@@ -946,7 +947,8 @@ function slipBody(head,L,sfx='',win=L.length>=8){const ln=([k,v])=>`${k}\t${type
 function slip(name,withName){
   const d=D(),c=calc(d),p=c.people[name];if(!p)return'';
   const tm=terms(name),ns=new Set(d.entries.filter(e=>e.name===name).map(e=>e.sid)).size;
-  const L=[['စောင်ရေ',ns+' စောင်'],[`တင်ငွေပေါင်း`,p.bet],[p.adj!=null?'လျော့ပြီး':`ကော်နှုတ်ပြီး (${p.pct}%)`,p.owe]];
+  const L=[['စောင်ရေ',ns+' စောင်'],[`တင်ငွေပေါင်း`,p.bet]];
+  if(p.adj!=null||+p.pct||pType(S.people[name])==='ko')L.push([p.adj!=null?'လျော့ပြီး':`ကော်နှုတ်ပြီး (${p.pct}%)`,p.owe]);
   if(c.w)L.push([`ဒဲ့ (ဆ ${tm.rate})`,p.dA],['ဒဲ့ လျော်ငွေ',p.dP],[`တွတ် (${+tm.tote||0})`,p.tA],['တွတ်လျော်ငွေ',p.tP],['လျော်ငွေပေါင်း',p.win],['အသားတင်ရှုံး/မြတ်',p.net]);
   const b=c.w?bal(name):null,noPrev=b&&Math.round(b.before)===0&&!Math.round(b.paidNow);
   return slipBody(`${withName?name+'\n':''}${dmy(S.cur)} (${c.w||'မထွက်သေး'})`,(c.w&&(L[L.length-1][1]=whoGets(p.net,name)),L),'',!!c.w)+(c.w&&!noPrev?balLines(name):'');
