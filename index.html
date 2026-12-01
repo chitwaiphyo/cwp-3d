@@ -164,8 +164,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.1';
+const APP_VER='3.2';
 const CHANGES=[
+ ['3.2','Viber က Copy ကူးပြီး App ပြန်ဖွင့်တာနဲ့ / စခရင် နေရာလွတ် နှိပ်တာနဲ့ အလိုလို သွင်း'],
  ['3.1','500/- လို နောက်ဆုံး /- ပါတာ ဖတ်နိုင်၊ ငွေမပါတဲ့လိုင်းကို နောက်လိုင်းငွေနဲ့ ပေါင်းရာမှာ R က ကိုယ့်ဂဏန်းကိုပဲ'],
  ['3.0','စာရင်းသွင်း ပုံစံအသစ် — ရှင်းရှင်းလေး (စောင်တစ်ကြောင်း · ✏️ ပြင် · 🗑 ဖျက်၊ Detail / Over All၊ Add New၊ စုစုပေါင်း (စား))'],
  ['2.7','နောက်ဆုံးထည့်တာ ပြန်ဖျက် ခလုတ် ဖြုတ် — စောင်လိုက်ပဲ ဖျက်'],
@@ -597,7 +598,7 @@ function personList(d){const rows=[...savedRows(d,selP),...pendRows(selP)],tot=r
      <button class="sbtn edit" data-edit="${x.kind}:${esc(x.id)}:${i+1}" aria-label="ပြင်">✏️</button><button class="sbtn del" ${x.kind==='q'?`data-unq="${esc(x.id)}"`:`data-delslip="${esc(x.id)}"`} aria-label="ဖျက်">🗑</button></div>`).join('')
     :`<div class="card empty">${esc(selP)} — စာရင်း မရှိသေးပါ</div>`;
   return `${tabs}${body}
-  <div class="row" style="justify-content:space-between;margin-top:10px;flex-wrap:nowrap"><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="pri" id="pasteBtn" style="background:var(--blue);border-color:var(--blue)">＋ Add New</button><button id="typeOn">✍ ရိုက်</button></span><b>Total Amount = <span class="num">${fmt(tot)}</span></b></div>`}
+  <div class="row" style="justify-content:space-between;margin-top:10px;flex-wrap:nowrap"><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="pri" id="pasteBtn" style="background:var(--blue);border-color:var(--blue)">📋 ထည့်</button><button id="typeOn">✍ ရိုက်</button></span><b>Total Amount = <span class="num">${fmt(tot)}</span></b></div>`}
 
 let showType=false,editing=null,pView='d';
 let openSlip='',closedSlips=new Set(),numSort={k:'v',d:-1};try{const x=JSON.parse(localStorage.getItem('3d-numSort'));if(x&&x.k)numSort=x}catch(e){}
@@ -1081,10 +1082,10 @@ function queuePanel(){if(!selP)return'';const q=qFor(selP);
   <div class="row" style="margin-top:10px"><button class="pri" id="qSaveAll" data-who="${esc(selP)}" style="background:var(--ok);border-color:var(--ok);flex:1;min-height:54px;font-size:17px">✅ ${esc(selP)} အားလုံး Save (${q.length} စောင်)</button><button id="qClear">အကုန်ဖယ်</button></div>
   <p class="hint" style="margin-bottom:0">ဒီလူ တင်သမျှ စောင်တွေ ထည့်ပြီးမှ Save နှိပ်ပြီး နောက်တစ်ယောက် ပြောင်းပါ။ Save မလုပ်ရသေးတာတွေကို ဖုန်းထဲ မှတ်ထားလို့ App ပိတ်လည်း မပျောက်ပါ။</p></div>${warn}`}
 let lastPasted='';try{lastPasted=localStorage.getItem(KEY+'-lp')||''}catch(e){}
-async function autoPaste(force){if(!selP||!S.people[selP])return false;const ta=$('#ptext');if(!ta)return false;if(!force&&ta.value.trim())return false;
+async function autoPaste(force,quiet){if(!selP||!S.people[selP]||editing||preview)return false;const ta=$('#ptext');if(!ta)return false;if(!force&&ta.value.trim())return false;
   let txt='';try{txt=await navigator.clipboard.readText()}catch(e){if(force){ta.focus();toast('Paste ခွင့်မရပါ — အကွက်ထဲ ဖိထားပြီး Paste နှိပ်ပါ')}return false}
   if(!txt||!txt.trim()||!/\d/.test(txt)){if(force)toast('Copy ယူထားတဲ့ စာ မရှိပါ');return false}
-  if(!force&&txt===lastPasted){toast('Copy ထဲက စာ ထည့်ပြီးသားပါ — ပြန်ထည့်ချင်ရင် 📋 ခလုတ် နှိပ်ပါ');return false}
+  if(!force&&txt===lastPasted){if(!quiet)toast('Copy ထဲက စာ ထည့်ပြီးသားပါ — ပြန်ထည့်ချင်ရင် 📋 ထည့် ခလုတ် နှိပ်ပါ');return false}
   ta.value=txt;lastPasted=txt;try{localStorage.setItem(KEY+'-lp',txt)}catch(e){}
   preview=parse(txt,selP);preview.raw=txt;if(cleanPv()){enqueueCur();render()}else{render();toast('စစ်ပြီး — အောက်မှာ ကြည့်ပါ')}return true}
 let pendingPick='';
@@ -1092,6 +1093,11 @@ function pick(n){if(selP&&n!==selP&&qFor(selP).length){pendingPick=n;const i=$('
     toast(`${selP} မှာ Save မလုပ်ရသေး ${qFor(selP).length} စောင် ရှိတယ် — Save နှိပ်ပြီးမှ ${n} ကို ပြောင်းပါမယ်`);const sb=document.querySelector('#qSaveAll[data-who]');if(sb){sb.scrollIntoView({block:'center'});sb.textContent=`✅ ${selP} Save ပြီး ${n} ကို ပြောင်းမည်`}return}
   pendingPick='';selP=n;preview=null;editing=null;render();toast(n+' ရွေးပြီး');autoPaste(false)}
 document.addEventListener('click',e=>{if(e.target.id==='ptext'&&!e.target.value.trim())autoPaste(false)});
+/* Auto: coming back from Viber, or tapping anywhere empty on the entry screen, takes in new copied text */
+let apBusy=false;const tryAuto=q=>{if(apBusy||tab!=='entry'||!selP||editing||preview||showType)return;apBusy=true;autoPaste(false,q).finally(()=>apBusy=false)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>tryAuto(true),250)});
+window.addEventListener('focus',()=>setTimeout(()=>tryAuto(true),250));
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button,input,textarea,select,summary,details,a,label,.sug,.navbar,header'))return;tryAuto(false)});
 document.addEventListener('focusin',e=>{if(e.target.id==='pname'){e.target.select();sugI=0;showSug()}});
 document.addEventListener('input',e=>{if(e.target.id==='pname'){sugI=0;showSug()}});
 document.addEventListener('keydown',e=>{if(e.target.id!=='pname')return;const l=sugList(e.target.value);
