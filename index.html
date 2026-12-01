@@ -79,6 +79,16 @@ td.r,th.r{text-align:end;white-space:nowrap}
 .bar i.h{background:color-mix(in srgb,var(--blue) 32%,transparent)}
 .bar i.x{background:color-mix(in srgb,#f59e0b 55%,transparent)}
 .bar i.p{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--red) 45%,transparent) 0 6px,transparent 6px 10px)}
+.lrows{display:grid;gap:4px}
+.lrow{display:grid;grid-template-columns:44px minmax(0,1fr) 78px;align-items:center;gap:8px;padding:3px 4px;border-radius:8px;cursor:pointer}
+.lrow:hover{background:var(--paper)}.lrow.hit{background:color-mix(in srgb,#ffd166 40%,transparent)}
+.lrow .tag{grid-column:3;justify-self:end}
+.lnum{font-family:Outfit,sans-serif;font-weight:700;color:var(--blue);text-align:center;background:var(--paper);border-radius:999px;padding:2px 0}
+.lbar{display:flex;height:22px;border-radius:999px;overflow:hidden;background:var(--paper)}
+.lbar i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-family:Outfit,sans-serif;color:var(--ink);white-space:nowrap;overflow:hidden}
+.ltot{text-align:end;color:var(--red);font-size:15px}
+.ldet{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 10px 10px 56px;font-size:14px;color:var(--mute)}
+:root{--lh:light-dark(#bbf0cf,#2f6b47);--lx:light-dark(#fbc4c4,#7a3434);--lp:repeating-linear-gradient(45deg,light-dark(#f08a8a,#a33) 0 6px,transparent 6px 10px)}
 .lg{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin:0 4px 0 10px}
 .bar span{position:relative;padding:0 8px;line-height:28px;font-size:14px;white-space:nowrap}
 tr.hit td{background:color-mix(in srgb,#ffd166 35%,transparent)}
@@ -181,8 +191,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.17';
+const APP_VER='3.18';
 const CHANGES=[
+ ['3.18','Ledger — တစ်ဂဏန်း တစ်ကြောင်း၊ ကိုယ်စား အစိမ်းနု / အပေါ်ဒိုင်ကာ အနီနု၊ နှိပ်ရင် အသေးစိတ်'],
  ['3.17','Ledger Bar မှာ ကိုယ်စား / အပေါ်ဒိုင်တင် / ထပ်တင်ရန် အရောင်ခွဲ၊ အပေါ်ဒိုင်တင် ဘောင်ချာ စာရင်း (ဖျက်ရင် ကိုယ်စားအဖြစ် ပြန်ဝင်)'],
  ['3.16','အပေါ်ဒိုင်ပို့စာ No(2) ကစပြီး အရင် Total နဲ့ စုစုပေါင်း ပါ'],
  ['3.15','အပေါ်ဒိုင်ပို့စာ ပုံစံ — ရက်စွဲ-No(1)၊ ===、---、Total'],
@@ -678,6 +689,8 @@ function replyCard(){const r=lastReply;if(!r||r.k!==S.cur)return'';const f=S.set
   <div class="vb" style="margin:8px 0">${esc(replyText(r))}</div>
   <div class="row" style="gap:6px"><button class="pri" id="cpReply" style="background:var(--ok);border-color:var(--ok);flex:1">📋 Copy</button>${RFMT.map(([k,l])=>`<button class="sm" data-rfmt="${k}" style="${f===k?'background:var(--ink);color:var(--bg)':''}">${l}</button>`).join('')}</div>
   <p class="hint" style="margin:6px 0 0">Copy ကူးပြီးသားပါ — Viber မှာ Paste လုပ်ရုံပါပဲ။ "ok" က နောက်ဆုံး Save လုပ်ခဲ့တဲ့ စောင်တွေပါ။</p></div>`}
+let openLx='';
+const fmtK=v=>v>=1000?(Math.round(v/100)/10).toString().replace(/\.0$/,'')+'K':String(Math.round(v));
 let openSlip='',closedSlips=new Set(),numSort={k:'v',d:-1};try{const x=JSON.parse(localStorage.getItem('3d-numSort'));if(x&&x.k)numSort=x}catch(e){}
 function slipView(d){
   if(!selP)return `<div class="card empty">ထိုးသား / ကော်စား နာမည် ရွေးမှ သူ့စာရင်း ပြပါမယ်</div>`;
@@ -744,14 +757,10 @@ function vNums(){
     <div class="row"><input id="nq" inputmode="numeric" placeholder="ဂဏန်း ရှာ / ပိတ်ရန်" value="${esc(numQ)}" style="width:170px"><button id="closeQ">ပိတ်မည်</button></div></div>
     <p class="hint">Limit <b class="num">${st.limit>0?fmt(st.limit):'မထား'}</b> · ပြည့်ကွက် Cap <b class="num">${st.cap>0?fmt(st.cap):'မထား'}</b> · အပေါ်ဒိုင် တင်ငွေ <b class="num">${fmt(c.lay)}</b> (ကော် ${c.upPct}% နှုတ်ပြီး ပေးရန် <b class="num">${fmt(c.upCost)}</b>)။ အနီ = Limit ကျော်၊ ပိုတာကို အပေါ်ဒိုင် တင်ပါ။</p>
     <div class="row" style="gap:6px;margin-bottom:10px"><span class="hint">စီရန် —</span>${SC.map(([k,l])=>`<button class="sm" data-sort="${k}" style="${numSort.k===k?'background:var(--ink);color:var(--bg);border-color:var(--ink)':''}">${l}${arw(k)}</button>`).join('')}</div>
-    <div class="hint" style="margin-bottom:8px"><span class="lg" style="background:color-mix(in srgb,var(--blue) 32%,transparent);margin-left:0"></span>ကိုယ်စား<span class="lg" style="background:color-mix(in srgb,#f59e0b 55%,transparent)"></span>အပေါ်ဒိုင် ${c.sendMode?'တင်ပြီး':'တင်ရန်'}${c.sendMode?`<span class="lg" style="background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--red) 45%,transparent) 0 6px,transparent 6px 10px)"></span>ထပ်တင်ရန်`:''}</div>
-    ${arr.length?`<table class="stack"><thead><tr>${th('n','ဂဏန်း')}${th('v','ထိုးငွေ','','width:34%;')}${th('held','ကိုင်ထား','r')}${th('ex','အပေါ်တင်','r')}${th('res','ဒိုင်ရလဒ်','r')}<th></th></tr></thead><tbody>
-    ${arr.map(([n,v])=>{const ex=c.excess[n]||0,res=c.total-c.comm-(c.payIf[n]||0)-c.upCost+ex*c.u.rate,isC=closed.has(n),full=st.cap>0&&v>=st.cap;
-    return `<tr class="${n===c.w?'hit':''}"><td class="num" style="font-size:18px;font-weight:700">${n}${isC?'<span class="tag" style="background:var(--red)">ပိတ်</span>':full?'<span class="tag" style="background:var(--red)">ပြည့်</span>':''}</td>
-    <td>${(()=>{const pe=c.sendMode?(c.pend[n]||0):0,hd=Math.max(0,v-ex-pe),W=x=>(x/max*100).toFixed(1)+'%';
-      return `<div class="bar"><i class="h" style="width:${W(hd)}"></i><i class="x" style="left:${W(hd)};width:${W(Math.min(ex,v))}"></i>${pe?`<i class="p" style="left:${W(hd+Math.min(ex,v))};width:${W(pe)}"></i>`:''}<span class="num">${fmt(v)}${ex||pe?` <small style="opacity:.8">= ${fmt(hd)}${ex?` + <b style="color:#b45309">${fmt(Math.min(ex,v))}</b>`:''}${pe?` + <b style="color:var(--red)">${fmt(pe)}</b>`:''}</small>`:''}</span></div>`})()}</td>
-    <td class="r num">${fmt(v-ex)}</td><td class="r num">${ex?fmt(ex):''}</td><td class="r num ${res>=0?'pos':'neg'}">${res>=0?'+':''}${fmt(res)}</td>
-    <td class="r"><button class="sm" data-close="${n}">${isC?'ဖွင့်':'ပိတ်'}</button></td></tr>`}).join('')}</tbody></table>
+    <div class="hint" style="margin-bottom:8px"><span class="lg" style="background:var(--lh);margin-left:0"></span>ကိုယ်စား<span class="lg" style="background:var(--lx)"></span>အပေါ်ဒိုင် ${c.sendMode?'ကာပြီး':'ကာရန်'}${c.sendMode?`<span class="lg" style="background:var(--lp)"></span>ထပ်ကာရန်`:''} · <span>${arr.length} ကွက်</span></div>
+    ${arr.length?`<div class="lrows">${arr.map(([n,v])=>{const ex=Math.min(c.excess[n]||0,v),pe=c.sendMode?(c.pend[n]||0):0,hd=Math.max(0,v-ex-pe),res=c.total-c.comm-(c.payIf[n]||0)-c.upCost+(c.excess[n]||0)*c.u.rate,isC=closed.has(n),full=st.cap>0&&v>=st.cap,W=x=>(x/max*100).toFixed(2)+'%',lb=x=>x/max>0.11?fmtK(x):'';
+    return `<div class="lrow${n===c.w?' hit':''}" data-lx="${n}"><span class="lnum">${n}</span><div class="lbar"><i style="width:${W(hd)};background:var(--lh)">${lb(hd)}</i>${ex?`<i style="width:${W(ex)};background:var(--lx)">${lb(ex)}</i>`:''}${pe?`<i style="width:${W(pe)};background:var(--lp)">${lb(pe)}</i>`:''}</div><b class="ltot num">${fmt(v)}</b>${isC?'<span class="tag" style="background:var(--red);margin:0">ပိတ်</span>':full?'<span class="tag" style="background:var(--red);margin:0">ပြည့်</span>':''}</div>
+    ${openLx===n?`<div class="ldet"><span>ကိုယ်စား <b class="num">${fmt(hd)}</b></span><span>ကာပြီး <b class="num">${fmt(ex)}</b></span>${pe?`<span>ထပ်ကာရန် <b class="num" style="color:var(--red)">${fmt(pe)}</b></span>`:''}<span>ပေါက်ရင် <b class="num ${res>=0?'pos':'neg'}">${res>=0?'+':''}${fmt(res)}</b></span><button class="sm" data-close="${n}">${isC?'ဖွင့်':'ပိတ်'}</button></div>`:''}`}).join('')}</div>
     <div class="row" style="margin-top:14px"><button id="cpOver">အပေါ်ဒိုင် တင်ကွက်စာရင်း ကူးမည်</button><button id="cpUp">အပေါ်ဒိုင် ရှင်းတမ်း ကူးမည်</button><button id="cpClosed">ပိတ်ကွက် စာရင်း ကူးမည်</button></div>`:`<div class="card empty">စာရင်း မရှိသေးပါ</div>`}
     <p class="hint">"ပေါက်ရင် ဒိုင်ရလဒ်" = ထိုးငွေ − ထိုးသားကော် − လျော်ငွေ − အပေါ်ဒိုင်ပေးငွေ + အပေါ်ဒိုင်က ပြန်ရမည့်ငွေ (တွတ် မပါ)။</p>`;
 }
@@ -1135,6 +1144,7 @@ document.addEventListener('change',e=>{
   save();toast(p+' ပြင်ပြီး');
 });
 document.addEventListener('click',e=>{const th=e.target.closest&&e.target.closest('th[data-sort]');if(!th)return;const k=th.dataset.sort;numSort=numSort.k===k?{k,d:-numSort.d}:{k,d:k==='n'?1:-1};try{localStorage.setItem('3d-numSort',JSON.stringify(numSort))}catch(_){}render()});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))return;const r=e.target.closest&&e.target.closest('[data-lx]');if(!r)return;openLx=openLx===r.dataset.lx?'':r.dataset.lx;render()});
 document.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.slipk!==undefined){const k=e.target.dataset.slipk;if(e.target.open)closedSlips.delete(k);else closedSlips.add(k);const a=e.target.querySelector('summary .arr');if(a)a.textContent=e.target.open?'▾':'▸';return}if(e.target.id==='clBox'){try{localStorage.setItem(KEY+'-clOpen',e.target.open?'1':'0')}catch(_){}const h=e.target.querySelector('summary .hint');if(h)h.textContent=e.target.open?'— ဖျောက်ရန် နှိပ်':'— ကြည့်/ထည့်ရန် နှိပ်';return}const n=e.target.dataset&&e.target.dataset.pc;if(n!==undefined)openP=e.target.open?n:(openP===n?'':openP)},true);
 /* name search */
 let sugI=0;
