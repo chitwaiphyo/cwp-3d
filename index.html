@@ -193,8 +193,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.42';
+const APP_VER='3.43';
 const CHANGES=[
+ ['3.43','ရှင်းတမ်း Tab — ၁ရက် စာရင်း အကြမ်း၊ စာရင်းထုတ်ရန် (အားလုံး ရှင်းတမ်း)၊ အသေးစိတ် ကြည့်ရန်'],
  ['3.42','ကိုယ်စား စာရင်း — ဂဏန်းအစဉ်လိုက် (000 → 999)၊ အောက်ဆုံး Total တစ်ကြောင်းတည်း'],
  ['3.41','အပေါ်ဒိုင် / ဒိုင်စား ရှင်းတမ်း ထိပ်က နာမည် ဖြုတ်'],
  ['3.40','ရှင်းတမ်းမှာ "ထိုးသားနာမည် ရရန် / ဒိုင် ရရန်" လို့ ပြ'],
@@ -948,19 +949,42 @@ function vResult(){
     ${d.win&&!winEdit?`<div class="row" style="gap:10px"><b class="num" style="font-size:32px;letter-spacing:5px;padding:2px 10px;border:2px solid var(--ok);border-radius:12px">${esc(d.win)}</b><button id="editWin" style="min-height:46px">✏️ Edit</button><button id="clrWin" style="min-height:46px;color:var(--red)">🗑 Delete</button></div>`
     :`<p class="hint">ထိုင်းထီ ပထမဆုရဲ့ နောက်ဆုံး ၃ လုံး ထည့်ပြီး Save နှိပ်ပါ။</p>
     <div class="row" style="gap:10px"><input id="winIn" inputmode="numeric" maxlength="3" placeholder="000" value="${esc(d.win||'')}" style="font-size:32px;width:150px;text-align:center;letter-spacing:6px" class="num"><button class="pri" id="saveWin" style="min-height:52px;font-size:17px;background:var(--ok);border-color:var(--ok)">✅ Save</button>${winEdit?'<button id="cancelWin" style="min-height:52px">မပြင်တော့</button>':''}</div>`}
-    ${c.w?`<table style="margin-top:16px"><tbody>
-      <tr><td>ထိုးငွေ စုစုပေါင်း</td><td class="r num">${fmtL(c.total)}</td></tr>
-      <tr><td>ထိုးသားကော်</td><td class="r num">− ${fmt(c.comm)}</td></tr>
-      <tr><td>ထိုးသား လျော်ငွေ</td><td class="r num">− ${fmt(c.pay)}</td></tr>
-      <tr><td>အပေါ်ဒိုင် ပေးငွေ (${fmt(c.lay)} − ကော် ${c.upPct}%)</td><td class="r num">− ${fmt(c.upCost)}</td></tr>
-      <tr><td>အပေါ်ဒိုင်က ပြန်ရ (${fmt(c.excess[c.w]||0)} × ${c.u.rate}${c.upToteAmt?` + တွတ် ${fmt(c.upToteAmt)}`:''})</td><td class="r num">+ ${fmt(c.upBack)}</td></tr>
-      <tr><td><b>ဒိုင် အသားတင်</b></td><td class="r num ${c.profit>=0?'pos':'neg'}"><b>${c.profit>=0?'+':''}${fmt(c.profit)}</b>${lkS(c.profit)}</td></tr></tbody></table>`:''}
-  </section><section style="margin-top:22px">${sumTable(c)}</section><section style="margin-top:22px">
+    ${dayCard(c)}
+    <div class="row" style="gap:10px;margin-top:14px"><button class="pri" data-rv="slips" style="flex:1;min-height:52px;font-size:16px">📋 စာရင်းထုတ်ရန်</button><button data-rv="detail" style="flex:1;min-height:52px;font-size:16px">${resView==='detail'?'▾':'▸'} အသေးစိတ် ကြည့်ရန်</button></div>
+  </section>${resView==='slips'?`<section style="margin-top:22px">${slipsView(c)}</section>`:resView==='detail'?`<section style="margin-top:22px">${sumTable(c)}</section>`:''}<section style="margin-top:22px">
     <h2>ပေါက်သူများ</h2>
     ${!c.w?`<div class="card empty">ပေါက်ဂဏန်း ထည့်ပြီးရင် ဒီမှာ ပြပါမယ်</div>`:winners.length?`<table class="stack"><thead><tr><th>နာမည်</th><th>ပေါက်ကွက်</th><th class="r">ပေါက်ငွေ</th></tr></thead><tbody>${winners.map(([n,p])=>`<tr class="hit"><td><b>${esc(n)}</b></td><td>${p.hits.map(esc).join('<br>')}</td><td class="r num">${fmt(p.win)}</td></tr>`).join('')}</tbody></table>`:`<div class="card empty">ဒီပွဲ ပေါက်သူ မရှိပါ</div>`}
   </section>`;
 }
-let openSum='';const rp=v=>Math.round(v)===0?'-':v>0?`<span class="neg">ပေး ${fmt(v)}</span>`:`<span class="pos">ရ ${fmt(-v)}</span>`;
+function dayCard(c){const w=c.w,arr=Object.entries(c.people),g=t=>arr.filter(([n])=>pType(S.people[n])===t).map(([,p])=>p);
+  const sm=(l,k)=>l.reduce((a,p)=>a+(p[k]||0),0);
+  const col=l=>({bet:sm(l,'bet'),dA:sm(l,'dA'),dP:sm(l,'dP'),tA:sm(l,'tA'),tP:sm(l,'tP'),cm:-(sm(l,'bet')-sm(l,'owe')),tot:-sm(l,'net')});
+  const u=bookRow(c.lay,c.upPct,+c.u.rate,c.u.tote,c,w,n=>c.excess[n]||0);
+  const C=[['အပေါ်ဒိုင်',{bet:c.lay,dA:u.dA,dP:u.dP,tA:u.tA,tP:u.tP,cm:c.lay-u.owe,tot:-u.net}],['ကော်စား',col(g('ko'))],['ကြားထိုး',col(g('to'))]];
+  const R=[['တင်ငွေ','bet'],['ဒဲ့','dA'],['ဒဲ့ လျော်','dP'],['တွတ်','tA'],['တွတ် လျော်','tP'],['ကော်မရှင်','cm'],['စုစုပေါင်း','tot']];
+  const v=(x,k)=>{const n=Math.round(x[k]||0);if((k==='dA'||k==='dP'||k==='tA'||k==='tP')&&!w)return'—';const cls=(k==='cm'||k==='tot')&&n?(n<0?'neg':'pos'):'';return `<span class="${cls}">${n<0?'-':''}${fmtN(Math.abs(n))}</span>`};
+  const left=C.reduce((a,[,x])=>a+x.tot,0);
+  const sh=sharesOf(D()),P=w?sh.map(x=>partRes(c,x)):[];const mine=left-P.reduce((a,r)=>a+r.amt,0);
+  const sg=n=>{n=Math.round(n);return `<span class="num ${n<0?'neg':n>0?'pos':''}">${n>0?'+':n<0?'−':''}${fmtN(Math.abs(n))}</span>`};
+  const pay=(a,m)=>!w?'<span class="hint">—</span>':a?`<span class="num">${fmtN(a)}</span> <span class="hint">→</span> <span class="num">${fmtN(m)}</span>`:'<span class="hint">-</span>';
+  const ic={'အပေါ်ဒိုင်':'⬆','ကော်စား':'👥','ကြားထိုး':'👤'};
+  return `<h3 style="margin:18px 0 8px">📊 ဒီနေ့ အကြမ်း ${w?`<span class="hint">· ${esc(w)}</span>`:''}</h3>
+  <div style="display:grid;gap:8px">${C.filter(([,x])=>x.bet).map(([l,x])=>`<div style="border:1px solid var(--line,#ccd);border-left:5px solid ${x.tot<0?'var(--red)':'var(--ok)'};border-radius:10px;padding:8px 12px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>${ic[l]} ${l}</b><b style="font-size:18px">${sg(x.tot)}</b></div>
+    <div style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2px 8px;font-size:13.5px;margin-top:4px;align-items:baseline">
+     <span class="hint">တင်</span><span class="num">${fmtN(x.bet)}</span><span class="hint">ကော်</span><span>${sg(x.cm)}</span>
+     <span class="hint">ဒဲ့</span><span>${pay(x.dA,x.dP)}</span><span class="hint">တွတ်</span><span>${pay(x.tA,x.tP)}</span></div></div>`).join('')}</div>
+  <div style="margin-top:10px;padding:12px 14px;border-radius:12px;display:flex;justify-content:space-between;font-weight:700;font-size:18px;background:color-mix(in srgb,${left<0?'var(--red)':'var(--ok)'} 16%,var(--bg))"><span>💰 လက်ထဲ ကျန်ငွေ</span><span class="num ${left<0?'neg':'pos'}">${fmt(left)}</span></div>
+  ${P.length?`<table style="margin-top:8px"><tbody>${P.map(r=>`<tr><td>${esc(r.name)} (${r.pct}%)</td><td class="r num">${r.amt<0?'-':''}${fmt(Math.abs(r.amt))}</td></tr>`).join('')}<tr><td><b>ကိုယ့် အသားတင်</b></td><td class="r num ${mine<0?'neg':'pos'}"><b>${mine<0?'-':''}${fmt(Math.abs(mine))}</b></td></tr></tbody></table>`:''}`}
+let openSum='',resView='';
+function slipsView(c){const d=D(),arr=Object.entries(c.people).sort((a,b)=>b[1].bet-a[1].bet);
+  const L=[];[['ko','ကော်စား'],['to','ကြားထိုး']].forEach(([t,l])=>arr.filter(([n])=>pType(S.people[n])===t).forEach(([n])=>L.push([n,l,slip(n),`data-slip="${esc(n)}"`])));
+  if(c.lay)L.push([c.u.name||'အပေါ်ဒိုင်','အပေါ်ဒိုင်',upSlip(),'id="cpUp"']);
+  sharesOf(d).forEach((x,i)=>L.push([x.name,'ဒိုင်စား',partSlip(x),`data-pslip="${i}"`]));
+  return `<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">ရှင်းတမ်းများ (${L.length})</h2><button data-rv="" class="sm">✕ ပိတ်</button></div>
+  <p class="hint">တစ်ယောက်ချင်း "Copy" နှိပ်ပြီး Viber မှာ Paste လုပ်ပါ။ ${c.w?'':'⚠ ပေါက်ဂဏန်း မထည့်ရသေးပါ။'}</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">${L.map(([n,l,t,a])=>`<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b>${esc(n)} <span class="hint">${l}</span></b><button class="pri sm" ${a}>📋 Copy</button></div><pre class="vb" style="margin:0;max-height:260px;overflow:auto;font-size:13px">${esc(t)}</pre></div>`).join('')}</div>
+  <div class="row" style="margin-top:10px"><button id="cpAll">📋 ထိုးသား အားလုံး တစ်ခါတည်း Copy</button>${c.w?'<button id="cpBal">📋 ရ/ပေး စာရင်း</button>':''}</div>`}const rp=v=>Math.round(v)===0?'-':v>0?`<span class="neg">ပေး ${fmt(v)}</span>`:`<span class="pos">ရ ${fmt(-v)}</span>`;
 function sumTable(c){const d=D(),arr=Object.entries(c.people).sort((a,b)=>b[1].bet-a[1].bet);if(!arr.length)return`<div class="card empty">စာရင်း မရှိသေးပါ</div>`;
   const w=c.w,K=['bet','owe','dA','dP','tA','tP','win','net'];
   const cell=(v,k)=>k==='net'?(!w?'—':Math.round(v)===0?'-':v<0?`<span class="pos">ရ ${fmt(-v)}</span>`:`<span class="neg">ပေး ${fmt(v)}</span>`):(!w&&k!=='bet'&&k!=='owe')?'—':Math.round(v)===0?'-':fmt(v);
@@ -1119,6 +1143,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.t){tab=t.dataset.t==='people'?'result':t.dataset.t;render();const nb=document.querySelector('.navbar'),hh=document.querySelector('header').offsetHeight;if(window.scrollY>hh)window.scrollTo(0,hh);return}
   if(t.dataset.del){D().entries=D().entries.filter(x=>String(x.id)!==t.dataset.del);save();render();return}
+  if(t.dataset.rv!==undefined){resView=resView===t.dataset.rv?'':t.dataset.rv;render();return}
   if(t.dataset.osum!==undefined){openSum=openSum===t.dataset.osum?'':t.dataset.osum;render();return}
   if(t.dataset.slip){copy(slip(t.dataset.slip));return}
   if(t.dataset.sort){const k=t.dataset.sort;numSort=numSort.k===k?{k,d:-numSort.d}:{k,d:k==='n'?1:-1};try{localStorage.setItem('3d-numSort',JSON.stringify(numSort))}catch(e){}render();return}
