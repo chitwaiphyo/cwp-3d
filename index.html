@@ -164,8 +164,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.0';
+const APP_VER='3.1';
 const CHANGES=[
+ ['3.1','500/- လို နောက်ဆုံး /- ပါတာ ဖတ်နိုင်၊ ငွေမပါတဲ့လိုင်းကို နောက်လိုင်းငွေနဲ့ ပေါင်းရာမှာ R က ကိုယ့်ဂဏန်းကိုပဲ'],
  ['3.0','စာရင်းသွင်း ပုံစံအသစ် — ရှင်းရှင်းလေး (စောင်တစ်ကြောင်း · ✏️ ပြင် · 🗑 ဖျက်၊ Detail / Over All၊ Add New၊ စုစုပေါင်း (စား))'],
  ['2.7','နောက်ဆုံးထည့်တာ ပြန်ဖျက် ခလုတ် ဖြုတ် — စောင်လိုက်ပဲ ဖျက်'],
  ['2.6','စာအကွက်အောက်မှာ ✅ Save ခလုတ် (စစ်ကြည့်မည် အစား)၊ ကိုယ်တိုင်ရိုက်ထည့်ရင် 📥 ထည့်'],
@@ -344,6 +345,7 @@ function lex(raw){
   l=l.toLowerCase();
   if(TOTW.test(l)&&/\d/.test(l)){const u=units(l.replace(/(\d),(\d{3})/g,'$1$2'));const nums=[...u.matchAll(/a?(\d+)/g)].map(x=>+x[1]);return{name,total:nums.length?nums[nums.length-1]:0}}
   l=units(l).replace(/ကျပ်|ks|mmk|kyats?/g,' ').replace(/(\d)\s*(ကွက်စီ|လုံးစီ|စီ|ဆီ|each)(?![\u1000-\u109f])/g,'$1 ');
+  l=l.replace(/[\s\/\-=.]+$/,'');
   /* "319-922=2500": with = present, a dash between 3-digit numbers just separates numbers */
   if(/=/.test(l))l=l.replace(/(\d{3}r?)\s*-\s*(?=r?\d{3}(?!\d))/g,'$1 ');
   else{const sg=l.split('-');if(sg.length>=3&&sg.slice(0,-1).every(x=>/^\s*r?\d{3}r?\s*$/.test(x)))l=sg.slice(0,-1).join(' ')+' - '+sg[sg.length-1]}
@@ -454,7 +456,7 @@ function parse(txt,nm){
   for(const raw of txt.split('\n')){
     const lx=lex(raw);if(!lx)continue;
     if(numOnly(lx)){pend.push(raw.trim());continue}
-    if(pend.length){if(hasSep(lx)){take(pend.join(' ')+' '+raw.trim());pend=[];continue}pend.forEach(take);pend=[]}
+    if(pend.length){const ok=readLine(raw,nm);if(ok.rows&&!ok.q){const ln=norm(raw.trim()).replace(new RegExp('(\\d{3})\\s+('+RW+')(?=\\s|$|[-=/])','gi'),'$1$2').replace(/[\s\/\-=.]+$/,'');const ln2=/[-=:]/.test(ln)?ln:ln.replace(/\s+(\d+[kK]?)$/,'=$1');take(pend.join(' ')+' '+ln2);pend=[];continue}pend.forEach(take);pend=[]}
     take(raw);
   }
   pend.forEach(take);
