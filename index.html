@@ -196,8 +196,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.62';
+const APP_VER='3.63';
 const CHANGES=[
+ ['3.63','Note / Share ခလုတ် ဖြုတ်'],
  ['3.62','ရှင်းရန်မရှိ (0) သူတွေကို ရှင်းတမ်းများထဲက ဖျောက်'],
  ['3.61','စာရင်းထည့်တာ — ဒိုင်ရရန် / ထိုးသားရရန် အရင်ရွေး၊ ပြီးမှ နာမည်ကြိုက်တာ ရိုက်'],
  ['3.60','အခြားစာရင်း နာမည်ကို Report မှာ ပြ (ဘယ်သူ ရရန်လဲ ဘေးမှာ)'],
@@ -1051,7 +1052,7 @@ function rpCard(c){const r=rpRows(c);if(!r.length||!c.w)return'';const rin=r.red
   <tr style="background:color-mix(in srgb,${net<0?'var(--red)':'var(--ok)'} 14%,var(--bg))"><td><b>အသားတင်</b></td><td class="num dk-n" style="text-align:right;font-size:1.1em"><b style="color:${net<0?'var(--red)':'var(--ok)'}">${net<0?'ပေးရန် ':'ရရန် '}${fmtN(Math.abs(net))}</b></td><td></td></tr></tbody></table></div>
   ${r.some(x=>!sentOf()[x[2]])?`<p class="hint" style="margin:6px 2px 0">📤 ပို့ရန်ကျန် — ${r.filter(x=>!sentOf()[x[2]]).map(x=>esc(x[0])).join('၊ ')}</p>`:'<p style="margin:6px 2px 0;color:var(--ok);font-weight:700">✅ အကုန် ပို့ပြီးပါပြီ</p>'}
   <p class="hint" style="margin:6px 2px 0;font-size:12px">(ကွင်း) = ဒိုင်က ရရန် (အစိမ်း)၊ ကွင်းမပါ = ဒိုင်က ပေးရန် (အနီ)။ ရရန်ကျန်/KPay စတဲ့ ထည့်ထားတာတွေ ပေါင်းပြီးသားပါ။</p>
-  <div class="row" style="margin-top:8px;gap:8px"><button id="cpRP">📋 ရ/ပေး Copy</button><button id="cpDay">📋 အချုပ် Copy</button><button id="cpAllRep" class="pri">📋 အချုပ် + ရ/ပေး Copy</button>${navigator.share?'<button id="shRep">📤 Note / Share</button>':''}</div>`}
+  <div class="row" style="margin-top:8px;gap:8px"><button id="cpRP">📋 ရ/ပေး Copy</button><button id="cpDay">📋 အချုပ် Copy</button><button id="cpAllRep" class="pri">📋 အချုပ် + ရ/ပေး Copy</button></div>`}
 function obCard(){const ps=parties(),allP=[...new Set([...regNames(),'#up',...curShares().map(x=>'#p:'+x.name),...ps.map(x=>x.k)])],opens=(S.pays||[]).filter(x=>x.open);
   const sg=v=>Math.round(v)===0?'<span class="hint">-</span>':`<span class="num ${v>=0?'pos':'neg'}">${v>=0?'ရ':'ပေး'} ${fmt(Math.abs(v))}</span>`;
   return `  <section class="card" style="margin-top:24px"><h2 style="font-size:18px">အရင်က ရှင်းရန်ကျန် ထည့်ရန်</h2>
