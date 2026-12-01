@@ -112,6 +112,8 @@ button{line-height:1.35}.navbar nav button.on{color:var(--ink)}
  .draw label{display:none}.draw{width:100%;flex-wrap:wrap}.draw select{flex:1 1 100%}#newDate{flex:1;padding:6px}#addDraw{white-space:nowrap}
  .stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
  .stats .stat:nth-child(2),.stats .stat:nth-child(3){display:none}
+ body.tnums .stats .stat:nth-child(2),body.tnums .stats .stat:nth-child(3){display:block}
+ body.tnums .stats .stat:nth-child(4),body.tnums .stats .stat:nth-child(5){display:none}
  .stat{padding:8px 10px}.stat span{font-size:18px}.stat b{font-size:12px}
  .navbar{padding:0 8px}.navbar nav button{padding:10px 12px;font-size:15px}
  main{padding:16px 12px 60px}.card{padding:14px}
@@ -192,8 +194,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.25';
+const APP_VER='3.26';
 const CHANGES=[
+ ['3.26','Ledger အပေါ်မှာ စုစုပေါင်းထိုးငွေ · အပေါ်ဒိုင်တင်ငွေ · လက်ကျန်ငွေ (ထိုးသားကော် မပြတော့)'],
  ['3.25','Reply ခလုတ်ကို အပေါ် Save ဘေးမှာလည်း ထား'],
  ['3.24','ငွေအကြီးတွေကို သိန်းနဲ့ပါပြ၊ ရ/ပေး ကို အရောင်နဲ့စာနဲ့ပြ၊ Reply နဲ့ ကွက်စာရင်းမှာ ကော် · Net ပါ'],
  ['3.23','App ထဲရော Report တိုင်းရော ငွေနောက်မှာ Ks'],
@@ -605,12 +608,12 @@ function renderHead(){
   const c=calc(D());
   $('#stats').innerHTML=`
     <div class="stat"><b>စုစုပေါင်း ထိုးငွေ</b><span class="num">${fmtL(c.total)}</span></div>
-    <div class="stat"><b>ထိုးသားကော်</b><span class="num">${fmt(c.comm)}</span></div>
-    <div class="stat"><b>အပေါ်ဒိုင် တင်ငွေ</b><span class="num">${fmt(c.lay)}</span></div>
+    <div class="stat"><b>အပေါ်ဒိုင် တင်ငွေ</b><span class="num">${fmtL(c.lay)}</span></div>
+    <div class="stat"><b>လက်ကျန်ငွေ</b><span class="num">${fmtL(c.total-c.lay)}</span></div>
     <div class="stat win"><b>ပေါက်ဂဏန်း</b><span class="num">${c.w?esc(c.w):'—'}</span></div>
     <div class="stat"><b>${c.w?'ဒိုင် အမြတ်/အရှုံး':'လျော်ငွေ'}</b><span class="num ${c.w?(c.profit>=0?'pos':'neg'):''}">${c.w?(c.profit>=0?'+':'')+fmt(c.profit):'—'}</span></div>`;
   {const nav=document.getElementById('tabs'),ord=tabOrder();ord.forEach(k=>{const b=nav.querySelector(`[data-t="${k}"]`);if(b)nav.appendChild(b)})}
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));document.body.classList.toggle('tnums',tab==='nums');
   const eb=document.querySelector('#tabs [data-t=entry]');if(eb){const n=qCur().length;eb.textContent='စာရင်းသွင်း'+(n?` (⏳${n})`:'')}
 }
 
