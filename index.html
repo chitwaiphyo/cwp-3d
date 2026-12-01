@@ -180,7 +180,6 @@ summary::-webkit-details-marker{display:none}
     <button data-t="entry" class="on">စာရင်းသွင်း</button>
     <button data-t="reg">ထိုးသား / ကော်စား</button>
     <button data-t="nums">Ledger</button>
-    <button data-t="people">ထိုးသားအလိုက်</button>
     <button data-t="result">ရှင်းတမ်း</button>
     <button data-t="recon">ချိန်ထိုး</button>
     <button data-t="share">ရှယ်ယာ</button>
@@ -194,8 +193,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.34';
+const APP_VER='3.35';
 const CHANGES=[
+ ['3.35','ထိုးသားအလိုက် နဲ့ ရှင်းတမ်း Tab ပေါင်း — Excel လို စုစုပေါင်း ရှင်းတမ်းဇယား (ကော်စား · ထိုးသား · အပေါ်ဒိုင်)'],
  ['3.34','ပေါက်ဂဏန်း Save / Edit / Delete ခလုတ်၊ Tab နာမည် ရှင်းတမ်း'],
  ['3.33','Reply အောက်ဆုံးစာ Default — Thank You'],
  ['3.32','ခေါင်းချိုးစာ အောက်ခြေ — No(1) Total ... / All Total'],
@@ -604,7 +604,7 @@ function calc(d){
 }
 
 /* ---------- render ---------- */
-const TABS=[['entry','စာရင်းသွင်း'],['reg','ထိုးသား / ကော်စား'],['nums','Ledger'],['people','ထိုးသားအလိုက်'],['result','ရှင်းတမ်း'],['recon','ချိန်ထိုး'],['share','ရှယ်ယာ'],['settings','ဆက်တင် / Backup']];
+const TABS=[['entry','စာရင်းသွင်း'],['reg','ထိုးသား / ကော်စား'],['nums','Ledger'],['result','ရှင်းတမ်း'],['recon','ချိန်ထိုး'],['share','ရှယ်ယာ'],['settings','ဆက်တင် / Backup']];
 function tabOrder(){const o=(S.settings.tabOrder||[]).filter(k=>TABS.some(t=>t[0]===k));TABS.forEach(([k])=>{if(!o.includes(k))o.push(k)});return o}
 function tabOrderCard(){const o=tabOrder(),lbl=k=>TABS.find(t=>t[0]===k)[1];
   return `<section class="card" style="margin-bottom:20px"><h2 style="font-size:18px">Tab အစီအစဉ်</h2><p class="hint" style="margin-top:0">↑ ↓ နဲ့ ရွှေ့ပါ။ ပထမဆုံး Tab က App ဖွင့်တာနဲ့ ပေါ်ပါတယ်။</p>
@@ -803,11 +803,7 @@ function vPeople(){
   const grp=t=>arr.filter(([n])=>pType(S.people[n])===t).reduce((a,[,p])=>a+p.bet,0);
   const sg=v=>Math.round(v)===0?'<span class="hint">-</span>':v>0?`<span class="neg">ပေး ${fmt(v)}</span>`:`<span class="pos">ရ ${fmt(-v)}</span>`;
   const pays=(S.pays||[]).filter(x=>x.date===S.cur);
-  return `<h2>ထိုးသားအလိုက် ရှင်းတမ်း</h2>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px">
-   <div class="card"><div class="hint">ကော်စား</div><b class="num" style="font-size:22px">${fmtL(grp('ko'))}</b></div>
-   <div class="card"><div class="hint">ကြားထိုး (ထိုးသား)</div><b class="num" style="font-size:22px">${fmtL(grp('to'))}</b></div>
-   <div class="card"><div class="hint">Total</div><b class="num" style="font-size:22px">${fmtL(c.total)}</b></div></div>
+  return `<h2 style="margin-top:26px">တစ်ဦးချင်း ရှင်းတမ်း</h2>
   <p class="hint">${c.w?`ပေါက်ဂဏန်း <b class="num">${esc(c.w)}</b> နဲ့ တွက်ထားပါတယ်။ <b class="pos">ရ</b> = ဒိုင်က ရရန်၊ <b class="neg">ပေး</b> = ဒိုင်က ပေးရန်။`:'ပေါက်ဂဏန်း မထည့်ရသေးပါ။'} "ကော်နှုတ်ပြီး" ကို လျော့ချင်ရင် (ဥပမာ 137,900 → 130,000) ကွက်ထဲ ပြင်ရိုက်ပါ၊ ဖျက်လိုက်ရင် ကော်အတိုင်း ပြန်တွက်ပါတယ်။</p>
   <table class="stack"><thead><tr><th>နာမည်</th><th class="r">တင်ငွေ</th><th class="r">ကော်နှုတ်ပြီး</th><th class="r">ဒဲ့</th><th class="r">တွတ်</th><th class="r">လျော်ငွေ</th><th class="r">အသားတင်</th><th></th></tr></thead><tbody>
   ${arr.map(([n,p])=>`<tr class="${p.win?'hit':''}"><td><b>${esc(n)}</b> <span class="hint">${pType(S.people[n])==='ko'?'ကော်စား · ':''}${p.count} ကွက်</span></td>
@@ -889,9 +885,10 @@ function slip(name){
   if(c.w)L.push(['ဒဲ့',p.dA],['ဒဲ့ လျော်ငွေ',p.dP],['တွတ်',p.tA],['တွတ်လျော်ငွေ',p.tP],['လျော်ငွေပေါင်း',p.win],['အသားတင်ရှုံး/မြတ်',p.net]);
   return `${name}\n${dmy(S.cur)} (${c.w||'မထွက်သေး'})\n`+L.map(([k,v])=>`${k}\t${accT(v)}`).join('\n')+(c.w?balLines(name):'');
 }
+function bookRow(amt,pct,rate,tote,c,w,heldOf){let dA=0,tA=0;for(const n in c.nums){const h=heldOf(n);if(!h)continue;if(w){if(n===w)dA+=h;else if(sortD(n)===sortD(w))tA+=h}}
+  const after=amt*(1-pct/100),dP=dA*rate,tP=tA*(+tote||0);return{bet:amt,owe:after,dA,dP,tA,tP,win:dP+tP,net:after-dP-tP}}
 function bookSlip(title,amt,pct,rate,tote,c,w,heldOf,extra,lbl='တင်ငွေပေါင်း'){
-  let dA=0,tA=0;for(const n in c.nums){const h=heldOf(n);if(!h)continue;if(w){if(n===w)dA+=h;else if(sortD(n)===sortD(w))tA+=h}}
-  const after=amt*(1-pct/100),dP=dA*rate,tP=tA*(+tote||0),net=after-dP-tP;
+  const{dA,tA,dP,tP,net}=bookRow(amt,pct,rate,tote,c,w,heldOf),after=amt*(1-pct/100);
   const L=[[lbl,amt],[`ကော်နှုတ်ပြီး (${pct}%)`,after]];
   if(w)L.push(['ဒဲ့',dA],['ဒဲ့ လျော်ငွေ',dP],['တွတ်',tA],['တွတ်လျော်ငွေ',tP],['လျော်ငွေပေါင်း',dP+tP],['အသားတင်ရှုံး/မြတ်',net]);
   return{net,text:`${title}\n${dmy(S.cur)} (${w||'မထွက်သေး'})\n`+L.map(([k,v])=>`${k}\t${accT(v)}`).join('\n')+(extra?extra(net):'')}}
@@ -908,7 +905,7 @@ function slipDetail(name){
 function vResult(){
   const d=D(),c=calc(d),st=S.settings;
   const winners=Object.entries(c.people).filter(([,p])=>p.win).sort((a,b)=>b[1].win-a[1].win);
-  return `<div class="grid"><section class="card">
+  return `<section class="card" style="max-width:640px">
     <h2>${esc(S.cur)} ပေါက်ဂဏန်း</h2>
     ${d.win&&!winEdit?`<div class="row" style="gap:10px"><b class="num" style="font-size:32px;letter-spacing:5px;padding:2px 10px;border:2px solid var(--ok);border-radius:12px">${esc(d.win)}</b><button id="editWin" style="min-height:46px">✏️ Edit</button><button id="clrWin" style="min-height:46px;color:var(--red)">🗑 Delete</button></div>`
     :`<p class="hint">ထိုင်းထီ ပထမဆုရဲ့ နောက်ဆုံး ၃ လုံး ထည့်ပြီး Save နှိပ်ပါ။</p>
@@ -921,11 +918,25 @@ function vResult(){
       <tr><td>အပေါ်ဒိုင်က ပြန်ရ (${fmt(c.excess[c.w]||0)} × ${c.u.rate}${c.upToteAmt?` + တွတ် ${fmt(c.upToteAmt)}`:''})</td><td class="r num">+ ${fmt(c.upBack)}</td></tr>
       <tr><td><b>ဒိုင် အသားတင်</b></td><td class="r num ${c.profit>=0?'pos':'neg'}"><b>${c.profit>=0?'+':''}${fmt(c.profit)}</b>${lkS(c.profit)}</td></tr></tbody></table>${sharesOf(d).length?shareTable(c,sharesOf(d)):''}
       <div class="row" style="margin-top:10px">${c.lay?'<button class="sm" id="cpUp">အပေါ်ဒိုင် ရှင်းတမ်း</button>':''}${sharesOf(d).map((x,i)=>`<button class="sm" data-pslip="${i}">${esc(x.name)} ရှင်းတမ်း</button>`).join('')}</div>`:''}
-  </section><section>
+  </section><section style="margin-top:22px">${sumTable(c)}</section><section style="margin-top:22px">
     <h2>ပေါက်သူများ</h2>
     ${!c.w?`<div class="card empty">ပေါက်ဂဏန်း ထည့်ပြီးရင် ဒီမှာ ပြပါမယ်</div>`:winners.length?`<table class="stack"><thead><tr><th>နာမည်</th><th>ပေါက်ကွက်</th><th class="r">ပေါက်ငွေ</th></tr></thead><tbody>${winners.map(([n,p])=>`<tr class="hit"><td><b>${esc(n)}</b></td><td>${p.hits.map(esc).join('<br>')}</td><td class="r num">${fmt(p.win)}</td></tr>`).join('')}</tbody></table>`:`<div class="card empty">ဒီပွဲ ပေါက်သူ မရှိပါ</div>`}
-  </section></div>`;
+  </section>${vPeople()}`;
 }
+function sumTable(c){const arr=Object.entries(c.people).sort((a,b)=>b[1].bet-a[1].bet);if(!arr.length)return'';
+  const w=c.w,K=['bet','owe','dA','dP','tA','tP','win','net'];
+  const cell=(v,k)=>k==='net'?(!w?'—':Math.round(v)===0?'-':v<0?`<span class="pos">ရ ${fmt(-v)}</span>`:`<span class="neg">ပေး ${fmt(v)}</span>`):(!w&&k!=='bet'&&k!=='owe')?'—':Math.round(v)===0?'-':fmt(v);
+  const row=(name,o,st='')=>`<tr style="${st}"><td style="position:sticky;left:0;background:var(--card,var(--bg));white-space:nowrap">${name}</td>${K.map(k=>`<td class="r num" style="white-space:nowrap">${cell(o[k]||0,k)}</td>`).join('')}</tr>`;
+  const sumOf=l=>{const o={};K.forEach(k=>o[k]=l.reduce((a,[,p])=>a+(p[k]||0),0));return o};
+  const G=[['ko','ကော်စား'],['to','ထိုးသား (ကြားထိုး)']];let rows='';
+  for(const[t,l]of G){const g=arr.filter(([n])=>pType(S.people[n])===t);if(!g.length)continue;
+    rows+=`<tr><td colspan="9" style="background:var(--paper);font-weight:700">${l} (${g.length})</td></tr>`+g.map(([n,p])=>row(esc(n),p)).join('')+row(`<b>${l} စုစုပေါင်း</b>`,sumOf(g),'font-weight:700;background:var(--paper)')}
+  rows+=row('<b>ထိုးသား အားလုံး Total</b>',sumOf(arr),'font-weight:700;border-top:2px solid var(--ink)');
+  if(c.lay){const u=bookRow(c.lay,c.upPct,+c.u.rate,c.u.tote,c,w,n=>c.excess[n]||0);
+    rows+=`<tr><td colspan="9" style="background:var(--paper);font-weight:700">${esc(c.u.name||'အပေါ်ဒိုင်')} (အလျှံတင်)</td></tr>`+row(esc(c.u.name||'အပေါ်ဒိုင်'),u)}
+  return `<h2>စုစုပေါင်း ရှင်းတမ်း${w?` (${esc(w)})`:''}</h2>
+  <p class="hint" style="margin-top:0">ရ = ဒိုင်က ရရန်၊ ပေး = ဒိုင်က ပေးရန်။ ${w?'':'ပေါက်ဂဏန်း Save ပြီးရင် လျော်ငွေနဲ့ အသားတင် ပြပါမယ်။'}</p>
+  <div class="scroll"><table style="font-size:14px"><thead><tr><th style="position:sticky;left:0;background:var(--card,var(--bg))">နာမည်</th><th class="r">တင်ငွေ</th><th class="r">ကော်နုတ်ပြီး</th><th class="r">ဒဲ့</th><th class="r">ဒဲ့ လျော်</th><th class="r">တွတ်</th><th class="r">တွတ် လျော်</th><th class="r">လျော်ငွေပေါင်း</th><th class="r">အသားတင်</th></tr></thead><tbody>${rows}</tbody></table></div>`}
 
 const regNames=()=>Object.keys(S.people).sort((a,b)=>a.localeCompare(b));
 function tierEditor(k,list){const e=esc(k);
@@ -1056,7 +1067,7 @@ function toggleClose(n){const d=D(),a=closedAll();if(a.includes(n)){S.settings.c
 let confirmDel=0,confirmRm='';
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.t){tab=t.dataset.t;render();const nb=document.querySelector('.navbar'),hh=document.querySelector('header').offsetHeight;if(window.scrollY>hh)window.scrollTo(0,hh);return}
+  if(t.dataset.t){tab=t.dataset.t==='people'?'result':t.dataset.t;render();const nb=document.querySelector('.navbar'),hh=document.querySelector('header').offsetHeight;if(window.scrollY>hh)window.scrollTo(0,hh);return}
   if(t.dataset.del){D().entries=D().entries.filter(x=>String(x.id)!==t.dataset.del);save();render();return}
   if(t.dataset.slip){copy(slip(t.dataset.slip));return}
   if(t.dataset.sort){const k=t.dataset.sort;numSort=numSort.k===k?{k,d:-numSort.d}:{k,d:k==='n'?1:-1};try{localStorage.setItem('3d-numSort',JSON.stringify(numSort))}catch(e){}render();return}
