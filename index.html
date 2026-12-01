@@ -196,8 +196,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.53';
+const APP_VER='3.54';
 const CHANGES=[
+ ['3.54','ရှင်းတမ်း Report မှာ ( ) မသုံးတော့ — ဒိုင် ရရန် / နာမည် ရရန် လို့ပဲ ပြ'],
  ['3.53','အချုပ်စာရင်း Report ကူး / Note မှာ Share'],
  ['3.52','ရ/ပေး စာရင်းချုပ် (Excel ပုံစံ) — ထည့်ထားတဲ့ စာရင်းတွေ ပေါင်းပြီး ရရန်/ပေးရန်/အသားတင်'],
  ['3.51','ထီထွက်ရက်ဘေးမှာ ထွက်ဂဏန်း ပြ (မထွက်သေးရင် 0)'],
@@ -931,7 +932,7 @@ const itemsOf=k=>(S.pays||[]).filter(x=>x.name===k&&x.date===S.cur&&!x.open);
 const itLbl=x=>x.lbl||(x.amt>0?'ရပြီး':'ပေးပြီး');
 const itText=k=>itemsOf(k).map(x=>`${itLbl(x)}\t${fmt(Math.abs(x.amt))}`).join('\n');
 function balLines(name){const b=bal(name),it=itText(name);
-  return `${Math.round(b.before)===0?'':`\nအရင်ကျန်\t${accT(b.before)}`}\nခုပတ်\t${accT(b.now)}${it?'\n'+it:''}\n------------------------------------------\nစုစုပေါင်း\t${whoGets(b.after,name)}\n==========================`}
+  return `${Math.round(b.before)===0?'':`\nအရင်ကျန်\t${whoGets(b.before,name)}`}\nခုပတ်\t${whoGets(b.now,name)}${it?'\n'+it:''}\n------------------------------------------\nစုစုပေါင်း\t${whoGets(b.after,name)}\n==========================`}
 function itTotal(k,net,label){const it=itText(k);if(!it)return'';const sm=itemsOf(k).reduce((a,x)=>a+x.amt,0);return `\n${it}\n------------------------------------------\nစုစုပေါင်း\t${whoGets(net+sm,label)}\n==========================`}
 function partNet(x){const c=calc(D());let held=0;for(const n in c.nums)held+=c.nums[n]-(c.excess[n]||0);return bookRow(held,+x.comm||0,+x.rate||0,x.tote,c,c.w,n=>c.nums[n]-(c.excess[n]||0)).net*(+x.pct||0)/100}
 function upNet(){const c=calc(D());return bookRow(c.lay,c.upPct,+c.u.rate,c.u.tote,c,c.w,n=>c.excess[n]||0).net}
@@ -939,7 +940,7 @@ function comboSlip(x){const c=calc(D()),u=c.u,strip=t=>t.split('\n').slice(2).jo
   const it=[itText('#up'),itText('#p:'+x.name)].filter(Boolean).join('\n');
   return `${dmy(S.cur)} (${c.w||'မထွက်သေး'})\n======================\n▶ အလျှံတင် စာရင်း\n`+strip(upSlip(true))+`\n▶ အစား စာရင်း (${x.pct}%)\n`+strip(partSlip(x,true))+
     `\n▶ ပေါင်းချုပ်\nအလျှံတင်\t${whoGets(a,u.name||x.name)}\nအစား\t${whoGets(b,x.name)}${it?'\n'+it:''}\n------------------------------------------\nTotal\t${whoGets(a+b+sm,x.name)}\n==========================`}
-function slipBody(head,L,sfx='',win=L.length>=8){const ln=([k,v])=>`${k}\t${typeof v==='string'?v:accT(v)}`;let t=head+'\n======================\n',n=L.length;
+function slipBody(head,L,sfx='',win=L.length>=8){const ln=([k,v])=>`${k}\t${typeof v==='string'?v:Math.round(v)===0?'-':fmt(Math.abs(v))}`;let t=head+'\n======================\n',n=L.length;
   if(!win)return t+L.map(ln).join('\n')+'\n==========================';
   return t+L.slice(0,n-2).map(ln).join('\n')+'\n-----------------------------------\n'+ln(L[n-2])+'\n-----------------------------------------\n'+ln(L[n-1])+sfx+'\n=========================='}
 function slip(name,withName){
@@ -948,20 +949,21 @@ function slip(name,withName){
   const L=[['စောင်ရေ',ns+' စောင်'],[`တင်ငွေပေါင်း`,p.bet],[p.adj!=null?'လျော့ပြီး':`ကော်နှုတ်ပြီး (${p.pct}%)`,p.owe]];
   if(c.w)L.push([`ဒဲ့ (ဆ ${tm.rate})`,p.dA],['ဒဲ့ လျော်ငွေ',p.dP],[`တွတ် (${+tm.tote||0})`,p.tA],['တွတ်လျော်ငွေ',p.tP],['လျော်ငွေပေါင်း',p.win],['အသားတင်ရှုံး/မြတ်',p.net]);
   const b=c.w?bal(name):null,noPrev=b&&Math.round(b.before)===0&&!Math.round(b.paidNow);
-  return slipBody(`${withName?name+'\n':''}${dmy(S.cur)} (${c.w||'မထွက်သေး'})`,(noPrev&&(L[L.length-1][1]=whoGets(p.net,name)),L),'',!!c.w)+(c.w&&!noPrev?balLines(name):'');
+  return slipBody(`${withName?name+'\n':''}${dmy(S.cur)} (${c.w||'မထွက်သေး'})`,(c.w&&(L[L.length-1][1]=whoGets(p.net,name)),L),'',!!c.w)+(c.w&&!noPrev?balLines(name):'');
 }
 function bookRow(amt,pct,rate,tote,c,w,heldOf){let dA=0,tA=0;for(const n in c.nums){const h=heldOf(n);if(!h)continue;if(w){if(n===w)dA+=h;else if(sortD(n)===sortD(w))tA+=h}}
   const after=amt*(1-pct/100),dP=dA*rate,tP=tA*(+tote||0);return{bet:amt,owe:after,dA,dP,tA,tP,win:dP+tP,net:after-dP-tP}}
-function bookSlip(title,amt,pct,rate,tote,c,w,heldOf,extra,lbl='တင်ငွေပေါင်း'){
+function bookSlip(title,amt,pct,rate,tote,c,w,heldOf,extra,lbl='တင်ငွေပေါင်း',who){
   const{dA,tA,dP,tP,net}=bookRow(amt,pct,rate,tote,c,w,heldOf),after=amt*(1-pct/100);
   const L=[[lbl,amt],[`ကော်နှုတ်ပြီး (${pct}%)`,after]];
   if(w)L.push(['ဒဲ့',dA],['ဒဲ့ လျော်ငွေ',dP],['တွတ်',tA],['တွတ်လျော်ငွေ',tP],['လျော်ငွေပေါင်း',dP+tP],['အသားတင်ရှုံး/မြတ်',net]);
+  if(w)L[L.length-1][1]=who?whoGets(net,who):Math.round(net)===0?'-':`${fmt(Math.abs(net))} — ${net<0?'ရှုံး':'မြတ်'}`;
   return{net,text:slipBody(`${dmy(S.cur)} (${w||'မထွက်သေး'})`,L)+(extra?extra(net):'')}}
-function upSlip(bare){const c=calc(D()),u=c.u,r=bookSlip(`${u.name||'အပေါ်ဒိုင်'} (အလျှံတင်)`,c.lay,c.upPct,+u.rate,u.tote,c,c.w,n=>c.excess[n]||0,null,'အလျှံတင်');
+function upSlip(bare){const c=calc(D()),u=c.u,r=bookSlip(`${u.name||'အပေါ်ဒိုင်'} (အလျှံတင်)`,c.lay,c.upPct,+u.rate,u.tote,c,c.w,n=>c.excess[n]||0,null,'အလျှံတင်',u.name||'အပေါ်ဒိုင်');
   return r.text+(bare||!c.w?'':itTotal('#up',r.net,u.name||'အပေါ်ဒိုင်'))}
 function partSlip(x,bare){const d=D(),c=calc(d);let held=0;for(const n in c.nums)held+=c.nums[n]-(c.excess[n]||0);
   return bookSlip(`${x.name} (ဒိုင်စား)`,held,+x.comm||0,+x.rate||0,x.tote,c,c.w,n=>c.nums[n]-(c.excess[n]||0),
-    net=>c.w?`\n${x.pct}% ရရန်\t${accT(net*x.pct/100)}\n==========================`+(bare?'':itTotal('#p:'+x.name,net*x.pct/100,x.name)):'').text}
+    net=>c.w?`\n${x.pct}% ဝေစု\t${whoGets(net*x.pct/100,x.name)}\n==========================`+(bare?'':itTotal('#p:'+x.name,net*x.pct/100,x.name)):'').text}
 function slipDetail(name){
   const d=D(),es=d.entries.filter(e=>e.name===name);
   return `${name} — ${dmy(S.cur)} ကွက်စာရင်း\n`+es.map(e=>`${e.num}${e.r?'R':''}=${fmt(e.amt)}`).join('\n')+`\n----------\nတင်ငွေပေါင်း ${fmt(es.reduce((a,b)=>a+b.amt,0))}${lkT(es.reduce((a,b)=>a+b.amt,0))}`+netLines(name,S.cur);
