@@ -196,8 +196,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.64';
+const APP_VER='3.65';
 const CHANGES=[
+ ['3.65','Backup ဖိုင် ဒေါင်း / ဖိုင်နဲ့ ပြန်ထည့်'],
  ['3.64','အလျှံတင် + အစား ပေါင်း ရှင်းတမ်းမှာလည်း စာရင်းပိုထည့်/ညှိ'],
  ['3.63','Note / Share ခလုတ် ဖြုတ်'],
  ['3.62','ရှင်းရန်မရှိ (0) သူတွေကို ရှင်းတမ်းများထဲက ဖျောက်'],
@@ -1241,8 +1242,12 @@ function vSettings(){
 
   <section class="card" style="margin-top:20px"><h2>Backup</h2>
   <p class="hint">စာရင်းကို Firebase Cloud မှာ သိမ်းပြီး ဖုန်း/ကွန်ပျူတာ အကုန်မှာ အလိုလို တူညီပါတယ်။ အင်တာနက် ပြတ်နေလည်း ဆက်သွင်းလို့ရပြီး လိုင်းပြန်ရတာနဲ့ တင်ပေးပါတယ်။ အပိုအာမခံအဖြစ် Backup ကူးထားလို့လည်း ရပါတယ်။</p>
-  <div class="row"><button id="bk">Backup ကူးမည်</button><button id="delAllEnt">ဒီပွဲ စာရင်းအားလုံး ဖျက်မည်</button><button id="delDraw">ဒီရက် (${esc(S.cur)}) တစ်ခုလုံး ဖျက်မည်</button></div>
-  <textarea id="rs" style="min-height:120px;margin-top:12px" placeholder="Backup စာကို ဒီမှာ ကူးထည့်ပါ"></textarea>
+  <div class="row"><button id="bkFile" class="pri">💾 Backup ဖိုင် ဒေါင်းမည်</button><button id="bk">📋 Backup စာ ကူးမည်</button></div>
+  <p class="hint" style="margin:8px 0">Backup ဖိုင်ကို ဖုန်းရဲ့ Download (ဒေါင်းလုဒ်) ထဲ သိမ်းပေးပါတယ်။ ဖုန်းပျောက်ရင် မပျောက်အောင် Google Drive၊ Viber "My Notes"၊ Telegram "Saved Messages" ထဲ ထပ်ပို့ထားပါ။</p>
+  <div class="row" style="margin-top:6px"><button id="delAllEnt">ဒီပွဲ စာရင်းအားလုံး ဖျက်မည်</button><button id="delDraw">ဒီရက် (${esc(S.cur)}) တစ်ခုလုံး ဖျက်မည်</button></div>
+  <h3 style="margin:16px 0 6px">ပြန်ထည့်ရန် (Restore)</h3>
+  <label class="hint" style="display:block">Backup ဖိုင် ရွေးပါ — <input type="file" id="rsFile" accept=".json,application/json,text/plain"></label>
+  <textarea id="rs" style="min-height:120px;margin-top:8px" placeholder="ဒါမှမဟုတ် Backup စာကို ဒီမှာ ကူးထည့်ပါ"></textarea>
   <div class="row" style="margin-top:8px"><button id="restore">ပြန်ထည့်မည်</button></div></section>`;
 }
 
@@ -1385,6 +1390,7 @@ document.addEventListener('click',e=>{
     case 'addP':{const v=$('#newP').value.trim();if(!v){toast('နာမည် ထည့်ပါ');break}if(S.people[v]){toast('ဒီနာမည် ရှိပြီးသား');break}
       S.people[v]={type:$('#newT').value};selP=v;save();toast(v+' ထည့်ပြီး');render();break}
     case 'bk':copy(JSON.stringify(S));break;
+    case 'bkFile':{const b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`3D-Ledger-Backup-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('💾 Backup ဖိုင် ဒေါင်းပြီး — Download ထဲမှာ ရှိပါတယ်');break}
     case 'restore':{try{const o=JSON.parse($('#rs').value);if(!o.draws)throw 0;S=o;Object.keys(S.draws).forEach(k=>{dirty.add(k);S.draws[k].entries=S.draws[k].entries||[];slipsData[k]=slipDocs(k);listenSlips(k)});S.settings={...DEF,...S.settings};S.people=S.people||{};for(const k in S.draws)S.draws[k].closed=S.draws[k].closed||[];if(!S.draws[S.cur])S.cur=Object.keys(S.draws)[0];save();toast('ပြန်ထည့်ပြီး');render()}catch(_){toast('Backup စာ မမှန်ပါ')}break}
     case 'delDraw':{if(Date.now()-confirmDel>3000){confirmDel=Date.now();toast('သေချာရင် ထပ်နှိပ်ပါ');break}
       dirty.add(S.cur);delete S.draws[S.cur];const k=Object.keys(S.draws).sort().reverse();if(k.length)S.cur=k[0];else{S.cur=nextDraw();S.draws[S.cur]={entries:[],win:'',closed:[]}}confirmDel=0;save();render();break}
@@ -1399,6 +1405,7 @@ document.addEventListener('input',e=>{
   if(id==='cutIn'){clearTimeout(cutT);const v=norm(e.target.value.replace(/[,\s]/g,''));cutT=setTimeout(()=>keepFocus('cutIn',()=>{S.settings.limit=Math.max(0,+v||0);save();render()}),350)}
 });
 document.addEventListener('change',e=>{
+  if(e.target.id==='rsFile'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{$('#rs').value=r.result;toast('ဖိုင်ဖတ်ပြီး — "ပြန်ထည့်မည်" နှိပ်ပါ')};r.readAsText(e.target.files[0]);return}
   if(e.target.id==='comboP'){comboI=+e.target.value;render();return}
   if(e.target.id==='replyFoot'){S.settings.replyFoot=e.target.value.trim();save();if(lastReply){copy(replyText(lastReply));const v=e.target.closest('.card')?.querySelector('.vb');if(v)v.textContent=replyText(lastReply);toast('Copy ကူးပြီး')}return}
   const ds=e.target.dataset||{};
