@@ -1,6 +1,6 @@
 {
- "name": "3D ထိုးစာရင်း",
- "short_name": "3D စာရင်း",
+ "name": "3D Ledger",
+ "short_name": "3D Ledger",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

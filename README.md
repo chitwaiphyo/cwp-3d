@@ -1,4 +1,4 @@
-# 3D ထိုးစာရင်း
+# 3D Ledger
 
 https://chitwaiphyo.github.io/cwp-3d/
 

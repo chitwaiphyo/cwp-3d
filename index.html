@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3D ထိုးစာရင်း</title>
+<title>3D Ledger</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1b2a4a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -155,14 +155,14 @@ summary::-webkit-details-marker{display:none}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div id="login"><form id="loginForm"><h1 style="font-size:28px">3D ထိုးစာရင်း</h1>
+<div id="login"><form id="loginForm"><h1 style="font-size:28px">3D Ledger</h1>
   <input id="lEmail" type="email" placeholder="Email" autocomplete="username" required>
   <input id="lPass" type="password" placeholder="Password" autocomplete="current-password" required>
   <button class="pri" type="submit">ဝင်မည်</button>
   <div class="hint">ဘောပွဲ App က Email/Password နဲ့ပဲ ဝင်ပါ</div><div id="loginErr" class="bad"></div></form></div>
 <header>
   <div class="top">
-    <div><h1>3D ထိုးစာရင်း</h1><div class="acct"><span id="ver" style="background:rgba(255,255,255,.15);padding:1px 8px;border-radius:10px"></span><span id="sync"></span><span id="who"></span><button class="sm" id="logout" style="color:inherit;background:transparent">ထွက်မည်</button></div></div>
+    <div><h1>3D Ledger</h1><div class="acct"><span id="ver" style="background:rgba(255,255,255,.15);padding:1px 8px;border-radius:10px"></span><span id="sync"></span><span id="who"></span><button class="sm" id="logout" style="color:inherit;background:transparent">ထွက်မည်</button></div></div>
     <div class="draw">
       <label for="drawSel">ထီထွက်ရက်</label>
       <select id="drawSel"></select>
@@ -191,8 +191,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.19';
+const APP_VER='3.20';
 const CHANGES=[
+ ['3.20','App နာမည် → 3D Ledger'],
  ['3.19','Report တိုင်း ဂဏန်းနဲ့ ငွေကြား = ပဲ သုံး'],
  ['3.18','Ledger — တစ်ဂဏန်း တစ်ကြောင်း၊ ကိုယ်စား အစိမ်းနု / အပေါ်ဒိုင်ကာ အနီနု၊ နှိပ်ရင် အသေးစိတ်'],
  ['3.17','Ledger Bar မှာ ကိုယ်စား / အပေါ်ဒိုင်တင် / ထပ်တင်ရန် အရောင်ခွဲ၊ အပေါ်ဒိုင်တင် ဘောင်ချာ စာရင်း (ဖျက်ရင် ကိုယ်စားအဖြစ် ပြန်ဝင်)'],
