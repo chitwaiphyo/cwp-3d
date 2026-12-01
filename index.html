@@ -196,8 +196,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.61';
+const APP_VER='3.62';
 const CHANGES=[
+ ['3.62','ရှင်းရန်မရှိ (0) သူတွေကို ရှင်းတမ်းများထဲက ဖျောက်'],
  ['3.61','စာရင်းထည့်တာ — ဒိုင်ရရန် / ထိုးသားရရန် အရင်ရွေး၊ ပြီးမှ နာမည်ကြိုက်တာ ရိုက်'],
  ['3.60','အခြားစာရင်း နာမည်ကို Report မှာ ပြ (ဘယ်သူ ရရန်လဲ ဘေးမှာ)'],
  ['3.59','ရ/ပေး မှာ ပို့ပြီးသူတွေကို ရှင်းတမ်းများထဲမှာ ဖျောက်'],
@@ -1094,12 +1095,13 @@ function slipsView(c){const d=D(),arr=Object.entries(c.people).sort((a,b)=>b[1].
     <button class="sm pri" data-itadd="${esc(k)}">${e?'💾 Save':'➕ ထည့်'}</button>${e?'<button class="sm" data-itcancel="1">မပြင်တော့</button>':''}</div></div>`};
   const SH=sharesOf(d),sd=sentOf(),nz=t=>(t||'').toLowerCase().replace(/\s+/g,''),upN=c.u.name||'အပေါ်ဒိုင်';
   const isSent=k=>{if(!k)return false;if(k==='#up')return!!sd.up||SH.some((x,i)=>sd['c:'+i]&&nz(x.name)===nz(upN));if(k.startsWith('#p:')){const i=SH.findIndex(x=>x.name===k.slice(3));return!!(sd['p:'+i]||sd['c:'+i])}return!!sd['n:'+k]};
-  const nSent=L.filter(([,,,a])=>isSent(keyOf(a))).length;
+  const settled=k=>!!c.w&&!!k&&Math.round(bal(k).after)===0;
+  const nSent=L.filter(([,,,a])=>isSent(keyOf(a))&&!settled(keyOf(a))).length,nZero=L.filter(([,,,a])=>settled(keyOf(a))).length;
   return `<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">ရှင်းတမ်းများ (${L.length})</h2><button data-rv="" class="sm">✕ ပိတ်</button></div>
   <p class="hint">တစ်ယောက်ချင်း "Copy" နှိပ်ပြီး Viber မှာ Paste လုပ်ပါ။ ${c.w?'':'⚠ ပေါက်ဂဏန်း မထည့်ရသေးပါ။'}</p>${bulkCard(d)}
   <datalist id="itNames"><option value="ရရန်ကျန်"><option value="ပေးရန်ကျန်"><option value="KPay"><option value="KPay ပို့ထား"><option value="Wave"></datalist>
-  ${nSent?`<p class="hint" style="margin:6px 0">✅ ပို့ပြီးသား ${nSent} ယောက်ကို ဖျောက်ထားပါတယ်။ <button class="sm" data-showsent="1">${showSent?'ဖျောက်မည်':'ပြမည်'}</button></p>`:''}
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">${L.filter(([,,,a])=>showSent||!isSent(keyOf(a))).map(([n,l,t,a])=>`<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b>${esc(n)} <span class="hint">${l}</span></b><button class="pri sm" ${a}>📋 Copy</button></div><pre class="vb" style="margin:0;max-height:260px;overflow:auto;font-size:13px">${esc(t)}</pre>${c.w?(d.final?(itemsOf(keyOf(a)).length?`<div style="margin-top:6px">${itemsOf(keyOf(a)).map(x=>`<div class="row" style="justify-content:space-between"><span>${esc(itLbl(x))}</span><b class="num">${fmt(Math.abs(x.amt))}</b></div>`).join('')}</div>`:''):form(keyOf(a))):''}</div>`).join('')}
+  ${nSent||nZero?`<p class="hint" style="margin:6px 0">${nSent?`✅ ပို့ပြီးသား ${nSent} ယောက်`:''}${nSent&&nZero?'၊ ':''}${nZero?`⚪ ရှင်းရန်မရှိ ${nZero} ယောက်`:''} ကို ဖျောက်ထားပါတယ်။ <button class="sm" data-showsent="1">${showSent?'ဖျောက်မည်':'ပြမည်'}</button></p>`:''}
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">${L.filter(([,,,a])=>showSent||!(isSent(keyOf(a))||settled(keyOf(a)))).map(([n,l,t,a])=>`<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b>${esc(n)} <span class="hint">${l}</span></b><button class="pri sm" ${a}>📋 Copy</button></div><pre class="vb" style="margin:0;max-height:260px;overflow:auto;font-size:13px">${esc(t)}</pre>${c.w?(d.final?(itemsOf(keyOf(a)).length?`<div style="margin-top:6px">${itemsOf(keyOf(a)).map(x=>`<div class="row" style="justify-content:space-between"><span>${esc(itLbl(x))}</span><b class="num">${fmt(Math.abs(x.amt))}</b></div>`).join('')}</div>`:''):form(keyOf(a))):''}</div>`).join('')}
   ${c.lay&&SH.length&&c.w&&(showSent||!sd['c:'+Math.min(comboI,SH.length-1)])?`<div class="card" style="padding:10px 12px;border:2px solid var(--blue)"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b>⬆ အလျှံတင် + အစား ပေါင်း</b><span class="row" style="gap:4px"><select id="comboP" style="min-height:36px">${SH.map((x,i)=>`<option value="${i}"${i===comboI?' selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="pri sm" id="cpCombo">📋 Copy</button></span></div><pre class="vb" style="margin:0;max-height:320px;overflow:auto;font-size:13px">${esc(comboSlip(SH[Math.min(comboI,SH.length-1)]))}</pre></div>`:''}</div>
   <div class="row" style="margin-top:10px"><button id="cpAll">📋 ထိုးသား အားလုံး တစ်ခါတည်း Copy</button>${c.w?'<button id="cpBal">📋 ရ/ပေး စာရင်း</button>':''}</div>`}const rp=v=>Math.round(v)===0?'-':v>0?`<span class="neg">ပေး ${fmt(v)}</span>`:`<span class="pos">ရ ${fmt(-v)}</span>`;
 function sumTable(c){const d=D(),arr=Object.entries(c.people).sort((a,b)=>b[1].bet-a[1].bet);if(!arr.length)return`<div class="card empty">စာရင်း မရှိသေးပါ</div>`;
