@@ -196,8 +196,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.67';
+const APP_VER='3.68';
 const CHANGES=[
+ ['3.68','ထွက်ဂဏန်းရဲ့ အပေါ်/အောက် တစ်ကွက်ကိုလည်း တွတ်ပေး (ဆက်တင်မှာ ပိတ်လို့ရ)'],
  ['3.67','တွတ်ပြင် — R ပတ်လည်ကွက်တွေကိုလည်း တွတ်ပေး (ဆက်တင်မှာ ပိတ်လို့ရ)'],
  ['3.66','🔍 စောင်စစ် — တစ်ယောက်ချင်း စောင်တိုင်း မူရင်းစာ၊ စောင်စုစုပေါင်း၊ ပေါက်တဲ့စောင် P/T ပြ'],
  ['3.65','Backup ဖိုင် ဒေါင်း / ဖိုင်နဲ့ ပြန်ထည့်'],
@@ -309,7 +310,9 @@ const lkS=v=>Math.abs(v)>=100000?`<small class="lk">${lkN(v)}</small>`:'';
 const fmtL=v=>fmt(v)+lkS(v);
 const norm=s=>s.replace(/[၀-၉]/g,d=>String(d.charCodeAt(0)-0x1040));
 const sortD=n=>n.split('').sort().join('');
-const toteR=()=>S.settings.toteR!==false;  // R ပတ်လည်ကွက်တွေကိုလည်း တွတ်ပေး (default)
+const toteR=()=>S.settings.toteR!==false;
+const toteNb=()=>S.settings.toteNb!==false;  // ထွက်ဂဏန်း အပေါ်/အောက် တစ်ကွက်လည်း တွတ် (default)
+const isTote=(n,w)=>n!==w&&(sortD(n)===sortD(w)||(toteNb()&&(n===String((+w+1)%1000).padStart(3,'0')||n===String((+w+999)%1000).padStart(3,'0'))));  // R ပတ်လည်ကွက်တွေကိုလည်း တွတ်ပေး (default)
 const perms=n=>{const a=n.split(''),o=new Set();[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]].forEach(p=>o.add(p.map(i=>a[i]).join('')));return [...o]};
 function nextDraw(){const d=new Date();let y=d.getFullYear(),m=d.getMonth(),day=d.getDate();let t=day<=1?1:day<=16?16:null;if(!t){m++;if(m>11){m=0;y++}t=1}return `${y}-${String(m+1).padStart(2,'0')}-${String(t).padStart(2,'0')}`}
 const DEF={rate:500,tote:10,comm:10,useTier:false,tiers:'0:5, 100000:10, 500000:15',limit:50000,cap:0,upRate:550,upComm:15};
@@ -648,7 +651,7 @@ function calc(d){
     total+=e.amt;nums[e.num]=(nums[e.num]||0)+e.amt;payIf[e.num]=(payIf[e.num]||0)+e.amt*t.rate;
     const p=people[e.name]=people[e.name]||{bet:0,count:0,win:0,hits:[],t,dA:0,dP:0,tA:0,tP:0};
     p.bet+=e.amt;p.count++;
-    if(w){let x=0;if(e.num===w)x=e.amt*t.rate;else if((!e.r||toteR())&&t.tote>0&&sortD(e.num)===sortD(w))x=e.amt*t.tote;
+    if(w){let x=0;if(e.num===w)x=e.amt*t.rate;else if((!e.r||toteR())&&t.tote>0&&isTote(e.num,w))x=e.amt*t.tote;
       if(x){if(e.num===w){p.dA+=e.amt;p.dP+=x}else{p.tA+=e.amt;p.tP+=x}p.win+=x;pay+=x;p.hits.push(`${e.num}${e.num===w?'':' (တွတ်)'} ${fmt(e.amt)} → ${fmt(x)}`)}}
   }
   let comm=0;const adj=d.adj||{};for(const n in people){const p=people[n];p.pct=p.t.pct(p.bet);p.comm=p.bet*p.pct/100;if(adj[n]!=null&&adj[n]!==''){p.adj=+adj[n];p.comm=p.bet-p.adj}p.owe=p.bet-p.comm;p.net=p.win-p.owe;comm+=p.comm}
@@ -660,7 +663,7 @@ function calc(d){
   const excess=sendMode?sent:live;for(const n in excess)lay+=excess[n];
   const overSent={};if(sendMode)for(const n in sent){const o=sent[n]-(nums[n]||0);if(o>0)overSent[n]=o}
   const u=typeDef('up'),upPct=u.mode==='V'?tierPct(lay,u.tiers):+u.comm,upCost=lay*(1-upPct/100);
-  let upToteAmt=0;if(w&&+u.tote>0)for(const n in excess)if(n!==w&&sortD(n)===sortD(w))upToteAmt+=excess[n]*u.tote;
+  let upToteAmt=0;if(w&&+u.tote>0)for(const n in excess)if(n!==w&&isTote(n,w))upToteAmt+=excess[n]*u.tote;
   const upBack=w?(excess[w]||0)*u.rate+upToteAmt:0;
   return{w,people,nums,payIf,excess,lay,live,sent,pend,sendMode,overSent,upCost,upBack,upPct,upToteAmt,u,total,pay,comm,profit:total-comm-pay-upCost+upBack};
 }
@@ -968,7 +971,7 @@ function slip(name,withName){
   const b=c.w?bal(name):null,noPrev=b&&Math.round(b.before)===0&&!Math.round(b.paidNow);
   return slipBody(`${withName?name+'\n':''}${dmy(S.cur)} (${c.w||'မထွက်သေး'})`,(c.w&&(L[L.length-1][1]=whoGets(p.net,name)),L),'',!!c.w)+(c.w&&!noPrev?balLines(name):'');
 }
-function bookRow(amt,pct,rate,tote,c,w,heldOf){let dA=0,tA=0;for(const n in c.nums){const h=heldOf(n);if(!h)continue;if(w){if(n===w)dA+=h;else if(sortD(n)===sortD(w))tA+=h}}
+function bookRow(amt,pct,rate,tote,c,w,heldOf){let dA=0,tA=0;for(const n in c.nums){const h=heldOf(n);if(!h)continue;if(w){if(n===w)dA+=h;else if(isTote(n,w))tA+=h}}
   const after=amt*(1-pct/100),dP=dA*rate,tP=tA*(+tote||0);return{bet:amt,owe:after,dA,dP,tA,tP,win:dP+tP,net:after-dP-tP}}
 function bookSlip(title,amt,pct,rate,tote,c,w,heldOf,extra,lbl='တင်ငွေပေါင်း',who){
   const{dA,tA,dP,tP,net}=bookRow(amt,pct,rate,tote,c,w,heldOf),after=amt*(1-pct/100);
@@ -1038,7 +1041,7 @@ function chkView(){const d=D(),c=calc(d),w=c.w,n=chkName,p=c.people[n]||{bet:0},
   const bySid={};for(const e of d.entries)if(e.name===n)(bySid[e.sid]=bySid[e.sid]||[]).push(e);
   const ids=[...sl.map(x=>x.id),...Object.keys(bySid).filter(k=>!sl.some(x=>x.id===k))].filter(k=>bySid[k]);
   const rows=ids.map((id,i)=>{const es=bySid[id],x=sl.find(y=>y.id===id)||{},tot=es.reduce((a,e)=>a+e.amt,0);
-    const P=w?es.filter(e=>e.num===w).reduce((a,e)=>a+e.amt,0):0,T=w?es.filter(e=>e.num!==w&&(!e.r||toteR())&&sortD(e.num)===sortD(w)).reduce((a,e)=>a+e.amt,0):0;
+    const P=w?es.filter(e=>e.num===w).reduce((a,e)=>a+e.amt,0):0,T=w?es.filter(e=>e.num!==w&&(!e.r||toteR())&&isTote(e.num,w)).reduce((a,e)=>a+e.amt,0):0;
     return{i:i+1,raw:(x.raw||'').trim()||sortItems(es.reduce((m,e)=>(m[e.num]=(m[e.num]||0)+e.amt,m),{})).map(([a,b])=>`${a}=${b}`).join('\n'),tot,P,T,ts:x.ts||''}});
   const sP=rows.reduce((a,r)=>a+r.P,0),sT=rows.reduce((a,r)=>a+r.T,0),win=rows.filter(r=>r.P||r.T).length,show=chkWin?rows.filter(r=>r.P||r.T):rows;
   return `<div id="chkOv" style="position:fixed;inset:0;z-index:900;background:var(--bg);overflow:auto;padding:0 0 30px">
@@ -1183,7 +1186,7 @@ const OWN='ကိုယ် (ဒိုင်)';
 const curShares=()=>(S.settings.shares||[]).filter(x=>x.name&&+x.pct>0);
 const sharesOf=d=>Array.isArray(d.shares)?d.shares:curShares();
 function partRes(c,x){const pct=(+x.pct||0)/100;let held=0,hw=0,ht=0;
-  for(const n in c.nums){const h=c.nums[n]-(c.excess[n]||0);held+=h;if(c.w){if(n===c.w)hw+=h;else if(sortD(n)===sortD(c.w))ht+=h}}
+  for(const n in c.nums){const h=c.nums[n]-(c.excess[n]||0);held+=h;if(c.w){if(n===c.w)hw+=h;else if(isTote(n,c.w))ht+=h}}
   const share=held*pct,comm=share*(+x.comm||0)/100,pay=c.w?hw*pct*(+x.rate||0)+ht*pct*(+x.tote||0):0;
   return{name:x.name,pct:+x.pct,share,comm,pay,amt:share-comm-pay,x,dA:hw*pct,dP:c.w?hw*pct*(+x.rate||0):0,tA:ht*pct,tP:c.w?ht*pct*(+x.tote||0):0}}
 function split(c,sh){const parts=sh.map(x=>partRes(c,x)),sum=parts.reduce((a,b)=>a+b.pct,0);
@@ -1258,6 +1261,7 @@ function vSettings(){
   const st=S.settings,names=allNames();
   return `${tabOrderCard()}<section class="card"><p class="hint" style="margin-top:0">ဆ / တွတ် / ကော် Default တွေကို "ထိုးသား / ကော်စား" tab မှာ ပြင်ပါ။</p>
   <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="s_toteR" ${toteR()?'checked':''} style="width:22px;height:22px"> R (ပတ်လည်) ထိုးထားတဲ့ကွက်တွေကိုလည်း တွတ် ပေးမည်</label>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:6px"><input type="checkbox" id="s_toteNb" ${toteNb()?'checked':''} style="width:22px;height:22px"> ထွက်ဂဏန်းရဲ့ အပေါ်တစ်ကွက် / အောက်တစ်ကွက်ကိုလည်း တွတ် ပေးမည် (ဥပမာ 375 → 374, 376)</label>
   <h2 style="margin-top:18px">Limit နဲ့ အပေါ်ဒိုင်</h2><div class="set">
     <label>ဂဏန်းတစ်လုံး Limit (ကိုင်မည့်ငွေ) — ပိုတာ အပေါ်တင်<input type="number" id="s_limit" value="${st.limit}" inputmode="numeric"></label>
     <label>ပြည့်ကွက် Cap — ရောက်ရင် ကွက်ပိတ် (0 = မထား)<input type="number" id="s_cap" value="${st.cap}" inputmode="numeric"></label>
@@ -1435,6 +1439,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   if(e.target.id==='rsFile'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{$('#rs').value=r.result;toast('ဖိုင်ဖတ်ပြီး — "ပြန်ထည့်မည်" နှိပ်ပါ')};r.readAsText(e.target.files[0]);return}
+  if(e.target.id==='s_toteNb'){S.settings.toteNb=e.target.checked;save();toast(e.target.checked?'အပေါ်/အောက် တစ်ကွက်လည်း တွတ်ပေးပါမယ်':'အပေါ်/အောက် ကွက်ကို တွတ် မပေးတော့ပါ');return}
   if(e.target.id==='s_toteR'){S.settings.toteR=e.target.checked;save();toast(e.target.checked?'R ကွက်တွေကိုလည်း တွတ်ပေးပါမယ်':'R ကွက်တွေကို တွတ် မပေးတော့ပါ');return}
   if(e.target.id==='comboP'){comboI=+e.target.value;render();return}
   if(e.target.id==='replyFoot'){S.settings.replyFoot=e.target.value.trim();save();if(lastReply){copy(replyText(lastReply));const v=e.target.closest('.card')?.querySelector('.vb');if(v)v.textContent=replyText(lastReply);toast('Copy ကူးပြီး')}return}
