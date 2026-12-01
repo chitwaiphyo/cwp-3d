@@ -196,8 +196,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.55';
+const APP_VER='3.56';
 const CHANGES=[
+ ['3.56','ရရန်/ပေးရန် မရှိသူ (0) ကို Report တွေမှာ အလိုလို ဖျောက်'],
  ['3.55','ကြားထိုး (ကော်မရှိ) ရှင်းတမ်းမှာ ကော်နှုတ်ပြီး ကြောင်း မထည့်'],
  ['3.54','ရှင်းတမ်း Report မှာ ( ) မသုံးတော့ — ဒိုင် ရရန် / နာမည် ရရန် လို့ပဲ ပြ'],
  ['3.53','အချုပ်စာရင်း Report ကူး / Note မှာ Share'],
@@ -1024,7 +1025,7 @@ function rpRows(c){const nz=t=>(t||'').toLowerCase().replace(/\s+/g,''),rows=[];
   ppl.forEach(([n])=>rows.push([n,bal(n).after]));
   const sh=sharesOf(D()),upN=c.lay?(c.u.name||'အပေါ်ဒိုင်'):'';let upV=c.lay?bal('#up').after:0,used=false;
   const P=sh.map(x=>{let v=bal('#p:'+x.name).after,l=x.name;if(c.lay&&nz(x.name)===nz(upN)){v+=upV;used=true}return[l,v]});
-  if(c.lay&&!used)rows.push([upN,upV]);P.forEach(r=>rows.push(r));return rows}
+  if(c.lay&&!used)rows.push([upN,upV]);P.forEach(r=>rows.push(r));return rows.filter(([,v])=>Math.round(v)!==0)}
 const acB=v=>Math.round(v)===0?'-':v<0?`(${fmtN(-v)})`:fmtN(v);
 function rpText(c){const r=rpRows(c),rin=r.reduce((a,[,v])=>a+(v<0?-v:0),0),out=r.reduce((a,[,v])=>a+(v>0?v:0),0);
   return `${dmy(S.cur)} (${c.w||'0'})\tရ/ပေး\n`+r.map(([n,v])=>`${n}\t${acB(v)}`).join('\n')+`\n----------------------\nရရန် စုစုပေါင်း\t${fmt(rin)}\nပေးရန် စုစုပေါင်း\t${fmt(out)}\n======================\nအသားတင်\t${Math.round(rin-out)===0?'-':(rin>=out?'ရရန် ':'ပေးရန် ')+fmt(Math.abs(rin-out))}`}
@@ -1352,12 +1353,12 @@ document.addEventListener('click',e=>{
       save();render();toast(`${n} ယောက် ထည့်ပြီး${sk?`၊ ${sk} ယောက် ရှိပြီးသား`:''}`);break}
     case 'obAdd':{const k=$('#obP').value,v=Math.abs(+norm($('#obAmt').value.trim().replace(/,/g,''))||0);if(!v){toast('ငွေပမာဏ ထည့်ပါ');break}
       S.pays.push({id:Date.now()+'',name:k,date:'0000-00-00',amt:-(+$('#obDir').value)*v,open:1});save();render();toast(partyLabel(k)+' အရင်ကျန် ထည့်ပြီး');break}
-    case 'cpBal':{const c=calc(D());copy(`${dmy(S.cur)} (${c.w}) ရ/ပေး\n`+Object.keys(c.people).map(n=>`${n}\t${whoGets(bal(n).after,n)}`).join('\n'));break}
+    case 'cpBal':{const c=calc(D());copy(`${dmy(S.cur)} (${c.w}) ရ/ပေး\n`+Object.keys(c.people).filter(n=>Math.round(bal(n).after)!==0).map(n=>`${n}\t${whoGets(bal(n).after,n)}`).join('\n'));break}
     case 'closeQ':{const v=numQ;if(!/^\d{3}$/.test(v)){toast('ဂဏန်း ၃ လုံး ရိုက်ပါ');break}toggleClose(v);break}
     case 'cpOver':{const c=calc(D()),st=S.settings;const l=Object.keys(c.excess).sort().map(n=>`${n}=${fmt(c.excess[n])}`);
       copy(l.length?`3D ${S.cur} အပေါ်ဒိုင် တင်စာရင်း\n${l.join('\n')}\n----------\nစုစုပေါင်း ${fmt(c.lay)+lkT(c.lay)}\nကော် ${c.upPct}% ${fmt(c.lay-c.upCost)}\nပေးရန် ${fmt(c.upCost)+lkT(c.upCost)}`:'တင်စရာ မရှိပါ');break}
     case 'cpClosed':{const d=D(),c=calc(d),st=S.settings;const l=[...new Set([...closedSet(),...(st.cap>0?Object.keys(c.nums).filter(n=>c.nums[n]>=st.cap):[])])].sort();copy(l.length?`3D ${S.cur} ပိတ်ကွက်\n${l.join(', ')}`:'ပိတ်ကွက် မရှိပါ');break}
-    case 'cpAll':{const c=calc(D());copy(Object.keys(c.people).map(n=>slip(n,true)).join('\n\n'));break}
+    case 'cpAll':{const c=calc(D());copy(Object.keys(c.people).filter(n=>!c.w||Math.round(bal(n).after)!==0).map(n=>slip(n,true)).join('\n\n'));break}
     case 'saveSet':{const g=id=>Math.max(0,+$('#'+id).value||0);Object.assign(S.settings,{limit:g('s_limit'),cap:g('s_cap')});save();toast('သိမ်းပြီး');render();break}
     case 'addP':{const v=$('#newP').value.trim();if(!v){toast('နာမည် ထည့်ပါ');break}if(S.people[v]){toast('ဒီနာမည် ရှိပြီးသား');break}
       S.people[v]={type:$('#newT').value};selP=v;save();toast(v+' ထည့်ပြီး');render();break}
