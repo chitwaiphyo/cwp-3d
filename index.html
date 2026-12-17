@@ -198,8 +198,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.72';
+const APP_VER='3.73';
 const CHANGES=[
+ ['3.73','စာရင်းသွင်းရာက ပိတ်ဂဏန်းကို Ledger သို့၊ စာရိုက်ပုံ နမူနာများကို ဆက်တင်သို့ ရွှေ့ထားပါတယ်'],
  ['3.72','ဖုန်းမျက်နှာပြင်ငယ်များ၊ Backup နဲ့ အကောင့်ပြောင်းခြင်း ပြင်ဆင်'],
  ['3.71','ပွဲအသေမှတ်ချိန်က ရှင်းတမ်းတွက်ချက်မှု နှုန်းထားများကို ပွဲအလိုက် သိမ်းခြင်း'],
  ['3.70','ပွဲအသေမှတ်ခြင်း၊ ရက်ပြောင်းပြီး စာရင်းသွင်းခြင်းနဲ့ ဖုန်း Login ပြင်ဆင်'],
@@ -766,8 +767,6 @@ function vEntry(){
    </div>
    ${pv}
    ${selP&&savedRows(d,selP).length?`<div class="row" style="justify-content:flex-end;margin-top:10px"><button id="mkReply">↩ Reply စာ ထုတ်မည်</button></div>`:''}
-   <details class="hint" style="margin-top:14px"><summary style="cursor:pointer">သိတဲ့ ပုံစံများ</summary><p><code>123 1000</code> <code>123-1000</code> <code>123=1000</code> <code>123R 500</code> <code>123-1000R500</code> <code>ဒဲ့ 1000 R 500</code> <code>123 456 789 = 300 စီ</code> <code>319-922=2500</code> <code>5k</code> <code>1သောင်း</code> <code>1ထိပ်</code> <code>အပူး</code> <code>120~129</code> · ဂဏန်းတွေ လိုင်းခွဲရေးပြီး နောက်ဆုံးလိုင်းမှ ငွေ (All ဒဲ့ 5000 စီ) ရေးတာလည်း ရ</p></details>
-   <div style="margin-top:10px">${closedCard()}</div>
   </div>
   ${selP&&!d.final?`<div class="ebar"><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="pri" id="pasteBtn" style="background:var(--blue);border-color:var(--blue);min-height:44px">📋 ထည့်</button><button id="typeOn" style="min-height:44px">✍ ရိုက်</button></span><b style="white-space:nowrap">Total = <span class="num">${fmt(tot)}</span></b></div>`:''}
   </div>`;
@@ -879,7 +878,7 @@ function vNums(){
   const arw=k=>numSort.k===k?(numSort.d>0?' ↑':' ↓'):'';
   const th=(k,l,cls,st)=>`<th class="${cls||''}" style="cursor:pointer;white-space:nowrap;${st||''}${numSort.k===k?'color:var(--ink)':''}" data-sort="${k}">${l}${arw(k)}</th>`;
   const max=Math.max(1,...arr.map(x=>x[1]));
-  return `${cutCard(c)}<div class="row" style="justify-content:space-between;margin-bottom:12px">
+  return `${cutCard(c)}${closedCard()}<div class="row" style="justify-content:space-between;margin-bottom:12px">
     <h2 style="margin:0">Ledger (${Object.keys(c.nums).length} လုံး)</h2><button id="cpHeld">📋 ကိုယ်စား စာရင်း ကူး</button>
     <div class="row"><input id="nq" inputmode="numeric" placeholder="ဂဏန်း ရှာ / ပိတ်ရန်" value="${esc(numQ)}" style="width:170px"><button id="closeQ">ပိတ်မည်</button></div></div>
     <p class="hint">Limit <b class="num">${c.limit>0?fmt(c.limit):'မထား'}</b> · ပြည့်ကွက် Cap <b class="num">${st.cap>0?fmt(st.cap):'မထား'}</b> · အပေါ်ဒိုင် တင်ငွေ <b class="num">${fmt(c.lay)}</b> (ကော် ${c.upPct}% နှုတ်ပြီး ပေးရန် <b class="num">${fmt(c.upCost)}</b>)။ အနီ = Limit ကျော်၊ ပိုတာကို အပေါ်ဒိုင် တင်ပါ။</p>
@@ -1299,6 +1298,7 @@ function vSettings(){
   </div>
   <div class="row" style="margin-top:14px"><button class="pri" id="saveSet">သိမ်းမည်</button></div></section>
   <div style="margin-top:20px">${defCard('up')}</div>
+   <details class="hint" style="margin-top:14px"><summary style="cursor:pointer">သိတဲ့ ပုံစံများ</summary><p><code>123 1000</code> <code>123-1000</code> <code>123=1000</code> <code>123R 500</code> <code>123-1000R500</code> <code>ဒဲ့ 1000 R 500</code> <code>123 456 789 = 300 စီ</code> <code>319-922=2500</code> <code>5k</code> <code>1သောင်း</code> <code>1ထိပ်</code> <code>အပူး</code> <code>120~129</code> · ဂဏန်းတွေ လိုင်းခွဲရေးပြီး နောက်ဆုံးလိုင်းမှ ငွေ (All ဒဲ့ 5000 စီ) ရေးတာလည်း ရ</p></details>
   <details class="card" style="margin-top:20px"><summary>Version ${APP_VER} · ပြင်ဆင်ထားချက်များ</summary>${CHANGES.map(([v,t])=>`<div style="margin:4px 0"><b class="num">v${v}</b> — ${t}</div>`).join('')}</details>
 
   <section class="card" style="margin-top:20px"><h2>Backup</h2>
