@@ -205,8 +205,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.77';
+const APP_VER='3.78';
 const CHANGES=[
+ ['3.78','651=2000/- အောက်က R 500/- ကို 651=2000R 500/- နဲ့ တူအောင် တွက်ပေးပါတယ်'],
  ['3.77','/ နဲ့ ခွဲရေးထားတဲ့ ဂဏန်းတွေအဆုံးက R ငွေကို တစ်ကြောင်းလုံးအတွက် ပတ်လည်တွက်ပေးပါတယ်'],
  ['3.76','ကော်မာနဲ့ ရေးထားတဲ့ ဂဏန်းစာရင်းအဆုံးက R ငွေကို စာရင်းတစ်ကြောင်းလုံးအတွက် ပတ်လည်တွက်ပေးပါတယ်'],
  ['3.75','လိုင်းခွဲရေးထားတဲ့ ဂဏန်းတွေအောက်က All ဒဲ့ 5000 စီ ကို တစ်ကွက်စီ တွက်ပေးပါတယ်'],
@@ -633,6 +634,7 @@ function slipLines(text){
     .split(/\r\n?|\n|\u2028|\u2029/)
     // A direct stake on its own line supplies one separator for the whole list.
     .map(line=>line.trim().replace(/\\+$/, '').trim()
+      .replace(/(\d)\s*\/\s*-$/, '$1')
       .replace(/^(?:(?:all|အားလုံးကို|အားလုံး|အကုန်လုံး|အကုန်ကို|အကုန်)\s*)?[-=:]*\s*(?:ဒဲ့|ဒဲ|ဒိုက်|direct)\s*[-=:]*\s*(?=\d)/i,'= '));
   const result=[];
   for(let i=0;i<lines.length;i++){
@@ -642,6 +644,12 @@ function slipLines(text){
       continue;
     }
     if(!line)continue;
+    // A standalone R stake continues the immediately preceding single direct bet.
+    const extra=(lines[i+1]||'').match(/^r\s*[-=:]?\s*([1-9]\d*)$/i);
+    if(extra && /^\d{3}\s*[-=:]\s*[1-9]\d*$/.test(line)){
+      line+=' R '+extra[1];
+      i++;
+    }
     // Keep the amount and an inline check total as separate records.
     const total=line.search(TOTW);
     if(total>0&&/\d{3}/.test(line.slice(0,total))&&/\d/.test(line.slice(total))){
