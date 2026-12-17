@@ -205,8 +205,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.74';
+const APP_VER='3.75';
 const CHANGES=[
+ ['3.75','လိုင်းခွဲရေးထားတဲ့ ဂဏန်းတွေအောက်က All ဒဲ့ 5000 စီ ကို တစ်ကွက်စီ တွက်ပေးပါတယ်'],
  ['3.74','ခေါင်းစဉ်နှိပ်ပြီး အကွက်များ ဖွင့်ပိတ်နိုင်ခြင်းနဲ့ ဂဏန်းစာရင်း ဖတ်ပုံ တိုးချဲ့ခြင်း'],
  ['3.73','စာရင်းသွင်းရာက ပိတ်ဂဏန်းကို Ledger သို့၊ စာရိုက်ပုံ နမူနာများကို ဆက်တင်သို့ ရွှေ့ထားပါတယ်'],
  ['3.72','ဖုန်းမျက်နှာပြင်ငယ်များ၊ Backup နဲ့ အကောင့်ပြောင်းခြင်း ပြင်ဆင်'],
@@ -627,7 +628,10 @@ function slipLines(text){
     .replace(/[\u200b-\u200f\u2066-\u2069\u202a-\u202e\ufeff\ufe0f]/g,'')
     .replace(/[–—−]/g,'-')
     .replace(/[၊။]/g,' ')
-    .split(/\r\n?|\n|\u2028|\u2029/);
+    .split(/\r\n?|\n|\u2028|\u2029/)
+    // A direct stake on its own line supplies one separator for the whole list.
+    .map(line=>line.trim().replace(/\\+$/, '').trim()
+      .replace(/^(?:(?:all|အားလုံးကို|အားလုံး|အကုန်လုံး|အကုန်ကို|အကုန်)\s*)?[-=:]*\s*(?:ဒဲ့|ဒဲ|ဒိုက်|direct)\s*[-=:]*\s*(?=\d)/i,'= '));
   const result=[];
   for(let i=0;i<lines.length;i++){
     let line=lines[i].trim();
