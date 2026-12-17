@@ -205,8 +205,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.78';
+const APP_VER='3.79';
 const CHANGES=[
+ ['3.79','477-11000/415-10000=21000 လို ရေးရင် နောက်ဆုံးပမာဏကို စုစုပေါင်းနဲ့ တိုက်စစ်ပေးပါတယ်'],
  ['3.78','651=2000/- အောက်က R 500/- ကို 651=2000R 500/- နဲ့ တူအောင် တွက်ပေးပါတယ်'],
  ['3.77','/ နဲ့ ခွဲရေးထားတဲ့ ဂဏန်းတွေအဆုံးက R ငွေကို တစ်ကြောင်းလုံးအတွက် ပတ်လည်တွက်ပေးပါတယ်'],
  ['3.76','ကော်မာနဲ့ ရေးထားတဲ့ ဂဏန်းစာရင်းအဆုံးက R ငွေကို စာရင်းတစ်ကြောင်းလုံးအတွက် ပတ်လည်တွက်ပေးပါတယ်'],
@@ -644,6 +645,13 @@ function slipLines(text){
       continue;
     }
     if(!line)continue;
+    // Only complete slash-separated pairs can carry an unlabelled check total.
+    const checked=line.match(/^(\d{3}\s*[-=:]\s*\d+(?:\s*\/\s*\d{3}\s*[-=:]\s*\d+)+)\s*=\s*(\d+(?:,\d{3})*)\s*(?:ks|mmk|ကျပ်)?$/i);
+    if(checked){
+      for(const pair of checked[1].split(/\s*\/\s*/))result.push(pair);
+      result.push('Total '+checked[2].replace(/,/g,''));
+      continue;
+    }
     // A standalone R stake continues the immediately preceding single direct bet.
     const extra=(lines[i+1]||'').match(/^r\s*[-=:]?\s*([1-9]\d*)$/i);
     if(extra && /^\d{3}\s*[-=:]\s*[1-9]\d*$/.test(line)){
