@@ -205,8 +205,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.76';
+const APP_VER='3.77';
 const CHANGES=[
+ ['3.77','/ နဲ့ ခွဲရေးထားတဲ့ ဂဏန်းတွေအဆုံးက R ငွေကို တစ်ကြောင်းလုံးအတွက် ပတ်လည်တွက်ပေးပါတယ်'],
  ['3.76','ကော်မာနဲ့ ရေးထားတဲ့ ဂဏန်းစာရင်းအဆုံးက R ငွေကို စာရင်းတစ်ကြောင်းလုံးအတွက် ပတ်လည်တွက်ပေးပါတယ်'],
  ['3.75','လိုင်းခွဲရေးထားတဲ့ ဂဏန်းတွေအောက်က All ဒဲ့ 5000 စီ ကို တစ်ကွက်စီ တွက်ပေးပါတယ်'],
  ['3.74','ခေါင်းစဉ်နှိပ်ပြီး အကွက်များ ဖွင့်ပိတ်နိုင်ခြင်းနဲ့ ဂဏန်းစာရင်း ဖတ်ပုံ တိုးချဲ့ခြင်း'],
@@ -647,10 +648,10 @@ function slipLines(text){
       lines.splice(i+1,0,line.slice(total));
       line=line.slice(0,total).trim();
     }
-    // A single trailing R belongs to the entire comma-separated list.
+    // A single trailing R belongs to the entire comma- or slash-separated list.
     // Mark the stake explicitly before interpreting commas or direct + R pairs.
-    line=line.replace(/^(\d{3}(?:\s*,\s*\d{3})+)\s*(?:r|ပတ်လည်|ပတ်)\s*[-=:]?\s*(?=\d)/i,
-      (_,numbers)=>'R '+numbers.replace(/\s*,\s*/g,' ')+' = ');
+    line=line.replace(/^(\d{3}(?:\s*[,/]\s*\d{3})+)\s*(?:r|ပတ်လည်|ပတ်)\s*[-=:]?\s*(?=\d)/i,
+      (_,numbers)=>'R '+numbers.replace(/\s*[,/]\s*/g,' ')+' = ');
     line=line.replace(/(\d{3}r?)\s*[x×*]\s*(?=\d+(?![\d=*×x]))/gi,'$1=')
       .replace(/(\d)\s*[,;|]\s*(?=\d{3}r?\s*[-=:]\s*\d)/gi,'$1 ')
       .replace(/(\d{3}r?)\s*\/\s*(\d+)(?=\s+\d{3}r?\s*\/|$)/gi,'$1=$2')
