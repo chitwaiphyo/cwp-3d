@@ -206,8 +206,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.86';
+const APP_VER='3.87';
 const CHANGES=[
+ ['3.87','ငွေရ / ပေး မှာ Cash သို့မဟုတ် KPay ရွေးပြီး လက်ကျန်အပြည့်ကို ငွေပမာဏ ရိုက်စရာမလိုဘဲ မှတ်နိုင်ပါပြီ။'],
  ['3.86','ပွဲတိုင်းမှာ ရွေးထားတဲ့ပွဲအထိ ရ၊ ပေးပြီးသားငွေတွေ ချိန်ထားတဲ့ နောက်ဆုံးလက်ကျန်ကို ပြပါတယ်။'],
  ['3.85','ရရန် / ပေးရန်ကျန်မှာ Cash နဲ့ KPay အရအပေး ချိန်ပြီး လက်ရှိကျန်ငွေကိုသာ ပြပါတယ်။'],
  ['3.84','ပွဲအသစ်ဖွင့်ချိန် ထိုးသား၊ ကော်စား၊ အပေါ်ဒိုင် အရင်ပွဲ ရရန် / ပေးရန်ကျန် သယ်ပြီး ရှင်းတမ်းမှာ ပြန်စစ်နိုင်ပါတယ်။'],
@@ -951,6 +952,7 @@ function paymentDialog(k){
   function show(edit=null){
     const rows=itemsOf(k),choices=['Cash ရပြီး','KPay ရပြီး','Cash ပေးပြီး','KPay ပေးပြီး'];
     const remaining=Math.round(bal(k,date).after),hasBalance=opening(k)||calcK(date).w||rows.some(x=>isPriorLabel(x.lbl));
+    const full=!edit&&hasBalance&&Number.isSafeInteger(remaining)&&remaining!==0;
     const selected=edit?flowMethod(edit)+(edit.amt>0?' ရပြီး':' ပေးပြီး'):
       (hasBalance?remaining>0:k==='#up')?'Cash ပေးပြီး':'Cash ရပြီး';
     box.innerHTML=`<div class="row" style="justify-content:space-between"><b style="overflow-wrap:anywhere">${esc(partyLabel(k))}</b><button id="paymentClose">ပိတ်ရန်</button></div>
@@ -961,7 +963,9 @@ function paymentDialog(k){
         <input id="paymentValue" aria-label="ငွေပမာဏ" placeholder="ငွေပမာဏ" style="width:120px;flex:1" inputmode="numeric" value="${edit?Math.abs(edit.amt):''}">
         <button class="pri" id="paymentSave">${edit?'ပြင်ပြီး သိမ်းမည်':'သိမ်းမည်'}</button>
         ${edit?'<button id="paymentCancel">မပြင်တော့ပါ</button>':''}
-      </div><p id="paymentError" class="bad" role="alert"></p>`}
+      </div>
+      ${full?'<button id="paymentFull" class="pri" style="width:100%;margin-top:10px"></button>':''}
+      <p id="paymentError" class="bad" role="alert"></p>`}
       <b>မှတ်တမ်း (${rows.length})</b>
       ${rows.map((x,i)=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)">
         <span>${esc(itLbl(x))}</span><b class="num">${fmt(Math.abs(x.amt))}</b>
@@ -978,16 +982,36 @@ function paymentDialog(k){
       itemEdit='';save();box.close();rememberFold('money-one',true);render();toast('ငွေရ / ပေး စာရင်း ပြင်ပြီး');
     };
     if(edit)get('paymentCancel').onclick=()=>show();
+    function recordPayment(v){
+      const lbl=get('paymentKind').value,amt=lbl.endsWith(' ရပြီး')?v:-v;
+      if(edit)Object.assign(itemsOf(k).find(x=>x.id===edit.id),{lbl,amt,cu:0});
+      else (S.pays||=[]).push({id:crypto.randomUUID(),date,name:k,lbl,amt});
+      finish();
+    }
+    if(full){
+      const button=get('paymentFull'),kind=get('paymentKind'),value=get('paymentValue');
+      const matches=()=>!value.value.trim()&&choices.includes(kind.value)&&kind.value.endsWith(' ရပြီး')===(remaining<0);
+      const refresh=()=>{
+        button.hidden=!matches();
+        button.textContent=kind.value.split(' ')[0]+(remaining<0?' အားလုံးရပြီး':' အားလုံးပေးပြီး')+' · '+fmt(Math.abs(remaining));
+      };
+      kind.onchange=value.oninput=refresh;
+      refresh();
+      button.onclick=()=>{
+        if(!ready()||!matches())return;
+        if(Math.round(bal(k,date).after)!==remaining){
+          get('paymentError').textContent='လက်ကျန် ပြောင်းသွားပါတယ်။ ပိတ်ပြီး ပြန်စစ်ပါ။';return;
+        }
+        recordPayment(Math.abs(remaining));
+      };
+    }
     get('paymentSave').onclick=()=>{
       if(!ready())return;
       const raw=norm(get('paymentValue').value.trim()),v=Number(raw.replace(/,/g,''));
       if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(raw)||!Number.isSafeInteger(v)||v<=0){
         get('paymentError').textContent='ငွေပမာဏကို သုညထက်ကြီးတဲ့ ကိန်းပြည့် ထည့်ပါ။';return;
       }
-      const lbl=get('paymentKind').value,amt=lbl.endsWith(' ရပြီး')?v:-v;
-      if(edit)Object.assign(itemsOf(k).find(x=>x.id===edit.id),{lbl,amt,cu:0});
-      else (S.pays||=[]).push({id:crypto.randomUUID(),date,name:k,lbl,amt});
-      finish();
+      recordPayment(v);
     };
     box.querySelectorAll('[data-money-edit]').forEach(b=>b.onclick=()=>{if(ready())show(rows[+b.dataset.moneyEdit])});
     box.querySelectorAll('[data-money-del]').forEach(b=>b.onclick=()=>{
