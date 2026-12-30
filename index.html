@@ -167,7 +167,7 @@ summary::-webkit-details-marker{display:none}
 .fold[open]>summary{margin-bottom:10px}
 .card:has(>.fold:only-child:not([open])){padding-block:6px!important;align-self:start}
 .fold+.fold,.fold[data-fold^="group-"]{margin-top:14px}
-.fold[data-fold="entries"]>summary{font-size:14px;min-height:36px}
+.fold.entry-list>summary{font-size:14px;min-height:36px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -206,8 +206,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.89';
+const APP_VER='3.90';
 const CHANGES=[
+ ['3.90','စာရင်းသွင်းမှာ လူအလိုက်စာရင်းကို ပုံမှန်ပိတ်ထားပြီး နာမည်ရွေးရင် ဘောင်ချာတစ်စောင်ချင်း ပြပါတယ်။'],
  ['3.89','ရှင်းတမ်းမှာ ငွေရှင်းမှတ်တမ်းကို ဖွင့်ပြီး Cash / KPay ခွဲကြည့်၊ ပြင်၊ အတည်ပြုဖျက်နိုင်ပါတယ်။'],
  ['3.88','ရရန်ကျန်၊ ပေးရန်ကျန်နဲ့ Cash / KPay မှတ်တမ်းတွေကို ရှင်းတမ်းမှာပဲ ကြည့်ပြီး ပြင်နိုင်ပါတယ်။'],
  ['3.87','ငွေရ / ပေး မှာ Cash သို့မဟုတ် KPay ရွေးပြီး လက်ကျန်အပြည့်ကို ငွေပမာဏ ရိုက်စရာမလိုဘဲ မှတ်နိုင်ပါပြီ။'],
@@ -892,17 +893,23 @@ function discountDialog(name){
 }
 function entryTotals(k){
   const c=calcK(S.cur),up=k==='#up',p=k&&!up?c.people[k]:null;
-  const gross=up?c.lay:k?p?.bet||0:c.total;
-  const comm=up?gross-c.upCost:k?p?.comm||0:c.comm;
-  const discount=up?0:k?p?.discount||0:c.discount;
+  const gross=up?c.lay:p?.bet||0;
+  const comm=up?gross-c.upCost:p?.comm||0;
+  const discount=p?.discount||0,button=discountButton(k,p),pending=qFor(k).length;
+  const showGross=up||pending||D().final;
+  const notes=[
+    (up||comm||p?.adj!=null)&&(p?.adj!=null?'ပြင်ထားတဲ့ငွေ ':'ကော်နှုတ်ပြီး ')+fmt(gross-comm),
+    discount&&!button&&'လျှော့ပေးငွေ '+fmt(discount),
+    discount&&'လျှော့ပြီး ထိုးငွေ '+fmt(gross-comm-discount),
+    up&&!c.sendMode&&gross&&'Limit အရ ကြိုတွက်ထားသည်',
+    pending&&'Save မလုပ်ရသေးတဲ့ စောင်တွေ မပါသေးပါ။'
+  ].filter(Boolean);
+  if(!showGross&&!button&&!notes.length)return '';
   return `<section class="card" style="padding:8px 12px;margin:6px 0;border-left:3px solid var(--blue)">
-    <div class="row" style="justify-content:space-between">
-      <b>${up?'တင်ငွေ':'ထိုးငွေ'} ${fmt(gross)}</b>${discountButton(k,p)}
-    </div>
-    <div class="hint">${p?.adj!=null?'ပြင်ထားတဲ့ငွေ':'ကော်နှုတ်ပြီး'} ${fmt(gross-comm)}
-      ${discount?' · လျှော့ပေးငွေ '+fmt(discount)+' · လျှော့ပြီး ထိုးငွေ '+fmt(gross-comm-discount):''}
-      ${up&&!c.sendMode&&gross?' · Limit အရ ကြိုတွက်ထားသည်':''}
-      ${k&&qFor(k).length?' · Save မလုပ်ရသေးတဲ့ စောင်တွေ မပါသေးပါ။':''}</div>
+    ${showGross||button?`<div class="row" style="justify-content:space-between">
+      ${showGross?`<b>${up?'တင်ငွေ':'သိမ်းပြီး ထိုးငွေ'} ${fmt(gross)}</b>`:''}${button}
+    </div>`:''}
+    ${notes.length?`<div class="hint">${notes.join(' · ')}</div>`:''}
     ${p&&D().discounts?.[k]>discount?'<div class="bad">သတ်မှတ်ထားတဲ့ လျှော့ငွေ များနေပါတယ်။ လက်ရှိ ထိုးငွေအထိပဲ လျှော့ထားပါတယ်။</div>':''}
   </section>`;
 }
@@ -1098,15 +1105,17 @@ function vEntry(){
   <div class="etop">
    ${d.final?`<div class="row" style="justify-content:space-between"><b>🔒 ဒီပွဲ အသေမှတ်ထားပါတယ်</b><button data-t="result">ရှင်းတမ်း ကြည့်ရန်</button></div>`:`<div class="row" style="gap:6px"><button data-t="nums" data-open-cut style="white-space:nowrap;min-height:46px">✂ ခေါင်းချိုး</button><button data-cover style="min-height:46px;white-space:nowrap">ကာသီး</button>${saveBtn}${selP&&savedRows(d,selP).length?`<button id="mkReply2" style="white-space:nowrap;min-height:46px">↩ Reply</button>`:''}</div>`}
    ${replyCard()}
-   <div class="row" style="justify-content:space-between;margin:8px 0;padding:6px 12px;border-radius:10px;background:color-mix(in srgb,var(--blue) 16%,var(--bg))"><b>စုစုပေါင်း (စား)</b><b class="num" style="text-align:end">${fmtL(held)}</b></div>
-   ${(regNames().length||!d.final)?`<div class="row" style="flex-wrap:nowrap;gap:8px"><div class="pick" style="flex:1;min-width:0"><input id="pname" autocomplete="off" placeholder="ထိုးသား / ကော်စား / အပေါ်ဒိုင်" value="${esc(selP)}" style="width:100%;font-weight:700;min-height:44px;${selP?'border:2px solid var(--blue)':''}"><div id="psug" class="sug" hidden></div></div>${selP?`<button class="sm" id="clearP" aria-label="အားလုံးကြည့်ရန်" style="min-height:40px">✕</button>`:''}${selP?(()=>{const x=pTotals()[selP];return `<div style="text-align:end;white-space:nowrap;line-height:1.25"><b class="num" style="font-size:18px;color:var(--blue)">${fmt(x?x.amt:0)}</b><div class="hint" style="font-size:12px">${x?x.n:0} စောင်</div></div>`})():''}</div>
+   <div class="row" style="justify-content:space-between;margin:8px 0;padding:6px 12px;border-radius:10px;background:color-mix(in srgb,var(--blue) 16%,var(--bg))"><b>စုစုပေါင်း ထိုးငွေ</b><b class="num" style="text-align:end">${fmtL(c.total)}</b>
+     ${c.lay?`<div class="hint" style="flex-basis:100%;text-align:end">တင်ငွေ ${fmt(c.lay)} · စားငွေ ${fmtL(held)}</div>`:''}</div>
+   ${(regNames().length||!d.final)?`<div class="row" style="flex-wrap:nowrap;gap:8px"><div class="pick" style="flex:1;min-width:0"><input id="pname" autocomplete="off" placeholder="ထိုးသား / ကော်စား / အပေါ်ဒိုင်" value="${esc(selP)}" style="width:100%;font-weight:700;min-height:44px;${selP?'border:2px solid var(--blue)':''}"><div id="psug" class="sug" hidden></div></div>${selP?`<button class="sm" id="clearP" aria-label="အားလုံးကြည့်ရန်" style="min-height:40px">✕</button>`:''}</div>
    ${selP&&(d.final?c.people[selP]:S.people[selP])?(()=>{const p=c.people[selP],t=d.final?p.t:terms(selP);return `<div class="hint" style="margin-top:4px;font-size:13px">${TYPES[d.final?p.type:pType(S.people[selP])]} · ဆ ${t.rate} · တွတ် ${t.tote} · ကော် ${d.final?p.pct+'%':t.mode==='T'?'အရှင်':t.pct(0)+'%'}</div>`})():''}`
    :`<div>ထိုးသား စာရင်း မရှိသေးပါ။ <button data-t="reg">လူစာရင်း ထည့်မည်</button></div>`}
    ${selP?`<div class="row" style="gap:0;margin:8px 0 0;border-radius:999px;overflow:hidden;border:1px solid var(--line);flex-wrap:nowrap">${[['d','Detail'],['o','Over All']].map(([k,l])=>`<button data-pview="${k}" style="flex:1;border:0;border-radius:0;min-height:38px;${pView===k?'background:var(--ink);color:var(--bg);font-weight:700':''}">${l}</button>`).join('')}</div>`:''}
   </div>
   <div id="slist">
-   ${entryTotals(selP)}
-   <details class="fold" data-fold="entries" open><summary>${selP?'စောင်စာရင်း ('+rows.length+')':'လူအလိုက် စာရင်း'}</summary>${selP?personBody(rows):allTotals()}</details>
+   ${selP?`${entryTotals(selP)}
+   <details class="fold entry-list" open><summary>ဘောင်ချာ (${rows.length} စောင်)</summary>${personBody(rows)}</details>`:
+   `<details class="fold entry-list" data-fold="entry-people"><summary>လူအလိုက် စာရင်း</summary>${allTotals()}</details>`}
    <div ${showTA?'':'hidden'} style="margin-top:12px">
     ${editing?`<div class="hint" style="margin-bottom:6px">✏️ #${esc(editing.no)} ကို ပြင်နေသည် — ပြင်ပြီး "ပြင်ပြီး မှတ်မည်" နှိပ်ပါ</div>`:''}
     <textarea id="ptext" placeholder="စာကို ဒီမှာ ရိုက် / ကူးထည့်ပါ&#10;123 1000&#10;456R 500">${esc($('#ptext')?.value||'')}</textarea>
@@ -1115,7 +1124,7 @@ function vEntry(){
    ${pv}
    ${selP&&savedRows(d,selP).length?`<div class="row" style="justify-content:flex-end;margin-top:10px"><button id="mkReply">↩ Reply စာ ထုတ်မည်</button></div>`:''}
   </div>
-  ${selP&&!d.final?`<div class="ebar"><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="pri" id="pasteBtn" style="background:var(--blue);border-color:var(--blue);min-height:44px">📋 ထည့်</button><button id="typeOn" style="min-height:44px">✍ ရိုက်</button></span><b style="white-space:nowrap">Total = <span class="num">${fmt(tot)}</span></b></div>`:''}
+  ${selP&&!d.final?`<div class="ebar"><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="pri" id="pasteBtn" style="background:var(--blue);border-color:var(--blue);min-height:44px">📋 ထည့်</button><button id="typeOn" style="min-height:44px">✍ ရိုက်</button></span><b style="white-space:nowrap">ထိုးငွေ <span class="num">${fmt(tot)}</span></b></div>`:''}
   </div>`;
 }
 function pTotals(){const d=D(),m={};const add=(n,sid,a,p)=>{const x=m[n]=m[n]||{amt:0,sl:new Set(),pend:0};x.amt+=a;if(sid)x.sl.add(sid);if(p)x.pend+=p};
@@ -1129,9 +1138,8 @@ function allTotals(){const m=pTotals(),l=Object.keys(m).sort((a,b)=>m[b].amt-m[a
   const upper=sends.length?`<button class="prow" data-upper><span>${esc(c.u.name||TYPES.up)} · အပေါ်ဒိုင်</span><span class="hint">${sends.length} စောင်</span><b class="num">−${fmt(c.lay)}</b></button>`:'';
   if(!l.length)return upper||`<div class="card empty">နာမည် ရွေးပါ — ဒီပွဲ စာရင်း မရှိသေးပါ</div>`;
   const g=t=>l.filter(n=>pType(S.people[n])===t),sum=a=>a.reduce((s,n)=>s+m[n].amt,0);
-  const sec=(t,lbl)=>{const a=g(t);return a.length?`<div class="row" style="justify-content:space-between;margin:12px 0 4px"><b>${lbl} (${a.length})</b><b class="num">${fmt(sum(a))}</b></div>${a.map(n=>`<button class="prow" data-pick="${esc(n)}"><span>${esc(n)}${m[n].pend?` <span class="hint" style="color:var(--ok)">⏳${m[n].pend}</span>`:''}</span><span class="hint">${m[n].n} စောင်</span><b class="num">${fmt(m[n].amt)}</b></button>`).join('')}`:''};
-  return `<div class="hint">ဒီပွဲ ထိုးသား/ကော်စားအလိုက် — နာမည်နှိပ်ရင် ရွေးပါတယ်</div>${sec('ko','ကော်စား')}${sec('to','ထိုးသား')}
-  <div class="row" style="justify-content:space-between;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--paper)"><b>စုစုပေါင်း</b><b class="num" style="text-align:end">${fmtL(sum(l))}</b></div>${upper}`}
+  const sec=(t,lbl)=>{const a=g(t);return a.length?`<div class="row" style="justify-content:space-between;margin:12px 0 4px"><b>${lbl} (${a.length})</b>${a.length>1?`<b class="num">${fmt(sum(a))}</b>`:''}</div>${a.map(n=>`<button class="prow" data-pick="${esc(n)}"><span>${esc(n)}${m[n].pend?` <span class="hint" style="color:var(--ok)">⏳${m[n].pend}</span>`:''}</span><span class="hint">${m[n].n} စောင်</span><b class="num">${fmt(m[n].amt)}</b></button>`).join('')}`:''};
+  return `${sec('ko','ကော်စား')}${sec('to','ထိုးသား')}${upper}`}
 function personBody(rows){
   if(pView==='o'){const m={};rows.forEach(x=>(x.es||x.rows).forEach(r=>m[r.num]=(m[r.num]||0)+r.amt));const l=sortItems(m);
     return l.length?`<div class="card" style="padding:10px 14px"><div class="hint">${l.length} လုံး</div>${chips(l)}</div>`:`<div class="card empty">စာရင်း မရှိသေးပါ</div>`}
@@ -2110,7 +2118,7 @@ document.addEventListener('click',e=>{
     case 'qSaveAll':{const who=t.dataset.who||selP,q=qFor(who);if(!q.length)break;let n=0,amt=0,cl=0;lastBatch=[];const pre=savedRows(D(),who),preN=pre.length,preA=pre.reduce((a,x)=>a+x.amt,0);
       for(const x of q){const r=commitRows(x.name,x.raw,x.rows,null,x.ts);n+=r.n;amt+=r.amt;cl+=r.closed;lastBatch.push(...r.ids)}
       QUE=QUE.filter(x=>!(x.k===S.cur&&x.name===who));qSave();save();showType=false;
-      if(pendingPick&&pendingPick!==who){const nx=pendingPick;pendingPick='';selP=nx;preview=null}
+      if(pendingPick&&pendingPick!==who){const nx=pendingPick;pendingPick='';selP=nx;pView='d';preview=null}
       lastSave[S.cur+'|'+who]={n:q.length,a:amt};try{localStorage.setItem(KEY+'-ls',JSON.stringify(lastSave))}catch(e){}lastReply=null;
       render();toast(`${who} — ${q.length} စောင် · ${fmt(amt)} Save ပြီး${cl?` (ပိတ်ဂဏန်း ${cl} ကွက် မယူပါ)`:''}`);break}
     case 'qClear':{if(confirmRm!=='qclr'){confirmRm='qclr';toast(selP+' ရဲ့ Save မလုပ်ရသေးတာတွေ အကုန်ဖယ်မှာ — သေချာရင် ထပ်နှိပ်ပါ');break}confirmRm='';QUE=QUE.filter(x=>!(x.k===S.cur&&x.name===selP));qSave();render();break}
@@ -2276,7 +2284,7 @@ async function autoPaste(force,quiet){if($('.coverDialog')||!selP||!S.people[sel
 let pendingPick='';
 function pick(n){upperMode=false;if(selP&&n!==selP&&qFor(selP).length){pendingPick=n;const i=$('#pname');if(i)i.value=selP;const b=$('#psug');if(b)b.hidden=true;
     toast(`${selP} မှာ Save မလုပ်ရသေး ${qFor(selP).length} စောင် ရှိတယ် — Save နှိပ်ပြီးမှ ${n} ကို ပြောင်းပါမယ်`);const sb=document.querySelector('#qSaveAll[data-who]');if(sb){sb.scrollIntoView({block:'center'});sb.textContent=`✅ ${selP} Save ပြီး ${n} ကို ပြောင်းမည်`}return}
-  pendingPick='';selP=n;preview=null;editing=null;lastReply=null;render();toast(n+' ရွေးပြီး');autoPaste(false)}
+  pendingPick='';selP=n;pView='d';preview=null;editing=null;lastReply=null;render();toast(n+' ရွေးပြီး');autoPaste(false)}
 document.addEventListener('click',e=>{if(e.target.id==='ptext'&&!e.target.value.trim())autoPaste(false)});
 /* Auto: coming back from Viber, or tapping anywhere empty on the entry screen, takes in new copied text */
 let apBusy=false;const tryAuto=q=>{if(apBusy||tab!=='entry'||!selP||editing||preview||showType)return;apBusy=true;autoPaste(false,q).finally(()=>apBusy=false)};
