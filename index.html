@@ -206,8 +206,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.91';
+const APP_VER='3.92';
 const CHANGES=[
+ ['3.92','ခေါင်းချိုးနဲ့ ကာသီးကို Ledger မှာ သုံးနိုင်ပါတယ်။ စာရင်းသွင်းမှာ အပေါ်ဒိုင် ရွေးပြီးလည်း ကာသီး တင်နိုင်ပါတယ်။'],
  ['3.91','410 မှ 419 ထိ 10ကွက် တစ်ကွက်လျင် 5000 စီ ပုံစံကို ဖတ်ပြီး အကွက်အရေအတွက် စစ်ပေးပါတယ်။'],
  ['3.90','စာရင်းသွင်းမှာ လူအလိုက်စာရင်းကို ပုံမှန်ပိတ်ထားပြီး နာမည်ရွေးရင် ဘောင်ချာတစ်စောင်ချင်း ပြပါတယ်။'],
  ['3.89','ရှင်းတမ်းမှာ ငွေရှင်းမှတ်တမ်းကို ဖွင့်ပြီး Cash / KPay ခွဲကြည့်၊ ပြင်၊ အတည်ပြုဖျက်နိုင်ပါတယ်။'],
@@ -1059,7 +1060,7 @@ function upperEntry(d){
       ${!d.final&&sends.length?'<p class="hint">ဘောင်ချာပြင်၊ ဖျက်ပြီးရင် အပေါ်ဒိုင်ကို ပြောင်းလဲချက် သီးခြားအသိပေးပါ။</p>':''}
       ${!sends.length?'<p class="hint">တင်ထားတဲ့ ဘောင်ချာ မရှိသေးပါ။</p>':upperView==='d'?upperVouchers(d):chips(sortItems(c.sent))}
     </div>
-    <div class="ebar">${d.final?'🔒 အသေမှတ်ထားပါတယ်':`<button data-t="nums" data-open-cut>✂ ခေါင်းချိုး</button><button class="pri" data-cover>＋ ကာသီး တင်ရန်</button>`}</div>
+    <div class="ebar">${d.final?'🔒 အသေမှတ်ထားပါတယ်':`<button class="pri" style="flex:1" data-cover>＋ ကာသီး တင်ရန်</button>`}</div>
   </div>`;
 }
 function upperVouchers(d){
@@ -1112,7 +1113,7 @@ function vEntry(){
   const rows=selP?[...savedRows(d,selP),...pendRows(selP)]:[],tot=rows.reduce((a,x)=>a+x.amt,0);
   return `<div class="ewrap">
   <div class="etop">
-   ${d.final?`<div class="row" style="justify-content:space-between"><b>🔒 ဒီပွဲ အသေမှတ်ထားပါတယ်</b><button data-t="result">ရှင်းတမ်း ကြည့်ရန်</button></div>`:`<div class="row" style="gap:6px"><button data-t="nums" data-open-cut style="white-space:nowrap;min-height:46px">✂ ခေါင်းချိုး</button><button data-cover style="min-height:46px;white-space:nowrap">ကာသီး</button>${saveBtn}${selP&&savedRows(d,selP).length?`<button id="mkReply2" style="white-space:nowrap;min-height:46px">↩ Reply</button>`:''}</div>`}
+   ${d.final?`<div class="row" style="justify-content:space-between"><b>🔒 ဒီပွဲ အသေမှတ်ထားပါတယ်</b><button data-t="result">ရှင်းတမ်း ကြည့်ရန်</button></div>`:!selP?'':`<div class="row" style="gap:6px">${saveBtn}${savedRows(d,selP).length?`<button id="mkReply2" style="white-space:nowrap;min-height:46px">↩ Reply</button>`:''}</div>`}
    ${replyCard()}
    <div class="row" style="justify-content:space-between;margin:8px 0;padding:6px 12px;border-radius:10px;background:color-mix(in srgb,var(--blue) 16%,var(--bg))"><b>စုစုပေါင်း ထိုးငွေ</b><b class="num" style="text-align:end">${fmtL(c.total)}</b>
      ${c.lay?`<div class="hint" style="flex-basis:100%;text-align:end">တင်ငွေ ${fmt(c.lay)} · စားငွေ ${fmtL(held)}</div>`:''}</div>
@@ -1990,7 +1991,6 @@ document.addEventListener('click',e=>{
   if(t.dataset.upperView){upperView=t.dataset.upperView;render();return}
   if(t.hasAttribute('data-cover')){openCover();return}
   if(t.dataset.editcover!==undefined){openCover(+t.dataset.editcover);return}
-  if(t.hasAttribute('data-open-cut'))rememberFold('cut',true);
   if(t.dataset.t){tab=t.dataset.t==='people'||t.dataset.t==='recon'?'result':t.dataset.t;render();const nb=document.querySelector('.navbar'),hh=document.querySelector('header').offsetHeight;if(window.scrollY>hh)window.scrollTo(0,hh);return}
   if((['pasteBtn','typeOn','doParse','commit','undo','qSaveAll','delAllEnt','delDraw','clrWin','sendUp'].includes(t.id)
     || ['edit','del','delp','delslip','delsend'].some(key=>t.dataset[key]!==undefined))&&!editableDraw())return;
