@@ -206,8 +206,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.92';
+const APP_VER='3.93';
 const CHANGES=[
+ ['3.93','ဘောင်ချာထပ်တာနဲ့ အရင်ပွဲလက်ကျန် ပြောင်းတာကို သတိပေးပါတယ်။ ပွဲဖျက်မယ်ဆိုရင် ပါဝင်တဲ့စာရင်းတွေကို ကြိုပြပြီး အတည်ပြုမှ ဖျက်ပါတယ်။'],
  ['3.92','ခေါင်းချိုးနဲ့ ကာသီးကို Ledger မှာ သုံးနိုင်ပါတယ်။ စာရင်းသွင်းမှာ အပေါ်ဒိုင် ရွေးပြီးလည်း ကာသီး တင်နိုင်ပါတယ်။'],
  ['3.91','410 မှ 419 ထိ 10ကွက် တစ်ကွက်လျင် 5000 စီ ပုံစံကို ဖတ်ပြီး အကွက်အရေအတွက် စစ်ပေးပါတယ်။'],
  ['3.90','စာရင်းသွင်းမှာ လူအလိုက်စာရင်းကို ပုံမှန်ပိတ်ထားပြီး နာမည်ရွေးရင် ဘောင်ချာတစ်စောင်ချင်း ပြပါတယ်။'],
@@ -1098,7 +1099,7 @@ function vEntry(){
     </div>`).join('');
     pv=`<div class="card" style="margin-top:16px;background:var(--bg);border:2px solid var(--blue)">
     <h2>စစ်ဆေးရန် — ${cv.rows.length} ကွက်၊ <span class="num">${fmt(cv.rows.reduce((a,b)=>a+b.amt,0))}</span></h2>
-    ${preview.dupOf?`<div class="card" style="background:color-mix(in srgb,var(--red) 12%,var(--bg));border:2px solid var(--red);margin:10px 0"><b style="color:var(--red)">⚠ ဒီစာက ${esc(selP)} ရဲ့ ${esc(preview.dupOf)} နဲ့ အကြောင်းတိုင်း အကုန်တူနေပါတယ်</b><div class="hint">Viber မှာ တကယ် နှစ်ခါပို့တာဆိုရင် အောက်က ခလုတ်နဲ့ ထပ်ထည့်ပါ။ မှားကူးမိတာဆိုရင် ပယ်ဖျက် နှိပ်ပါ။</div></div>`:''}
+    ${preview.dupOf?`<div class="card" style="background:color-mix(in srgb,var(--red) 12%,var(--bg));border:2px solid var(--red);margin:10px 0"><b style="color:var(--red)">⚠ ${esc(selP)} ရဲ့ ${esc(preview.dupOf)} နဲ့ ဘောင်ချာ ထပ်နေနိုင်ပါတယ်။</b><div class="hint">ထပ်မှတ်ချင်ရင် အောက်က ခလုတ်နဲ့ အတည်ပြုပါ။ မှားကူးမိရင် ပယ်ဖျက် နှိပ်ပါ။</div></div>`:''}
     ${preview.qs.length?`<h2 style="font-size:17px;color:var(--red)">မေးခွန်း ${preview.qs.length} ခု — ဖြေပေးပါ</h2>${qs}`:''}
     ${tchk}
     ${cv.closedHit.length?`<div class="card" style="background:color-mix(in srgb,var(--red) 12%,var(--bg));border:2px solid var(--red);margin:10px 0"><b style="color:var(--red)">⛔ ပိတ်ဂဏန်း ပါလာလို့ မယူပါ (${cv.closedHit.length} ကွက်၊ ${fmt(cv.closedHit.reduce((a,b)=>a+b.amt,0))})</b>
@@ -1106,7 +1107,7 @@ function vEntry(){
     ${cv.warn.length?`<p class="bad">ပြည့်ကွက် —<br>${cv.warn.map(esc).join('<br>')}</p>`:''}
     ${cv.rows.length?`<div class="scroll" style="max-height:260px;overflow-y:auto;margin:10px 0"><table><thead><tr><th>နာမည်</th><th>ဂဏန်း</th><th class="r">ငွေ</th></tr></thead><tbody>
     ${cv.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${r.num}${r.r?'<span class="tag">R</span>':''}</td><td class="r num">${fmt(r.amt)}</td></tr>`).join('')}</tbody></table></div>`:''}
-    <div class="row"><button class="pri" id="enqueue"${cv.rows.length&&!preview.qs.length?'':' disabled'} style="flex:1;min-height:50px">${preview.qs.length?`မေးခွန်း ${preview.qs.length} ခု ဖြေပေးပါ — ဖြေပြီးတာနဲ့ အလိုလို မှတ်မယ်`:(preview.dupOf?`ထပ်ထည့်မည် (${cv.rows.length} ကွက်)`:`စစ်ပြီးပြီ — ဒီအတိုင်း မှတ်မည် (${cv.rows.length} ကွက်)`)}</button><button id="cancelPv">ပယ်ဖျက်</button></div></div>`;
+    <div class="row"><button class="pri" id="enqueue"${cv.rows.length&&!preview.qs.length?'':' disabled'} style="flex:1;min-height:50px">${preview.qs.length?`မေးခွန်း ${preview.qs.length} ခု ဖြေပေးပါ — ဖြေပြီးတာနဲ့ အလိုလို မှတ်မယ်`:(preview.dupOf?`${editing?'ပြင်မည်':'ထပ်ထည့်မည်'} (${cv.rows.length} ကွက်)`:`စစ်ပြီးပြီ — ဒီအတိုင်း မှတ်မည် (${cv.rows.length} ကွက်)`)}</button><button id="cancelPv">ပယ်ဖျက်</button></div></div>`;
   }
   const c=calcK(S.cur),held=c.total-c.lay,showTA=showType||!!editing||!!preview;
   const saveBtn=selP&&qFor(selP).length?`<button class="pri" id="qSaveAll" data-who="${esc(selP)}" style="flex:1;min-height:46px;font-size:17px;background:var(--ok);border-color:var(--ok)">✅ Save (${qFor(selP).length})</button>`:`<button disabled style="flex:1;min-height:46px;font-size:17px;color:var(--mute)">Save</button>`;
@@ -1419,7 +1420,31 @@ function carryPlan(){
   }
   return {from,rows,skipped};
 }
+// Only compare snapshots. Previous draws must never rewrite a later draw automatically.
+function carryWarning(short=false){
+  const saved=D().carry;
+  if(!saved)return '';
+  const plan=carryPlan();
+  const excluded=new Set(saved.excluded||[]);
+  const before=new Map(saved.rows.map(r=>[r.name,r.amt]));
+  const now=new Map((plan?.rows||[]).filter(r=>!excluded.has(r.name)).map(r=>[r.name,r.amt]));
+  const changed=[...new Set([...before.keys(),...now.keys()])].filter(n=>before.get(n)!==now.get(n));
+  const same=plan?.from===saved.from;
+  if(same&&!changed.length)return '';
+  if(short)return '⚠ ရှင်းတမ်းမှာ အရင်ပွဲက သယ်လာငွေ ပြန်စစ်ပါ။';
+  const label=amt=>!amt?'၀ ကျပ်':(amt<0?'ရရန် ':'ပေးရန် ')+fmt(Math.abs(amt));
+  const details=same?changed.map(n=>`<div style="overflow-wrap:anywhere">${esc(partyLabel(n))} · ${label(before.get(n))} → ${label(now.get(n))}</div>`).join(''):'';
+  const title=same?'အရင်ပွဲ လက်ကျန် ပြောင်းထားပါတယ်။':plan?'အရင်ပွဲရက် ပြောင်းသွားပါတယ်။':'သယ်လာတဲ့ပွဲရဲ့ ရလဒ်ကို ပြန်စစ်ပါ။';
+  return `<section id="carryWarning" class="card" role="alert" style="border-left:4px solid var(--red);margin:8px 0">
+    <b class="bad">⚠ ${esc(saved.from)} · ${title}</b>
+    <div class="hint">${D().final?'ဒီပွဲ အသေမှတ်ထားပါတယ်။':'ဒီပွဲရဲ့ သယ်လာငွေကို မပြောင်းရသေးပါ။'}</div>
+    <div style="max-height:160px;overflow:auto">${details}</div>
+    ${!D().final&&plan?`<button id="reviewChangedCarry">ပြန်စစ်ရန် · ${esc(plan.from)}</button>`:''}
+  </section>`;
+}
 function carryList(rows,selectable=false,actions=false){
+  const saved=D().carry;
+  const checked=name=>!saved||(saved.excluded?!saved.excluded.includes(name):!!opening(name));
   return ['to','ko','up'].map(t=>{
     const group=rows.filter(r=>r.type===t);
     if(!group.length)return '';
@@ -1428,7 +1453,7 @@ function carryList(rows,selectable=false,actions=false){
     return `<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${TYPES[t]} (${group.length})</b>
       <div class="hint">ရရန်ကျန် ${fmt(due)} · ပေးရန်ကျန် ${fmt(owe)}</div>
       ${group.map(r=>`<label class="row" style="padding:6px 0;justify-content:space-between">
-        ${selectable?`<input type="checkbox" style="width:20px;min-height:20px" value="${rows.indexOf(r)}" ${!D().carry||opening(r.name)?'checked':''}>`:''}
+        ${selectable?`<input type="checkbox" style="width:20px;min-height:20px" value="${rows.indexOf(r)}" ${checked(r.name)?'checked':''}>`:''}
         <span style="flex:1;overflow-wrap:anywhere">${esc(partyLabel(r.name))}</span>
         <b class="${r.amt<0?'pos':'neg'}">${r.amt<0?'ရရန်':'ပေးရန်'} ${fmt(Math.abs(r.amt))}</b>
         ${actions&&!D().final?`<button class="sm" data-carry-pay="${esc(r.name)}">ငွေရ / ပေး</button>`:''}
@@ -1438,7 +1463,7 @@ function carryList(rows,selectable=false,actions=false){
 function carryCard(){
   const d=D(),source=openings(),prev=previousDraw(),win=calcK(S.cur).w;
   const rows=drawBalances(S.cur);
-  if(!win&&!source.length&&!rows.length&&(d.final||!prev))return '';
+  if(!win&&!source.length&&!rows.length&&(d.final||(!prev&&!d.carry)))return '';
   const note=win?'ဒီပွဲ ရှင်းတမ်းနဲ့ ဒီပွဲမှာ မှတ်ထားတဲ့ အရအပေးတွေ ချိန်ပြီးပါပြီ။':
     'သယ်လာတဲ့ငွေနဲ့ ဒီပွဲမှာ ရ၊ ပေးထားတာတွေ ချိန်ပြီးပါပြီ။ ဒီပွဲ ထိုးငွေ၊ တင်ငွေ မပေါင်းသေးပါ။';
   const due=rows.reduce((sum,r)=>sum+Math.max(0,-r.amt),0);
@@ -1452,9 +1477,9 @@ function carryCard(){
       <div class="row" style="justify-content:space-between"><span class="pos">ရရန်ကျန် ${fmt(due)}</span><span class="neg">ပေးရန်ကျန် ${fmt(owe)}</span></div>
       <b>အသားတင် ${due===owe?'သုည':due>owe?'ရရန် '+fmt(due-owe):'ပေးရန် '+fmt(owe-due)}</b>
     </div>`:win||source.length?'<p class="pos">အားလုံး ရှင်းပြီးပါပြီ။</p>':''}
-    ${d.final||!prev?'':`<p class="hint">ပွဲအသစ်ဖွင့်ရင် အရင်ပွဲက လက်ကျန်ကို တစ်ကြိမ် ယူပါတယ်။ အရင်ပွဲ ပြင်ထားရင် ပြန်စစ်ပြီး အစားထိုးပါ။</p>
+    ${d.final||(!prev&&!d.carry)?'':`<p class="hint">ပွဲအသစ်ဖွင့်ရင် အရင်ပွဲက လက်ကျန်ကို တစ်ကြိမ် ယူပါတယ်။ အရင်ပွဲ ပြင်ထားရင် ပြန်စစ်ပြီး အစားထိုးပါ။</p>
     ${prev&&calcK(prev).w?`<button id="carryReview">${esc(prev)} မှ ${d.carry?'ပြန်စစ်ရန်':'လက်ကျန်ယူရန်'}</button>`:'အရင်ပွဲ ပေါက်ဂဏန်း ထည့်ပြီးမှ လက်ကျန်ယူနိုင်ပါတယ်။'}
-    ${source.length?'<button id="carryClear">သယ်ထားတာ ဖယ်ရန်</button>':''}`}
+    ${d.carry?'<button id="carryClear">သယ်ထားတာ ဖယ်ရန်</button>':''}`}
   </details>`;
 }
 function reviewCarry(clear){
@@ -1478,7 +1503,11 @@ function reviewCarry(clear){
       box.close();toast('စာရင်းပြောင်းသွားပါတယ်။ ပြန်စစ်ပါ။');return;
     }
     const rows=[...box.querySelectorAll('input:checked')].map(el=>plan.rows[Number(el.value)]);
-    D().carry=clear?null:{from:plan.from,rows};
+    if(clear)D().carry=null;
+    else{
+      const excluded=plan.rows.filter(r=>!rows.includes(r)).map(r=>r.name);
+      D().carry={from:plan.from,rows,excluded};
+    }
     box.close();rememberFold('carry',true);save();render();toast('အရင်ကျန်ငွေ ပြင်ပြီး');
   };
   box.showModal();
@@ -1579,7 +1608,7 @@ function vResult(){
   const d=D(),c=calc(d);
   const winners=Object.entries(c.people).filter(([,p])=>p.win).sort((a,b)=>b[1].win-a[1].win);
   return `<section class="card" style="max-width:820px">
-    ${dayCard(c)}${settlementPayments(c)}${carryCard()}${paymentHistory()}${rpCard(c)}
+    ${carryWarning()}${dayCard(c)}${settlementPayments(c)}${carryCard()}${paymentHistory()}${rpCard(c)}
     ${c.w?(d.final?`<div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--ok) 16%,var(--bg));display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>🔒 ${settlementOf(d)?'အသေမှတ်ပြီး — ဒီပွဲရဲ့ နှုန်းထားများကို သိမ်းထားပါတယ်':'အသေမှတ်ပြီး — ဒီပွဲရဲ့ မူလနှုန်းထားတွေကို သီးသန့် မသိမ်းထားခဲ့ပါ'}</b><button id="unlockDraw" class="sm">${lockTap?'⚠ သေချာလား? ထပ်နှိပ်ပါ':'🔓 ပြန်ဖွင့်'}</button></div>`
       :`<button id="lockDraw" style="width:100%;margin-top:14px;min-height:50px;font-size:16px;border:2px solid var(--ok);color:var(--ok);font-weight:700">${lockTap?'⚠ သေချာလား? အတည်ပြုရန် ထပ်နှိပ်ပါ':'🔒 အားလုံးမှန်ပြီ — အသေမှတ်မည်'}</button>`):''}
     <div class="row" style="gap:10px;margin-top:14px"><button class="pri" data-rv="slips" style="flex:1;min-height:52px;font-size:16px">📋 စာရင်းထုတ်ရန်</button><button data-rv="detail" style="flex:1;min-height:52px;font-size:16px">${resView==='detail'?'▾':'▸'} အသေးစိတ် ကြည့်ရန်</button></div>
@@ -1918,14 +1947,60 @@ window.addEventListener('resize',()=>requestAnimationFrame(sizeList));if(window.
 function toggleClose(n){const d=D(),a=closedAll();if(a.includes(n)){S.settings.closedAll=a.filter(x=>x!==n);save();render();return}const i=d.closed.indexOf(n);if(i>=0)d.closed.splice(i,1);else d.closed.push(n);save();render()}
 
 /* ---------- events ---------- */
-let confirmDel=0,confirmRm='';
+let confirmRm='';
 function selectDraw(date){
   if(date===S.cur)return true;
   const draft=$('#ptext');
   if((draft?.value.trim()||preview)&&!confirm('အခု ရိုက်နေတဲ့ စာကို မမှတ်ရသေးပါ။ ရက်ပြောင်းမလား?'))return false;
   if(draft)draft.value='';
-  S.cur=date;lastBatch=[];preview=null;editing=null;showType=false;winEdit=false;pendingPick='';confirmDel=0;confirmRm='';lockTap=null;
+  S.cur=date;lastBatch=[];preview=null;editing=null;showType=false;winEdit=false;pendingPick='';confirmRm='';lockTap=null;
   return true;
+}
+function confirmDrawRemoval(){
+  const date=S.cur,owner=uid,d=D();
+  if(!d||locked||!editableDraw())return;
+  const payments=(S.pays||[]).filter(x=>x.date===date);
+  const queued=qCur(),count=new Set(d.entries.map(e=>e.sid)).size;
+  const linked=()=>Object.keys(S.draws).filter(k=>S.draws[k].carry?.from===date);
+  const snapshot=()=>JSON.stringify([D(),paysOn(date),qCur(),S.sent?.[date],linked()]);
+  const initial=snapshot(),next=linked(),box=document.createElement('dialog');
+  box.className='coverDialog';
+  box.setAttribute('aria-labelledby','removeTitle');
+  box.innerHTML=`<b id="removeTitle" class="bad">${esc(date)} ပွဲတစ်ခုလုံး ဖျက်မလား?</b>
+    <p>ဘောင်ချာ ${count} စောင် · ${d.entries.length} ကွက် · ${fmt(calc(d).total)}</p>
+    <p>အပေါ်ဒိုင် တင်ထားတာ ${d.sends?.length||0} စောင် · သယ်လာငွေ ${openings().length} ယောက်</p>
+    <p>ငွေမှတ်တမ်း ${payments.length} ခု · Cash ${payments.filter(x=>flowMethod(x)==='Cash').length} ခု · KPay ${payments.filter(x=>flowMethod(x)==='KPay').length} ခု</p>
+    <p>ဒီစက်မှာ Save မလုပ်ရသေးတဲ့ ဘောင်ချာ ${queued.length} စောင်</p>
+    ${next.length?`<p>${next.map(esc).join(', ')} ကို သယ်ပြီးသားငွေ မပြောင်းပါ။ အဲဒီပွဲမှာ ပြန်စစ်ပါ။</p>`:''}
+    <p class="bad">ဒီရက်ရဲ့ စာရင်းနဲ့ ပွဲဆိုင်ရာ မှတ်တမ်းအားလုံး ပျက်ပါမယ်။ လိုအပ်ရင် Backup အရင်ယူပါ။</p>
+    <div class="row"><button id="cancelDeleteDraw" autofocus>မဖျက်တော့ပါ</button><button class="bad" id="confirmDeleteDraw">အတည်ပြု ဖျက်မည်</button></div>`;
+  document.body.append(box);box.onclose=()=>box.remove();
+  box.querySelector('#cancelDeleteDraw').onclick=()=>box.close();
+  box.querySelector('#confirmDeleteDraw').onclick=()=>{
+    if(!box.open||locked||uid!==owner||date!==S.cur||D()!==d||d.final||snapshot()!==initial){
+      box.close();toast('စာရင်း ပြောင်းသွားပါတယ်။ ပြန်စစ်ပါ။');return;
+    }
+    const remaining=QUE.filter(x=>x.k!==date);
+    if(queued.length){
+      try{localStorage.setItem(qKey(),JSON.stringify(remaining))}
+      catch{box.close();toast('စက်ထဲက ဘောင်ချာတွေ ပြင်မရလို့ မဖျက်ပါ။');return}
+    }
+    box.close();
+    QUE=remaining;
+    S.pays=(S.pays||[]).filter(x=>x.date!==date);
+    if(S.sent)delete S.sent[date];
+    for(const key in lastSave)if(key.startsWith(date+'|'))delete lastSave[key];
+    try{localStorage.setItem(KEY+'-ls',JSON.stringify(lastSave))}catch{}
+    dirty.add(date);
+    delete S.draws[date];delete slipsData[date];
+    slipUnsub[date]?.();delete slipUnsub[date];
+    lastBatch=[];preview=editing=lastReply=bulkPrev=lockTap=frozen=null;
+    selP=pendingPick=itemEdit=chkName=confirmRm=openSum='';
+    upperMode=showType=winEdit=false;
+    fix();listenSlips(S.cur);save();flush();render();
+    toast(date+' ပွဲ ဖျက်ပြီး');
+  };
+  box.showModal();
 }
 function parseBackup(text){
   const data=JSON.parse(text);
@@ -1945,7 +2020,8 @@ function parseBackup(text){
   for(const [date,draw] of Object.entries(data.draws)){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!record(draw))throw new Error('Invalid draw');
     if(draw.carry!=null){
-      const {from,rows}=draw.carry;
+      const {from,rows,excluded}=draw.carry;
+      if(excluded!=null&&(!Array.isArray(excluded)||!excluded.every(n=>typeof n==='string')))throw new Error('Invalid carry exclusions');
       if(typeof from!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(from)||from>=date||!Array.isArray(rows)||
         !rows.every(r=>record(r)&&typeof r.name==='string'&&Number.isSafeInteger(r.amt)&&
         ['to','ko','up'].includes(r.type)&&(r.name==='#up')===(r.type==='up'))||
@@ -1980,7 +2056,7 @@ function parseBackup(text){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.carryPay){if(editableDraw())paymentDialog(t.dataset.carryPay);return}
-  if(t.id==='carryReview'||t.id==='carryClear'){reviewCarry(t.id==='carryClear');return}
+  if(t.id==='carryReview'||t.id==='reviewChangedCarry'||t.id==='carryClear'){reviewCarry(t.id==='carryClear');return}
   if(t.dataset.discount){discountDialog(t.dataset.discount);return}
   if(t.id==='paymentOpen'){
     const party=document.getElementById('paymentParty');
@@ -2071,7 +2147,9 @@ document.addEventListener('click',e=>{
   switch(t.id){
     case 'pasteBtn':{if(!selP||!S.people[selP]){toast('ဘယ်သူ့ စာရင်းလဲ အရင်ရွေးပါ');$('#pname')&&$('#pname').focus();break}autoPaste(true);break}
     case 'doParse':{if(!selP||!S.people[selP]){toast('ဘယ်သူ့ စာရင်းလဲ အရင်ရွေးပါ');$('#pname')&&$('#pname').focus();break}preview=parse($('#ptext').value,selP);preview.raw=$('#ptext').value;afterParse();scrollEnd=true;render();break}
-    case 'cancelPv':preview=null;render();break;
+    case 'cancelPv':
+      if(preview?.dupOf&&!editing&&$('#ptext')?.value===preview.raw)$('#ptext').value='';
+      preview=null;render();break;
     case 'commit':{const r=commitRows(selP,preview.raw,preview.rows,preview.sid);lastBatch=r.ids;const sid=r.sid;
       toast(r.n+' ကွက် သိမ်းပြီး');preview=preview.qs.length?{rows:[],qs:preview.qs,totals:[],raw:preview.raw,sid}:null;if(!preview)$('#ptext').value='';save();render();break}
     case 'undo':{const s=new Set(lastBatch);D().entries=D().entries.filter(x=>!s.has(String(x.id)));clearUnusedDiscounts(D());toast(lastBatch.length+' ကွက် ပြန်ဖျက်ပြီး');lastBatch=[];save();render();break}
@@ -2080,7 +2158,7 @@ document.addEventListener('click',e=>{
         const plan=carryPlan();
         if(plan){
           const {from,rows,skipped}=plan;
-          if(rows.length)D().carry={from,rows};
+          D().carry={from,rows,excluded:[]};
           rememberFold('carry',true);
           toast('အရင်ကျန် '+rows.length+' ယောက် သယ်ပြီး'+(skipped.length?' · ကျော်ထား '+skipped.length:''));
         }else if(previousDraw())toast('အရင်ပွဲ ပေါက်ဂဏန်း မရှိသေးပါ။ ရှင်းတမ်းမှာ နောက်မှ သယ်ယူပါ။');
@@ -2116,7 +2194,11 @@ document.addEventListener('click',e=>{
     case 'cpCut':{const ss=D().sends||[];copy(cutText(calc(D()).pend,ss.length+1,prevTots(ss,ss.length)));break}
     case 'sendUp':{const d=D(),c=calc(d),items={...c.pend};if(!Object.keys(items).length)break;d.sends=d.sends||[];const no=d.sends.length+1;
       d.sends.push({ts:new Date().toISOString(),limit:S.settings.limit,items});copy(cutText(items,no,prevTots(d.sends,no-1)));save();render();toast(`#${no} တင်ပြီး Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ`);break}
-    case 'enqueue':{enqueueCur();render();break}
+    case 'enqueue':{
+      if(!preview)break;
+      const dup=findDup(preview.raw,preview.rows);
+      if(dup&&dup!==preview.dupOf){preview.dupOf=dup;render();break}
+      enqueueCur();render();break}
     case 'cpReply':if(lastReply)copy(replyText(lastReply));break;
     case 'mkReply2':case 'mkReply':{lastReply=makeReply(selP);if(!lastReply)break;rememberFold('reply',true);copy(replyText(lastReply));render();toast('Reply စာ Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ');window.scrollTo({top:0});break}
     case 'replyX':lastReply=null;render();break;
@@ -2178,8 +2260,7 @@ document.addEventListener('click',e=>{
       S=backup;frozen=null;fix();
       for(const k of Object.keys(S.draws)){dirty.add(k);slipsData[k]=slipDocs(k);listenSlips(k)}
       save();toast('ပြန်ထည့်ပြီး');render();break}
-    case 'delDraw':{if(Date.now()-confirmDel>3000){confirmDel=Date.now();toast('သေချာရင် ထပ်နှိပ်ပါ');break}
-      dirty.add(S.cur);delete S.draws[S.cur];const k=Object.keys(S.draws).sort().reverse();if(k.length)S.cur=k[0];else{S.cur=nextDraw();S.draws[S.cur]={entries:[],win:'',closed:[]}}confirmDel=0;save();render();break}
+    case 'delDraw':confirmDrawRemoval();break;
   }
 });
 let cutT=null;
@@ -2253,11 +2334,22 @@ const qCur=()=>QUE.filter(x=>x.k===S.cur);
 const qFor=n=>qCur().filter(x=>x.name===n);
 /* record the checked slip straight away when it is clean; otherwise leave the preview for the user */
 const normRaw=r=>(r||'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
-/* same person, every line identical to a slip already entered (saved or not yet saved) */
-function findDup(raw){const n=normRaw(raw);if(!n||!selP)return'';const d=D();
-  const sv=(d.slips||[]).filter(x=>x.name===selP);for(let i=0;i<sv.length;i++)if(normRaw(sv[i].raw)===n)return `Save ပြီးသား #${i+1}`;
-  const q=qFor(selP);for(let i=0;i<q.length;i++)if(normRaw(q[i].raw)===n)return `Save မလုပ်ရသေး #${i+1}`;return''}
-function cleanPv(){if(!preview||preview.qs.length||!preview.rows.length)return false;if(preview.dupOf===undefined)preview.dupOf=editing?'':findDup(preview.raw);if(preview.dupOf)return false;const cv=applyCaps({rows:preview.rows.map(r=>({...r})),warn:[]});
+// Compare whole vouchers, preserving repeated rows and direct versus R.
+function voucherKey(rows){
+  return rows.map(r=>r.num+':'+r.amt+':'+(r.r?1:0)).sort().join('|');
+}
+function findDup(raw,rows){
+  if(!rows.length||!selP)return '';
+  const text=normRaw(raw||''),key=voucherKey(rows);
+  for(const [i,x] of [...savedRows(D(),selP),...pendRows(selP)].entries()){
+    if(editing&&x.kind===editing.kind&&x.id===editing.id)continue;
+    const other=x.es||x.rows;
+    if((text&&normRaw(x.raw)===text)||(other.length===rows.length&&voucherKey(other)===key))
+      return (x.kind==='s'?'Save ပြီးသား':'Save မလုပ်ရသေး')+' #'+(i+1);
+  }
+  return '';
+}
+function cleanPv(){if(!preview||preview.qs.length||!preview.rows.length)return false;preview.dupOf=findDup(preview.raw,preview.rows);if(preview.dupOf)return false;const cv=applyCaps({rows:preview.rows.map(r=>({...r})),warn:[]});
   if(cv.closedHit.length||cv.warn.length)return false;const by={};cv.rows.forEach(r=>by[r.name]=(by[r.name]||0)+r.amt);return preview.totals.every(t=>(by[t.name]||0)===t.total)}
 function enqueueCur(){if(!preview||preview.qs.length||!preview.rows.length||!editableDraw())return false;const raw=preview.raw||'';
   if(editing){const rows=preview.rows.map(r=>({num:r.num,amt:r.amt,r:r.r||0}));
@@ -2309,7 +2401,11 @@ document.addEventListener('keydown',e=>{if(e.target.id==='winIn'&&e.key==='Enter
   else if(e.key==='Escape'){$('#psug').hidden=true;e.target.value=selP}});
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-pick]');if(b){e.preventDefault();pick(b.dataset.pick);return}
   if(!e.target.closest||!e.target.closest('.pick')){const box=$('#psug');if(box&&!box.hidden){box.hidden=true;const i=$('#pname');if(i)i.value=selP}}});
-$('#drawSel').addEventListener('change',e=>{if(!selectDraw(e.target.value)){e.target.value=S.cur;return}save();render()});
+$('#drawSel').addEventListener('change',e=>{
+  if(!selectDraw(e.target.value)){e.target.value=S.cur;return}
+  save();render();
+  if(tab!=='result'){const warning=carryWarning(true);if(warning)toast(warning)}
+});
 $('#newDate').value=nextDraw();
 if(typeof firebase==='undefined'||FIREBASE_CONFIG.apiKey.startsWith('PASTE')){$('#loginErr').textContent='firebaseConfig မထည့်ရသေးပါ — ဖိုင်ထိပ်က FIREBASE_CONFIG ကို ဖြည့်ပါ';}
 else{
