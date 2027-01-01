@@ -206,8 +206,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.90';
+const APP_VER='3.91';
 const CHANGES=[
+ ['3.91','410 မှ 419 ထိ 10ကွက် တစ်ကွက်လျင် 5000 စီ ပုံစံကို ဖတ်ပြီး အကွက်အရေအတွက် စစ်ပေးပါတယ်။'],
  ['3.90','စာရင်းသွင်းမှာ လူအလိုက်စာရင်းကို ပုံမှန်ပိတ်ထားပြီး နာမည်ရွေးရင် ဘောင်ချာတစ်စောင်ချင်း ပြပါတယ်။'],
  ['3.89','ရှင်းတမ်းမှာ ငွေရှင်းမှတ်တမ်းကို ဖွင့်ပြီး Cash / KPay ခွဲကြည့်၊ ပြင်၊ အတည်ပြုဖျက်နိုင်ပါတယ်။'],
  ['3.88','ရရန်ကျန်၊ ပေးရန်ကျန်နဲ့ Cash / KPay မှတ်တမ်းတွေကို ရှင်းတမ်းမှာပဲ ကြည့်ပြီး ပြင်နိုင်ပါတယ်။'],
@@ -611,7 +612,15 @@ function readGroup(g){
   return{alts,reasons};
 }
 function readLine(raw,nm){
-  const lx=lex(raw);if(!lx)return{skip:1};
+  // Keep the declared range size separate from the stake.
+  const range=norm(raw).trim().match(/^(\d{3})\s*(?:မှ|ကနေ|~|to)\s*(\d{3})\s*(?:အထိ|ထိ)?\s*(?:(\d+)\s*ကွက်\s*)?(?:တစ်|တ|1)\s*ကွက်\s*(?:လျှင်|လျင်|ကို|စီ)?\s*[-=:]?\s*(\d+(?:,\d{3})*\s*(?:k|ထောင်|သောင်း|သိန်း)?)\s*(?:ကျပ်|ks|mmk)?\s*(?:စီ|ဆီ|each)?$/i);
+  let input=raw;
+  if(range){
+    const [,from,to,count,stake]=range,size=Math.abs(+to- +from)+1;
+    if(count!=null&&+count!==size)return{q:{raw,name:nm,reasons:[from+' မှ '+to+' ထိ '+size+' ကွက် ရှိပါတယ်။ '+count+' ကွက်လို့ ရေးထားတာ ပြန်စစ်ပါ။'],opts:[]}};
+    input=from+'~'+to+' = '+stake.replace(/,/g,'');
+  }
+  const lx=lex(input);if(!lx)return{skip:1};
   if(lx.total!==undefined)return{total:lx.total};
   const {gs,unk,words}=groups(lx.toks);
   if(words.some(word=>/\d/.test(word)&&word!=='3d'))unk.push(...words);
@@ -684,7 +693,7 @@ function slipLines(text){
       .replace(/(\d)\s*[,;|]\s*(?=\d{3}r?\s*[-=:]\s*\d)/gi,'$1 ')
       .replace(/(\d{3}r?)\s*\/\s*(\d+)(?=\s+\d{3}r?\s*\/|$)/gi,'$1=$2')
       .replace(/(\d{3})\s*[-=: ]\s*(\d+)\s*r\s*[-=:]?\s*(\d+)(?=\s|$)/gi,'$1=$2 r $3')
-      .replace(/(\s)(\d{1,2}(?:,\d{3})+)(?=\s*(?:ks|mmk|ကျပ်|စီ|each)?\s*$)/i,
+      .replace(/(\s)(\d{1,2}(?:,\d{3})+)(?=\s*(?:ks|mmk|ကျပ်)?\s*(?:စီ|ဆီ|each)?\s*$)/i,
         (_,space,amount)=>space+amount.replace(/,/g,''));
     const each=line.match(/^(.*?)(\d+(?:\.\d+)?(?:k|ထောင်|သောင်း|သိန်း)?)\s*(?:ကျပ်|ks|mmk)?\s*(?:ကွက်စီ|လုံးစီ|စီ|ဆီ|each)\s*$/i);
     if(each){
