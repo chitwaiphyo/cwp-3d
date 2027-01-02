@@ -206,8 +206,9 @@ summary::-webkit-details-marker{display:none}
 {
 const KEY='3d-ledger-v1';
 const CK=new Map();const calcK=k=>{if(!CK.has(k))CK.set(k,calc(S.draws[k]));return CK.get(k)};
-const APP_VER='3.95';
+const APP_VER='3.96';
 const CHANGES=[
+ ['3.96','ရရန်ကျန်၊ ပေးရန်ကျန်ကို အကြောင်းအရာအလိုက် ခွဲထည့်နိုင်ပါပြီ။ ရှင်းတမ်းမှာရော Copy ကူးတဲ့စာမှာပါ အကြောင်းအရာနဲ့ ငွေပမာဏ တွဲပြပါတယ်။'],
  ['3.95','ရှင်းတမ်းမှာ ရွေးထားတဲ့ပွဲကိုပဲ တွက်ပါတယ်။ အရင်ကျန်ကို ကိုယ်တိုင်ထည့်ပါ။ ငွေရှင်းမှတ်တမ်းမှာ ဒီပွဲရဲ့ Cash / KPay ကို သုညထားနိုင်ပါတယ်။'],
  ['3.94','လူတစ်ဦးချင်း လက်ကျန်ကို ပွဲအားလုံးမှာ တစ်မျိုးတည်း ပြပါတယ်။ Save & Reply နှိပ်ရင် သိမ်းပြီး Reply ကူးပေးပါတယ်။'],
  ['3.93','ဘောင်ချာထပ်တာနဲ့ အရင်ပွဲလက်ကျန် ပြောင်းတာကို သတိပေးပါတယ်။ ပွဲဖျက်မယ်ဆိုရင် ပါဝင်တဲ့စာရင်းတွေကို ကြိုပြပြီး အတည်ပြုမှ ဖျက်ပါတယ်။'],
@@ -946,7 +947,7 @@ function settlementPayments(c){
       <option value="">အမည် ရွေးပါ</option>
       ${[...names].filter(k=>k&&!k.startsWith('#p:')).map(k=>`<option value="${esc(k)}">${esc(partyLabel(k))}${k==='#up'?' (အပေါ်ဒိုင်)':''}</option>`).join('')}
     </select>
-    ${D().final?'':'<button class="sm" id="openingOpen">အရင်ကျန် ထည့်ရန်</button>'}
+    ${D().final?'':'<button class="sm" id="openingOpen">ရရန် / ပေးရန်ကျန် ထည့်ရန်</button>'}
     <button class="sm" id="paymentOpen">Cash / KPay ${D().final?'မှတ်တမ်း':'ငွေရ / ပေး'}</button>
   </div>`;
 }
@@ -1023,7 +1024,7 @@ function paymentHistory(){
 }
 function paymentDialog(k,initial=null,prior=false){
   const date=S.cur,owner=uid,box=document.createElement('dialog');
-  box.className='coverDialog';box.setAttribute('aria-label',prior?'အရင်ကျန်':'ငွေရ / ပေး');
+  box.className='coverDialog';box.setAttribute('aria-label',prior?'ရရန် / ပေးရန်ကျန်':'ငွေရ / ပေး');
   document.body.append(box);box.onclose=()=>box.remove();
   const get=id=>box.querySelector('#'+id);
   const valid=()=>uid===owner&&S.cur===date&&!locked&&!D().final&&box.open;
@@ -1040,11 +1041,15 @@ function paymentDialog(k,initial=null,prior=false){
     box.innerHTML=`<div class="row" style="justify-content:space-between"><b style="overflow-wrap:anywhere">${esc(partyLabel(k))}</b><button id="paymentClose">ပိတ်ရန်</button></div>
       ${hasBalance?`<p>ဒီပွဲ လက်ကျန် · ${remaining?rp(remaining):'ရှင်းပြီး'}</p>`:''}
       <p class="hint">${esc(dmy(date))} · ${openingMode?
-        (edit?'ဒီပွဲမှာ ထည့်ထားတဲ့ အရင်ကျန်ကို ပြင်ပါ။':'အရင်ပွဲက ကျန်ငွေကို ဒီပွဲအတွက် ထည့်ပါ။')+' ကိုယ်က ရရန်လား၊ ပေးရန်လား ရွေးပါ။':
+        (edit?'ရွေးထားတဲ့ မှတ်တမ်းကို ပြင်ပါ။':'ကိစ္စတစ်ခုစီအတွက် ကိုယ်က ရရန်လား၊ ပေးရန်လား ရွေးပါ။'):
         'ကိုယ်ရရင် ရပြီး၊ ကိုယ်ပေးရင် ပေးပြီး ရွေးပါ။'}</p>
       ${D().final?'🔒 အသေမှတ်ထားပါတယ်':`<div class="row">
-        <select id="paymentKind" aria-label="${openingMode?'အရင်ကျန်':'ငွေရ / ပေး'}">${sel_(esc(selected),choices.map(l=>[esc(l),esc(l)]))}</select>
+        <select id="paymentKind" aria-label="${openingMode?'ရရန် / ပေးရန်ကျန်':'ငွေရ / ပေး'}">${sel_(esc(selected),choices.map(l=>[esc(l),esc(l)]))}</select>
         <input id="paymentValue" aria-label="ငွေပမာဏ" placeholder="ငွေပမာဏ" style="width:120px;flex:1" inputmode="numeric" value="${edit?Math.abs(edit.amt):''}">
+        ${openingMode?`<label style="flex:1 0 100%;min-width:0">အကြောင်းအရာ
+          <input id="paymentReason" style="width:100%;margin-top:4px" placeholder="ဥပမာ − အရင်ပွဲကျန်၊ ချေးငွေ၊ ကားခ" value="${esc(reasonOf(edit))}">
+          <span class="hint">ရေးထားတဲ့စာကို ရှင်းတမ်း Copy မှာပါ ထည့်ပေးပါမယ်။</span>
+        </label>`:''}
         <button class="pri" id="paymentSave">${edit?'ပြင်ပြီး သိမ်းမည်':'သိမ်းမည်'}</button>
         ${edit?'<button id="paymentCancel">မပြင်တော့ပါ</button>':''}
       </div>
@@ -1052,7 +1057,7 @@ function paymentDialog(k,initial=null,prior=false){
       <p id="paymentError" class="bad" role="alert"></p>`}
       <b>${esc(dmy(date))} မှတ်တမ်း (${rows.length})</b>
       ${rows.map((x,i)=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)">
-        <span>${esc(itLbl(x))}</span><b class="num">${fmt(Math.abs(x.amt))}</b>
+        <span style="flex:1 1 140px;overflow-wrap:anywhere">${esc(itLbl(x))}</span><b class="num">${fmt(Math.abs(x.amt))}</b>
         ${!D().final&&(flowMethod(x)||isOpening(x))?`<button class="sm" data-money-edit="${i}">ပြင်ရန်</button><button class="sm" data-money-del="${i}">ဖျက်ရန်</button>`:''}
       </div>`).join('')}`;
     get('paymentClose').onclick=()=>box.close();
@@ -1063,15 +1068,20 @@ function paymentDialog(k,initial=null,prior=false){
       get('paymentError').textContent='စာရင်းပြောင်းသွားပါတယ်။ ပိတ်ပြီး ပြန်စစ်ပါ။';return false;
     };
     const finish=()=>{
-      itemEdit='';save();box.close();render();toast('ငွေရ / ပေး စာရင်း ပြင်ပြီး');
+      itemEdit='';save();box.close();render();toast(openingMode?'ရရန် / ပေးရန်ကျန် စာရင်း ပြင်ပြီး':'ငွေရ / ပေး စာရင်း ပြင်ပြီး');
     };
     if(edit)get('paymentCancel').onclick=()=>prior?box.close():show();
     function recordPayment(v){
       const lbl=get('paymentKind').value,amt=(openingMode?lbl==='ပေးရန်ကျန်':lbl.endsWith(' ရပြီး'))?v:-v;
+      const fields=openingMode?{reason:get('paymentReason').value.trim()}:{};
+      if(openingMode&&duplicateOpening(k,{lbl,amt,...fields},edit?.id)){
+        get('paymentError').textContent='အကြောင်းအရာနဲ့ ပမာဏတူတဲ့ စာရင်းရှိပြီးသားပါ။ ကိစ္စမတူရင် အကြောင်းအရာ ခွဲရေးပါ။';
+        get('paymentReason').focus();return;
+      }
       if(preserve&&get('paymentKind').selectedIndex===0){
         itemsOf(k).find(x=>x.id===edit.id).amt=Math.sign(edit.amt)*v;
-      }else if(edit)Object.assign(itemsOf(k).find(x=>x.id===edit.id),{lbl,amt,cu:0});
-      else (S.pays||=[]).push({id:crypto.randomUUID(),date,name:k,lbl,amt});
+      }else if(edit)Object.assign(itemsOf(k).find(x=>x.id===edit.id),{lbl,amt,cu:0,...fields});
+      else (S.pays||=[]).push({id:crypto.randomUUID(),date,name:k,lbl,amt,...fields});
       finish();
     }
     if(full){
@@ -1466,6 +1476,16 @@ function partyNet(key,k){const d=S.draws[k],c=calcK(k);
 // count. Legacy carry snapshots and undated openings remain in backups.
 const isPriorLabel=s=>/ရရန်ကျန်|ပေးရန်ကျန်|အရင်ကျန်/.test(String(s||'').replace(/\s/g,''));
 const isOpening=x=>isPriorLabel(x.lbl);
+// Keep the free text separate from the type, even for reasons like "KPay".
+function reasonOf(x){
+  if(!x)return '';
+  if(typeof x.reason==='string')return x.reason.replace(/[\r\n\t]+/g,' ').trim();
+  // Older custom entries could include their description in the label.
+  return isOpening(x)?String(x.lbl).replace(/ရရန်\s*ကျန်|ပေးရန်\s*ကျန်|အရင်\s*ကျန်/g,'').replace(/^[ ·:−–-]+|[ ·:−–-]+$/g,''):'';
+}
+const openingKey=x=>JSON.stringify([x.amt,reasonOf(x).normalize().replace(/\s+/g,' ')]);
+const duplicateOpening=(k,rec,id)=>itemsOf(k).some(x=>
+  (!id||x.id!==id)&&isOpening(x)&&openingKey(x)===openingKey(rec));
 function itemsByName(date){
   const key='payments:'+date;
   if(CK.has(key))return CK.get(key);
@@ -1503,12 +1523,14 @@ function drawBalances(){
 }
 function accountDetail(name){
   const b=bal(name),lines=[];
-  const line=(label,amount)=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:5px 0"><span>${esc(label)}</span><b>${fmt(Math.abs(amount))}</b></div>`;
-  if(b.before)lines.push(line(b.before<0?'အရင် ရရန်ကျန်':'အရင် ပေးရန်ကျန်',b.before));
+  const line=(label,amount)=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:5px 0">
+    <span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(label)}</span>
+    <b class="num ${amount<0?'pos':'neg'}">${amount<0?'+':'−'} ${fmt(Math.abs(amount))}</b></div>`;
+  for(const x of itemsOf(name))if(isOpening(x))lines.push(line(itLbl(x),x.amt));
   if(b.now)lines.push(line(b.now<0?'ဒီပွဲ ရရန်':'ဒီပွဲ ပေးရန်',b.now));
   for(const x of itemsOf(name))if(!isOpening(x))lines.push(line(itLbl(x),x.amt));
   return `<details style="flex:1;min-width:100%;font-size:13px">
-    <summary style="cursor:pointer">တွက်ထားပုံ ကြည့်ရန်</summary>${lines.join('')}</details>`;
+    <summary style="cursor:pointer">တွက်ထားပုံ ကြည့်ရန်</summary><div class="hint">ကိုယ်ရရန်ငွေ တိုးရင် + ၊ လျော့ရင် −</div>${lines.join('')}</details>`;
 }
 function carryCard(){
   const rows=drawBalances();
@@ -1531,7 +1553,7 @@ function carryCard(){
   }).join('');
   return `<details class="fold card" data-fold="carry" style="padding:8px 12px;margin:8px 0">
     <summary>${esc(dmy(S.cur))} · ရရန် / ပေးရန်ကျန် (${rows.length})</summary>
-    <p class="hint">${D().win?'ဒီပွဲရဲ့ အသားတင်ငွေ၊ ကိုယ်တိုင်ထည့်တဲ့ အရင်ကျန်နဲ့ ငွေရ၊ ငွေပေးတွေကို တွက်ထားပါတယ်။':'အရင်ကျန် ထည့်ထားသူတွေပဲ ပြထားပါတယ်။ ကြိုတင်ငွေကို ငွေရှင်းမှတ်တမ်းမှာ ကြည့်နိုင်ပါတယ်။'}</p>
+    <p class="hint">${D().win?'ဒီပွဲရဲ့ အသားတင်ငွေနဲ့ ရရန်၊ ပေးရန်၊ ရပြီး၊ ပေးပြီးငွေတွေကို တွက်ထားပါတယ်။':'ရရန် / ပေးရန်ကျန် ထည့်ထားသူတွေပဲ ပြထားပါတယ်။ ကြိုတင်ငွေကို ငွေရှင်းမှတ်တမ်းမှာ ကြည့်နိုင်ပါတယ်။'}</p>
     ${groups}
     ${rows.length?`<div style="padding:10px 0;border-top:1px solid var(--line)">
       <b>စုစုပေါင်း</b>
@@ -1542,7 +1564,11 @@ function carryCard(){
 }
 function statementPeople(c){
   const people={...c.people};
-  for(const r of drawBalances())if(r.type!=='up'&&!people[r.name])people[r.name]={type:r.type,bet:0};
+  // A fully offset pair of entries still needs a printable statement.
+  for(const [name,rows] of itemsByName(S.cur)){
+    if(name==='#up'||name.startsWith('#p:')||people[name])continue;
+    if(rows.some(isOpening)||(c.w&&Math.round(bal(name).after)))people[name]={type:pType(S.people[name]),bet:0};
+  }
   return Object.entries(people);
 }
 function parties(){const d=D(),c=calcK(S.cur),set=new Set(drawBalances().map(r=>r.name));
@@ -1578,13 +1604,16 @@ function reconText(){const c=calcK(S.cur),ps=parties(),sgn=v=>Math.round(v)===0?
   const S_=f=>ps.reduce((a,x)=>a-x.b[f],0),tin=ps.reduce((a,x)=>a+Math.max(0,-x.b.after),0),tout=ps.reduce((a,x)=>a+Math.min(0,-x.b.after),0);
   return t+`\n\n==========\nအရင်ကျန်\t${sgn(S_('before'))}\nခုပတ်\t${sgn(S_('now'))}\nစုစုပေါင်း ရရန်\t${fmt(tin)+lkT(tin)}\nစုစုပေါင်း ပေးရန်\t${fmt(-tout)+lkT(tout)}\nအသားတင်\t${sgn(tin+tout)}`}
 const IT=[['Cash ရပြီး',1],['Cash ပေးပြီး',-1],['ရရန်ကျန်',-1],['ပေးရန်ကျန်',1],['KPay ရပြီး',1],['KPay ပေးပြီး',-1],['အခြား (ဒိုင်ရရန်)',-1],['အခြား (ဒိုင်ပေးရန်)',1]];
-const itLbl=x=>x.lbl||(x.amt>0?'ရပြီး':'ပေးပြီး');
+const itLbl=x=>isOpening(x)?[x.amt<0?'ရရန်ကျန်':'ပေးရန်ကျန်',reasonOf(x)].filter(Boolean).join(' · '):
+  x.lbl||(x.amt>0?'ရပြီး':'ပေးပြီး');
 const itWho=k=>k==='#up'?(calc(D()).u.name||'အပေါ်ဒိုင်'):k.startsWith('#p:')?k.slice(3):k;
 const itCustom=x=>x.cu||(x.lbl&&!IT.some(([l])=>l===x.lbl));
 const itText=k=>itemsOf(k).filter(x=>!isOpening(x)).map(x=>`${itLbl(x)}\t${fmt(Math.abs(x.amt))}${itCustom(x)&&!/ရရန်$/.test(itLbl(x))?` — ${x.amt<0?'ဒိုင်':itWho(k)} ရရန်`:''}`).join('\n');
-function balLines(name){const b=bal(name),it=itText(name);
-  return `${Math.round(b.before)===0?'':`\nအရင်ကျန်\t${whoGets(b.before,name)}`}\nခုပတ်\t${whoGets(b.now,name)}${it?'\n'+it:''}\n--------------------\nဒီပွဲ လက်ကျန်\t${whoGets(b.after,name)}\n====================`}
-function openingText(k){return opening(k)?'အရင်ကျန်\t'+whoGets(opening(k),partyLabel(k)):''}
+function openingText(k){
+  return itemsOf(k).filter(isOpening).map(x=>itLbl(x)+'\t'+whoGets(x.amt,partyLabel(k))).join('\n');
+}
+function balLines(name){const b=bal(name),it=itText(name),owed=openingText(name);
+  return `${owed?'\n'+owed:''}\nခုပတ်\t${whoGets(b.now,name)}${it?'\n'+it:''}\n--------------------\nဒီပွဲ လက်ကျန်\t${whoGets(b.after,name)}\n====================`}
 function itTotal(k,net,label){const it=[openingText(k),itText(k)].filter(Boolean).join('\n');if(!it)return'';const sm=bal(k).paidNow;return `\n${it}\n--------------------\nစုစုပေါင်း\t${whoGets(net+sm+opening(k),label)}\n====================`}
 function partNet(x){const c=calc(D());let held=0;for(const n in c.nums)held+=c.nums[n]-(c.excess[n]||0);return bookRow(held,+x.comm||0,+x.rate||0,x.tote,c,c.w,n=>c.nums[n]-(c.excess[n]||0)).net*(+x.pct||0)/100}
 function upNet(){const c=calc(D());return bookRow(c.lay,c.upPct,+c.u.rate,c.u.tote,c,c.w,n=>c.excess[n]||0).net}
@@ -1597,7 +1626,7 @@ function slipBody(head,L,sfx='',win=L.length>=8){const ln=([k,v])=>`${k}\t${type
   return t+L.slice(0,n-2).map(ln).join('\n')+'\n--------------------\n'+ln(L[n-2])+'\n--------------------\n'+ln(L[n-1])+sfx+'\n===================='}
 function pendingBalanceText(k){
   if(!itemsOf(k).some(isOpening))return '';
-  return '\nဒီပွဲ လက်ကျန်\t'+whoGets(bal(k).after,partyLabel(k));
+  return '\n'+[openingText(k),itText(k),'ဒီပွဲ လက်ကျန်\t'+whoGets(bal(k).after,partyLabel(k))].filter(Boolean).join('\n');
 }
 function slip(name,withName){
   const d=D(),c=calc(d),p=c.people[name];
@@ -1702,15 +1731,18 @@ function chkView(){const d=D(),c=calc(d),w=c.w,n=chkName,p=c.people[n]||{bet:0},
     <div style="display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;padding:8px 10px;min-width:96px;${r.P||r.T?'background:color-mix(in srgb,var(--red) 16%,var(--bg))':''}">
      ${r.P?`<b class="num" style="color:var(--red)">P - ${fmtN(r.P)}</b>`:''}${r.T?`<b class="num" style="color:var(--red)">T - ${fmtN(r.T)}</b>`:''}<b class="num" style="color:var(--blue);font-size:17px;margin-top:4px">${fmtN(r.tot)}</b></div></div>`).join('')||'<p class="hint">စောင် မရှိပါ</p>'}
   </div></div>`}
+function reasonLines(k){
+  return itemsOf(k).filter(x=>isOpening(x)&&reasonOf(x))
+    .map(x=>'  · '+itLbl(x)+' '+fmt(Math.abs(x.amt))).join('\n');
+}
 function rpRows(c){
   const rows=drawBalances().map(r=>{
-    if(r.type!=='up')return [r.label,r.amt,'n:'+r.name];
-    return [r.label,r.amt,'up'];
+    return [r.label,r.amt,r.type==='up'?'up':'n:'+r.name,reasonLines(r.name)];
   });
   // A shareholder may also be the upper dealer. Keep the two balances distinct.
   if(c.w)sharesOf(D()).forEach((x,i)=>{
     const v=Math.round(bal('#p:'+x.name).after);
-    if(v)rows.push([x.name+' (ဒီပွဲ ဒိုင်စား)',v,'p:'+i]);
+    if(v)rows.push([x.name+' (ဒီပွဲ ဒိုင်စား)',v,'p:'+i,reasonLines('#p:'+x.name)]);
   });
   return rows;
 }
@@ -1719,12 +1751,12 @@ function rpSlip(k){const [t,a]=[k.slice(0,k.indexOf(':')>0?k.indexOf(':'):k.leng
 const sentOf=()=>((S.sent=S.sent||{})[S.cur]=S.sent[S.cur]||{});
 const acB=v=>Math.round(v)===0?'-':v<0?`(${fmtN(-v)})`:fmtN(v);
 function rpText(c){const r=rpRows(c),rin=r.reduce((a,[,v])=>a+(v<0?-v:0),0),out=r.reduce((a,[,v])=>a+(v>0?v:0),0);
-  return `${dmy(S.cur)} (${c.w||'0'})\tလက်ကျန်နှင့် ဒီပွဲ ဒိုင်စား\n`+r.map(([n,v])=>`${n}\t${acB(v)}`).join('\n')+`\n--------------------\nရရန် စုစုပေါင်း\t${fmt(rin)}\nပေးရန် စုစုပေါင်း\t${fmt(out)}\n====================\nအသားတင်\t${Math.round(rin-out)===0?'-':(rin>=out?'ရရန် ':'ပေးရန် ')+fmt(Math.abs(rin-out))}`}
+  return `${dmy(S.cur)} (${c.w||'0'})\tလက်ကျန်နှင့် ဒီပွဲ ဒိုင်စား\n`+r.map(([n,v,,notes])=>`${n}\t${acB(v)}${notes?'\n'+notes:''}`).join('\n')+`\n--------------------\nရရန် စုစုပေါင်း\t${fmt(rin)}\nပေးရန် စုစုပေါင်း\t${fmt(out)}\n====================\nအသားတင်\t${Math.round(rin-out)===0?'-':(rin>=out?'ရရန် ':'ပေးရန် ')+fmt(Math.abs(rin-out))}`}
 function rpCard(c){const r=rpRows(c);if(!r.length||!c.w)return'';const rin=r.reduce((a,[,v])=>a+(v<0?-v:0),0),out=r.reduce((a,[,v])=>a+(v>0?v:0),0),net=rin-out;
   return `<details class="fold" data-fold="balance" open><summary>📒 ${esc(dmy(S.cur))} (${esc(c.w)}) လက်ကျန်နှင့် ဒီပွဲ ဒိုင်စား</summary>
   <div class="scroll" style="border-radius:14px;box-shadow:0 2px 10px rgba(20,30,60,.12);border:1px solid color-mix(in srgb,var(--ink) 14%,transparent)"><table class="dk" style="border-collapse:collapse;width:100%;margin:0">
   <thead><tr><th style="padding:9px 10px;background:#1d2b4f;color:#fff;text-align:left">${esc(dmy(S.cur))} (${esc(c.w)})</th><th style="padding:9px 10px;background:#1d2b4f;color:#fff;text-align:right">ရ/ပေး</th><th style="padding:9px 6px;background:#1d2b4f;color:#fff;text-align:right;white-space:nowrap">ပို့ပြီး ${r.filter(x=>sentOf()[x[2]]).length}/${r.length}</th></tr></thead>
-  <tbody>${r.map(([n,v,k],i)=>{const sd=sentOf()[k];return `<tr style="background:${sd?'color-mix(in srgb,var(--ok) 9%,var(--bg))':i%2?'color-mix(in srgb,var(--ink) 4%,var(--bg))':'var(--bg)'}"><td style="font-weight:600">${esc(n)}</td><td class="num dk-n" style="text-align:right;color:${Math.round(v)===0?'inherit':v<0?'var(--ok)':'var(--red)'}">${acB(v)}</td>
+  <tbody>${r.map(([n,v,k,notes],i)=>{const sd=sentOf()[k];return `<tr style="background:${sd?'color-mix(in srgb,var(--ok) 9%,var(--bg))':i%2?'color-mix(in srgb,var(--ink) 4%,var(--bg))':'var(--bg)'}"><td style="font-weight:600">${esc(n)}${notes?`<div class="hint" style="font-weight:400;white-space:pre-line;overflow-wrap:anywhere">${esc(notes)}</div>`:''}</td><td class="num dk-n" style="text-align:right;color:${Math.round(v)===0?'inherit':v<0?'var(--ok)':'var(--red)'}">${acB(v)}</td>
    <td style="text-align:right;white-space:nowrap;padding:4px 6px">${sd?`<button class="sm" data-rps="${esc(k)}" style="background:var(--ok);border-color:var(--ok);color:#fff">✅ ပို့ပြီး</button><button class="sm" data-rpu="${esc(k)}" title="ပြန်ဖြုတ်" style="padding:0 6px">↺</button>`:`<button class="sm pri" data-rps="${esc(k)}">📤 ပို့ရန်</button>`}</td></tr>`}).join('')}
   <tr style="border-top:2px solid color-mix(in srgb,var(--ink) 30%,transparent)"><td>ရရန် စုစုပေါင်း <span class="hint">(ကွင်း)</span></td><td class="num dk-n" style="text-align:right;color:var(--ok)">${fmtN(rin)}</td><td></td></tr>
   <tr><td>ပေးရန် စုစုပေါင်း</td><td class="num dk-n" style="text-align:right;color:var(--red)">${fmtN(out)}</td><td></td></tr>
@@ -1741,19 +1773,22 @@ function bulkParse(txt){const c=calc(D()),cands=[...regNames().map(n=>[n,n]),...
     let rest=best?line.replace(rx(best[1]),' '):line;const m=nums.length?nums[nums.length-1]:null;
     const mul={k:1e3,K:1e3,'ထောင်':1e3,'သောင်း':1e4,'သိန်း':1e5}[m&&m[2]]||1,amt=m?Math.round(+m[1].replace(/,/g,'')*mul):0;
     if(m)rest=rest.replace(m[0],' ');rest=rest.replace(/Ks|ကျပ်|[-:=\t,|\/]+/gi,' ').replace(/\s+/g,' ').trim();
-    const low=line.toLowerCase();let lbl,sg;
-    if(/cash|ငွေသား/i.test(rest)){sg=/ပေး/.test(rest)?-1:1;lbl=sg>0?'Cash ရပြီး':'Cash ပေးပြီး'}
+    const low=line.toLowerCase();let lbl,sg,reason;
+    const direction=rest.match(/ပေးရန်|ရရန်/)?.[0];
+    if(direction){
+      sg=direction==='ပေးရန်'?1:-1;lbl=sg>0?'ပေးရန်ကျန်':'ရရန်ကျန်';
+      reason=rest.replace(/(ပေးရန်|ရရန်)\s*(ကျန်)?/,' ').replace(/\s+/g,' ').trim();
+    }else if(/cash|ငွေသား/i.test(rest)){sg=/ပေး/.test(rest)?-1:1;lbl=sg>0?'Cash ရပြီး':'Cash ပေးပြီး'}
     else if(/k\s*pay|kpay|wave|ငွေလွှဲ/.test(low)){if(/ပေးပြီး|ကိုယ်ပို့|ပို့ပေး/.test(line)||(/ပေး/.test(line)&&!/ရ/.test(line))){lbl='KPay ပေးပြီး';sg=-1}else{lbl='KPay ရပြီး';sg=1}}
-    else{const r2=rest.replace(/ပေးရန်(ကျန်)?|ရရန်(ကျန်)?/g,' ').replace(/\s+/g,' ').trim();
-      if(/ပေးရန်/.test(line)){lbl=r2||'ပေးရန်ကျန်';sg=1}else if(/ရရန်/.test(line)){lbl=r2||'ရရန်ကျန်';sg=-1}else{lbl=r2||'အခြား';sg=/ပေး/.test(line)?1:-1}}
-    return{line,k:best?best[0]:'',who:best?best[1]:'',lbl,amt,sg,cu:!IT.some(([l])=>l===lbl)?1:0,ok:!!best&&amt>0}})}
+    else{lbl=rest||'အခြား';sg=/ပေး/.test(line)?1:-1}
+    return{line,k:best?best[0]:'',who:best?best[1]:'',lbl,reason,amt,sg,cu:!IT.some(([l])=>l===lbl)?1:0,ok:!!best&&amt>0}})}
 function bulkCard(d){if(d.final)return'';
   return `<div class="card" style="margin:10px 0;padding:10px 12px;border:2px dashed var(--blue)">
   <button data-bulk="t" style="border:0;background:none;padding:0;font-weight:700;font-size:16px;color:var(--ink)">${bulkOpen?'▾':'▸'} 📥 စာရင်းအများကြီး တစ်ခါတည်း ထည့်ရန် (Paste)</button>
-  ${bulkOpen?`<p class="hint" style="margin:6px 0">တစ်ကြောင်းကို တစ်ခု — <b>နာမည် + ရရန် / ပေးရန် / KPay / အခြားနာမည် + ငွေ</b><br>ဥပမာ —<br><code>Ko Win Moe ရရန် 3,000</code><br><code>Daw Gaw KPay 10000</code><br><code>Thet Naing Oo ပေးရန် 5k</code><br><code>Aung Hlaing Win ဖုန်းဘေလ် 1000</code></p>
+  ${bulkOpen?`<p class="hint" style="margin:6px 0">တစ်ကြောင်းကို တစ်ခု — <b>နာမည် + ရရန် / ပေးရန် / KPay / အခြားနာမည် + ငွေ</b><br>ဥပမာ —<br><code>Ko Win Moe ရရန် ကားခ 3,000</code><br><code>Daw Gaw KPay 10000</code><br><code>Thet Naing Oo ပေးရန် 5k</code><br><code>Aung Hlaing Win ဖုန်းဘေလ် 1000</code></p>
   <textarea id="bulkIn" rows="6" placeholder="ဒီမှာ Paste လုပ်ပါ" style="width:100%">${esc(bulkPrev?bulkPrev.txt:'')}</textarea>
   <div class="row" style="margin-top:6px"><button class="pri" data-bulk="p">🔍 စစ်ကြည့်မည်</button>${bulkPrev?'<button data-bulk="c">ရှင်းမည်</button>':''}</div>
-  ${bulkPrev?`<div class="scroll" style="margin-top:8px"><table style="font-size:13px"><thead><tr><th>နာမည်</th><th>အမျိုးအစား</th><th class="r">ငွေ</th><th></th></tr></thead><tbody>${bulkPrev.rows.map(r=>`<tr style="${r.ok?'':'background:color-mix(in srgb,var(--red) 12%,var(--bg))'}"><td>${r.who?esc(r.who):`<span class="neg">⚠ နာမည်မတွေ့</span>`}</td><td>${esc(r.lbl)}${r.cu?` <span class="hint">(${r.sg<0?'ဒိုင်':'သူ'} ရရန်)</span>`:''}</td><td class="r num">${r.amt?fmt(r.amt):'<span class="neg">⚠ ငွေမပါ</span>'}</td><td class="hint" style="font-size:11px">${esc(r.line)}</td></tr>`).join('')}</tbody></table></div>
+  ${bulkPrev?`<div class="scroll" style="margin-top:8px"><table style="font-size:13px"><thead><tr><th>နာမည်</th><th>အမျိုးအစား</th><th class="r">ငွေ</th><th></th></tr></thead><tbody>${bulkPrev.rows.map(r=>`<tr style="${r.ok?'':'background:color-mix(in srgb,var(--red) 12%,var(--bg))'}"><td>${r.who?esc(r.who):`<span class="neg">⚠ နာမည်မတွေ့</span>`}</td><td>${esc([r.lbl,r.reason].filter(Boolean).join(' · '))}${r.cu?` <span class="hint">(${r.sg<0?'ဒိုင်':'သူ'} ရရန်)</span>`:''}</td><td class="r num">${r.amt?fmt(r.amt):'<span class="neg">⚠ ငွေမပါ</span>'}</td><td class="hint" style="font-size:11px">${esc(r.line)}</td></tr>`).join('')}</tbody></table></div>
   <button class="pri" data-bulk="a" style="width:100%;margin-top:8px;min-height:48px;background:var(--ok);border-color:var(--ok)">✅ မှန်တာ ${bulkPrev.rows.filter(r=>r.ok).length} ခု ထည့်မည်${bulkPrev.rows.some(r=>!r.ok)?` (⚠ ${bulkPrev.rows.filter(r=>!r.ok).length} ခု ကျော်မယ်)`:''}</button>`:''}`:''}</div>`}
 function slipsView(c){const d=D(),arr=statementPeople(c).sort((a,b)=>b[1].bet-a[1].bet);
   const L=[];[['ko','ကော်စား'],['to','ကြားထိုး']].forEach(([t,l])=>arr.filter(([,p])=>p.type===t).forEach(([n])=>L.push([n,l,slip(n),`data-slip="${esc(n)}"`])));
@@ -1775,7 +1810,7 @@ function slipsView(c){const d=D(),arr=statementPeople(c).sort((a,b)=>b[1].bet-a[
   <p class="hint">တစ်ယောက်ချင်း "Copy" နှိပ်ပြီး Viber မှာ Paste လုပ်ပါ။ ${c.w?'':'⚠ ပေါက်ဂဏန်း မထည့်ရသေးပါ။'}</p>${bulkCard(d)}
   <datalist id="itNames"><option value="ရရန်ကျန်"><option value="ပေးရန်ကျန်"><option value="KPay"><option value="KPay ပို့ထား"><option value="Wave"></datalist>
   ${nSent||nZero?`<p class="hint" style="margin:6px 0">${nSent?`✅ ပို့ပြီးသား ${nSent} ယောက်`:''}${nSent&&nZero?'၊ ':''}${nZero?`⚪ ရှင်းရန်မရှိ ${nZero} ယောက်`:''} ကို ဖျောက်ထားပါတယ်။ <button class="sm" data-showsent="1">${showSent?'ဖျောက်မည်':'ပြမည်'}</button></p>`:''}
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">${L.filter(([,,,a])=>showSent||!(isSent(keyOf(a))||settled(keyOf(a)))).map(([n,l,t,a])=>`<div class="card" style="padding:10px 12px"><details class="fold" data-fold="slip-${esc(keyOf(a))}" open><summary>${esc(n)} <span class="hint">${l}</span></summary><div class="row" style="justify-content:flex-end;margin-bottom:6px"><span class="row" style="gap:4px">${keyOf(a)[0]!=='#'?`<button class="sm" data-chk="${esc(keyOf(a))}">🔍 စောင်စစ်</button>`:''}<button class="pri sm" ${a}>📋 Copy</button></span></div><pre class="vb" style="margin:0;max-height:260px;overflow:auto;font-size:13px">${esc(t)}</pre>${c.w?(d.final?(itemsOf(keyOf(a)).length?`<div style="margin-top:6px">${itemsOf(keyOf(a)).map(x=>`<div class="row" style="justify-content:space-between"><span>${esc(itLbl(x))}</span><b class="num">${fmt(Math.abs(x.amt))}</b></div>`).join('')}</div>`:''):form(keyOf(a))):''}</details></div>`).join('')}
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">${L.filter(([,,,a])=>showSent||!(isSent(keyOf(a))||settled(keyOf(a)))).map(([n,l,t,a])=>`<div class="card" style="padding:10px 12px"><details class="fold" data-fold="slip-${esc(keyOf(a))}" open><summary>${esc(n)} <span class="hint">${l}</span></summary><div class="row" style="justify-content:flex-end;margin-bottom:6px"><span class="row" style="gap:4px">${keyOf(a)[0]!=='#'?`<button class="sm" data-chk="${esc(keyOf(a))}">🔍 စောင်စစ်</button>`:''}<button class="pri sm" ${a}>📋 Copy</button></span></div><pre class="vb" style="margin:0;max-height:260px;overflow:auto;font-size:13px">${esc(t)}</pre>${c.w?(d.final?(itemsOf(keyOf(a)).length?`<div style="margin-top:6px">${itemsOf(keyOf(a)).map(x=>`<div class="row" style="justify-content:space-between"><span style="flex:1 1 140px;overflow-wrap:anywhere">${esc(itLbl(x))}</span><b class="num">${fmt(Math.abs(x.amt))}</b></div>`).join('')}</div>`:''):form(keyOf(a))):''}</details></div>`).join('')}
   ${c.lay&&SH.length&&c.w&&(showSent||!sd['c:'+Math.min(comboI,SH.length-1)])?`<div class="card" style="padding:10px 12px;border:2px solid var(--blue)"><details class="fold" data-fold="combo" open><summary>⬆ အလျှံတင် + အစား ပေါင်း</summary><div class="row" style="margin-bottom:6px"><span class="row" style="gap:4px"><select id="comboP" style="min-height:36px">${SH.map((x,i)=>`<option value="${i}"${i===comboI?' selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="pri sm" id="cpCombo">📋 Copy</button></span></div><pre class="vb" style="margin:0;max-height:320px;overflow:auto;font-size:13px">${esc(comboSlip(SH[Math.min(comboI,SH.length-1)]))}</pre>${d.final?'':form('#p:'+SH[Math.min(comboI,SH.length-1)].name)}</details></div>`:''}</div>
   <div class="row" style="margin-top:10px"><button id="cpAll">📋 ထိုးသား အားလုံး တစ်ခါတည်း Copy</button>${c.w?'<button id="cpBal">📋 ရ/ပေး စာရင်း</button>':''}</div>`}const rp=v=>Math.round(v)===0?'-':v>0?`<span class="neg">ပေး ${fmt(v)}</span>`:`<span class="pos">ရ ${fmt(-v)}</span>`;
 function sumTable(c){const d=D(),arr=Object.entries(c.people).sort((a,b)=>b[1].bet-a[1].bet);if(!arr.length)return`<div class="card empty">စာရင်း မရှိသေးပါ</div>`;
@@ -2085,9 +2120,7 @@ document.addEventListener('click',e=>{
     if(!party.value){toast('အမည် ရွေးပါ');party.focus();return}
     if(t.id==='openingOpen'){
       if(!editableDraw())return;
-      const existing=itemsOf(party.value).filter(isOpening);
-      if(existing.length>1){toast('အရင်ကျန် တစ်ခုထက်ပိုနေပါတယ်။ ငွေရှင်းမှတ်တမ်းမှာ ပြန်စစ်ပါ။');return}
-      paymentDialog(party.value,existing[0],true);
+      paymentDialog(party.value,null,true);
     }else paymentDialog(party.value);
     return
   }
@@ -2105,14 +2138,15 @@ document.addEventListener('click',e=>{
     else if(a==='p'){const txt=$('#bulkIn').value;if(!txt.trim()){toast('စာ Paste လုပ်ပါ');return}bulkPrev={txt,rows:bulkParse(txt)}}
     else if(a==='a'&&bulkPrev){if(!editableDraw())return;
       const ok=bulkPrev.rows.filter(r=>r.ok);
-      const priorNames=new Set();
+      const seen=new Set();
       for(const r of ok.filter(isOpening)){
-        if(priorNames.has(r.k)||itemsOf(r.k).some(isOpening)){
-          toast(partyLabel(r.k)+' အရင်ကျန် ထပ်နေပါတယ်။ စစ်ပြီးမှ ထည့်ပါ။');return;
+        const rec={...r,amt:r.amt*r.sg},key=JSON.stringify([r.k,openingKey(rec)]);
+        if(seen.has(key)||duplicateOpening(r.k,rec)){
+          toast(partyLabel(r.k)+' အကြောင်းအရာနဲ့ ပမာဏ ထပ်နေပါတယ်။ စစ်ပြီးမှ ထည့်ပါ။');return;
         }
-        priorNames.add(r.k);
+        seen.add(key);
       }
-      S.pays=S.pays||[];ok.forEach((r,i)=>S.pays.push({id:Date.now()+'-'+i,name:r.k,date:S.cur,amt:r.amt*r.sg,lbl:r.lbl,cu:r.cu}));bulkPrev=null;save();toast(ok.length+' ခု ထည့်ပြီး')}
+      S.pays=S.pays||[];ok.forEach((r,i)=>S.pays.push({id:Date.now()+'-'+i,name:r.k,date:S.cur,amt:r.amt*r.sg,lbl:r.lbl,cu:r.cu,...(r.reason?{reason:r.reason}:{})}));bulkPrev=null;save();toast(ok.length+' ခု ထည့်ပြီး')}
     render();return}
   if(t.dataset.rps){const k=t.dataset.rps,txt=rpSlip(k);if(!txt)return;copy(txt);sentOf()[k]=Date.now();save();render();toast('ရှင်းတမ်း Copy ကူးပြီး — Viber မှာ Paste လုပ်ပါ');return}
   if(t.dataset.chk){chkName=t.dataset.chk;chkWin=false;render();window.scrollTo(0,0);return}
@@ -2121,14 +2155,22 @@ document.addEventListener('click',e=>{
   if(t.dataset.chkw!==undefined){chkWin=t.dataset.chkw==='1';render();const o=$('#chkOv');if(o)o.scrollTop=0;return}
   if(t.dataset.showsent){showSent=!showSent;render();return}
   if(t.dataset.rpu){delete sentOf()[t.dataset.rpu];save();render();return}
-  if(t.dataset.itedit){itemEdit=t.dataset.itedit;render();return}
+  if(t.dataset.itedit){
+    const x=activeItems(S.cur).find(r=>String(r.id)===t.dataset.itedit);
+    if(x&&isOpening(x)){if(editableDraw())paymentDialog(x.name,x,true);return}
+    itemEdit=t.dataset.itedit;render();return
+  }
   if(t.dataset.itcancel){itemEdit='';render();return}
   if(t.dataset.itadd){const k=t.dataset.itadd,box=t.parentElement,q=a=>box.querySelector(`[data-${a}="${CSS.escape(k)}"]`);const v=Math.abs(+norm(q('ita').value.trim().replace(/,/g,''))||0);if(!v){toast('ငွေပမာဏ ထည့်ပါ');q('ita').focus();return}
     const sg=+q('itt').value,who=k[0]==='#'?itWho(k):'ထိုးသား',nm=q('itn').value.trim();
     const rec={name:k,date:S.cur,amt:v*sg,lbl:nm||(sg<0?'ဒိုင် ရရန်':who+' ရရန်'),cu:1};S.pays=S.pays||[];
     if(!editableDraw())return;
-    if(isOpening(rec)&&itemsOf(k).some(x=>x.id!==itemEdit&&isOpening(x))){toast('ဒီပွဲမှာ အရင်ကျန် ထည့်ပြီးပါပြီ။ ငွေရှင်းမှတ်တမ်းမှာ ပြင်ပါ။');return}
-    if(rec.lbl==='ရရန်ကျန်'||rec.lbl==='ပေးရန်ကျန်')rec.amt=rec.lbl==='ရရန်ကျန်'?-v:v;
+    if(isOpening(rec)){
+      if(/ပေးရန်ကျန်/.test(rec.lbl))rec.amt=v;
+      else if(/ရရန်ကျန်/.test(rec.lbl))rec.amt=-v;
+      rec.reason=reasonOf(rec);rec.lbl=rec.amt<0?'ရရန်ကျန်':'ပေးရန်ကျန်';rec.cu=0;
+      if(duplicateOpening(k,rec,itemEdit)){toast('အကြောင်းအရာနဲ့ ပမာဏတူတဲ့ စာရင်းရှိပြီးသားပါ။');return}
+    }
     if(flowMethod(rec)){rec.lbl=flowMethod(rec)+(sg>0?' ရပြီး':' ပေးပြီး');rec.cu=0}
     if(itemEdit){const x=itemsOf(k).find(y=>y.id===itemEdit);if(!x){toast('ပြင်မည့်စာရင်းကို ပြန်ရွေးပါ');return}Object.assign(x,rec);itemEdit='';toast('ပြင်ပြီး')}else{S.pays.push({id:Date.now()+'',...rec});toast(rec.lbl+' ထည့်ပြီး')}
     save();render();return}
@@ -2269,7 +2311,7 @@ document.addEventListener('click',e=>{
         }
         if(S.people[f[0]]){sk++;continue}const p={type:/ကော်|ko|agent/i.test(f[1]||'')?'ko':'to'};const c=norm(f[2]||'');if(c!==''&&!isNaN(+c)){p.mode='F';p.comm=c}S.people[f[0]]=p;n++}
       save();render();toast(`${n} ယောက် ထည့်ပြီး${sk?`၊ ${sk} ယောက် ကျော်ထားပါတယ်`:''}`);break}
-    case 'cpBal':copy(dmy(S.cur)+' ဒီပွဲ လက်ကျန်\n'+drawBalances().map(r=>r.label+'\t'+whoGets(r.amt,r.label)).join('\n'));break;
+    case 'cpBal':copy(dmy(S.cur)+' ဒီပွဲ လက်ကျန်\n'+drawBalances().map(r=>[r.label+'\t'+whoGets(r.amt,r.label),reasonLines(r.name)].filter(Boolean).join('\n')).join('\n'));break;
     case 'closeQ':{const v=numQ;if(!/^\d{3}$/.test(v)){toast('ဂဏန်း ၃ လုံး ရိုက်ပါ');break}toggleClose(v);break}
     case 'cpOver':{const c=calc(D()),st=S.settings;const l=Object.keys(c.excess).sort().map(n=>`${n}=${fmt(c.excess[n])}`);
       copy(l.length?`3D ${S.cur} အပေါ်ဒိုင် တင်စာရင်း\n${l.join('\n')}\n----------\nစုစုပေါင်း ${fmt(c.lay)+lkT(c.lay)}\nကော် ${c.upPct}% ${fmt(c.lay-c.upCost)}\nပေးရန် ${fmt(c.upCost)+lkT(c.upCost)}`:'တင်စရာ မရှိပါ');break}
